@@ -1,6 +1,6 @@
 // Everything blocky: the cells laid bare around a hole, the chunks that fly off (pooled, short-lived), dust, and repair ghosts.
 import * as THREE from 'three';
-import { cellBox, cellCenter } from '../sim/voxels.js';
+import { coreBox, cellCenter } from '../sim/voxels.js';
 
 const unpack = (c, out) => out.setRGB(((c >> 11) & 31) / 31, ((c >> 5) & 63) / 63, (c & 31) / 31);
 const jitter = (k) => 0.86 + 0.24 * (((k * 2654435761) >>> 0) / 4294967296);
@@ -12,6 +12,8 @@ const mat = () => { // lightly outlined blocks, so neighbours read as separate p
 
 export function createExposed(scene, events) { // standing cells next to a missing one
   let cap = 4096; const box = new THREE.BoxGeometry(1, 1, 1), material = mat(), color = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), b = [];
+  // Outer walls and roofs show plaster to an opened room, and their own material where they are broken
+  const tint = (g, k) => { let cut = g.inner[k] === 2; if (!cut) around(g, k, (n) => { if (g.hp[n] === 1) cut = true; }); return unpack(cut ? g.color[k] : g.plaster, color).multiplyScalar(cut ? jitter(k) : 0.94 + 0.06 * jitter(k)); };
   const slots = [], maps = new Map(); let mesh = make(cap);
   function make(n) { const x = new THREE.InstancedMesh(box, material, n); x.count = 0; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.setColorAt(0, color); scene.add(x); return x; }
   function grow() { const old = mesh; cap *= 2; mesh = make(cap); mesh.instanceMatrix.array.set(old.instanceMatrix.array); mesh.instanceColor.array.set(old.instanceColor.array); mesh.count = old.count; scene.remove(old); old.dispose(); }
@@ -19,7 +21,8 @@ export function createExposed(scene, events) { // standing cells next to a missi
     if (!maps.has(st)) maps.set(st, new Map()); const map = maps.get(st), have = map.get(k), g = st.grid;
     if (on && have === undefined) {
       if (mesh.count >= cap) grow(); const i = mesh.count++; map.set(k, i); slots[i] = [map, k];
-      cellBox(g, k, b); const c = cellCenter(g, k); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(i, m.compose(p.set(c.x, c.y, c.z), q, s.set(b[1] - b[0] - 0.03, b[3] - b[2] - 0.03, b[5] - b[4] - 0.03))); mesh.setColorAt(i, unpack(g.color[k], color).multiplyScalar(jitter(k)));
+      coreBox(g, k, b); const c = cellCenter(g, k, b); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(i, m.compose(p.set(c.x, c.y, c.z), q, s.set(b[1] - b[0] - 0.03, b[3] - b[2] - 0.03, b[5] - b[4] - 0.03))); mesh.setColorAt(i, tint(g, k));
+    } else if (on) { mesh.setColorAt(have, tint(g, k)); // a new hole beside it can bare its core
     } else if (!on && have !== undefined) {
       const last = --mesh.count; map.delete(k);
       if (have !== last) { const A = mesh.instanceMatrix.array, D = mesh.instanceColor.array; A.copyWithin(have * 16, last * 16, last * 16 + 16); D.copyWithin(have * 3, last * 3, last * 3 + 3); slots[have] = slots[last]; slots[have][0].set(slots[have][1], have); }
@@ -29,13 +32,13 @@ export function createExposed(scene, events) { // standing cells next to a missi
   }
   let dirty = false;
   const around = (g, k, fn) => { const r = k % g.layer, iu = r % g.nu; if (iu > 0) fn(k - 1); if (iu < g.nu - 1) fn(k + 1); if (r >= g.nu) fn(k - g.nu); if (r < g.layer - g.nu) fn(k + g.nu); if (k >= g.layer) fn(k - g.layer); if (k < g.n - g.layer) fn(k + g.layer); };
-  // Standing cells are drawn beside a missing cell; floors and partitions also where they face a room that has been opened up
-  const bare = (g, k) => { if (g.hp[k] < 2) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || (g.inner[k] === 2 && g.lit?.has(n))) yes = true; }); return yes; };
+  // Standing cells are drawn beside a missing cell; anything facing a room that has been opened up is drawn too, so walls and roofs show their full thickness
+  const bare = (g, k) => { if (g.hp[k] < 2) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };
   const VIEW = 14; // cells into the building from a hole
   function light(st, broken) { // the rooms seen through new holes
     const g = st.grid; g.lit ??= new Map(); let edge = [], seen = new Set();
     for (const k of broken) around(g, k, (n) => { if (g.inner[n] === 1) edge.push(n); });
-    for (let d = VIEW; d > 0 && edge.length; d--) { const next = []; for (const k of edge) { if ((g.lit.get(k) ?? 0) >= d) continue; g.lit.set(k, d); around(g, k, (n) => { if (g.inner[n] === 1 || g.hp[n] === 1) next.push(n); else if (g.inner[n] === 2) seen.add(n); }); } edge = next; }
+    for (let d = VIEW; d > 0 && edge.length; d--) { const next = []; for (const k of edge) { if ((g.lit.get(k) ?? 0) >= d) continue; g.lit.set(k, d); around(g, k, (n) => { if (g.inner[n] === 1 || g.hp[n] === 1) next.push(n); else if (g.hp[n] > 1) seen.add(n); }); } edge = next; }
     for (const k of seen) show(st, k, bare(g, k));
   }
   events.on('cells', ({ structure: st, broken, rebuilt }) => {

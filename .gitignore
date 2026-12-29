@@ -4,3 +4,4 @@ source-data
 pipeline/.venv
 .DS_Store
 __pycache__
+research/refs

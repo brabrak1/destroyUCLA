@@ -1,0 +1,84 @@
+// Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
+import { TOOLS, KICK } from '../config.js';
+
+export function createTools({ collision, destruction, registry, events }) {
+  const rockets = [], strikes = [];
+  const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
+  let now = 0;
+  const key = (actor, tool) => `${actor.id}/${tool}`;
+  const wait = (actor, tool) => Math.max(0, (ready.get(key(actor, tool)) ?? 0) - now);
+
+  // eye: where the ray starts; dir: unit direction; held: seconds since the last frame (wrench)
+  function use(actor, tool, eye, dir, held, muzzle = eye, from = muzzle) {
+    const t = TOOLS[tool];
+    if (!t || t.team !== actor.team || wait(actor, tool) > 0) return null;
+    if (tool === 'wrench') return wrench(actor, eye, dir, held, from);
+    if (tool === 'pickaxe') {
+      ready.set(key(actor, tool), now + t.swing);
+      events.emit('swing', { actor, tool });
+      const h = collision.raycast(eye, dir, 14);
+      if (!h || Math.hypot(h.point.x - from.x, h.point.y - from.y - 1, h.point.z - from.z) > t.reach) return null;
+      events.emit('hit', { point: h.point, structure: h.structure });
+      return h.structure ? destruction.blast({ x: h.point.x + dir.x * 0.3, y: h.point.y + dir.y * 0.3, z: h.point.z + dir.z * 0.3 }, t.radius, t.damage, actor, 'pickaxe') : 0;
+    }
+    const h = collision.raycast(eye, dir, t.reach);
+    const goal = h ? h.point : { x: eye.x + dir.x * t.reach, y: eye.y + dir.y * t.reach, z: eye.z + dir.z * t.reach };
+    if (tool === 'rpg') {
+      const d = { x: goal.x - muzzle.x, y: goal.y - muzzle.y, z: goal.z - muzzle.z }, l = Math.hypot(d.x, d.y, d.z) || 1;
+      rockets.push({ actor, x: muzzle.x, y: muzzle.y, z: muzzle.z, dx: d.x / l, dy: d.y / l, dz: d.z / l, left: t.reach });
+      events.emit('launch', { actor, tool });
+    } else if (tool === 'missile') {
+      if (!h) return null; // nothing to call it down on
+      strikes.push({ actor, at: h.point, due: now + t.delay });
+      events.emit('strike', { actor, at: h.point, delay: t.delay });
+    }
+    ready.set(key(actor, tool), now + t.cooldown);
+    return 0;
+  }
+
+  let owed = 0;
+  function wrench(actor, eye, dir, held, from) {
+    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 12, true);
+    if (!h?.structure || Math.hypot(h.point.x - from.x, h.point.y - from.y, h.point.z - from.z) > t.reach) return null;
+    owed = Math.min(4, owed + held * t.rate);
+    if (owed < 1) return 0;
+    const n = Math.floor(owed); owed -= n;
+    const list = destruction.nextRepairs(h.structure, h.point, t.radius, n);
+    if (list.length) events.emit('fix', { point: h.point, actor });
+    return destruction.rebuild(h.structure, list, actor);
+  }
+
+  // Flings rivals in front of the kicker. No damage: there is no health to lose.
+  function kick(actor, at, facing, others) {
+    if (wait(actor, 'kick') > 0) return 0;
+    ready.set(key(actor, 'kick'), now + KICK.cooldown);
+    events.emit('swing', { actor, tool: 'kick' });
+    let n = 0;
+    for (const o of others) {
+      if (o.actor.team === actor.team) continue;
+      const dx = o.mover.state.x - at.x, dz = o.mover.state.z - at.z, d = Math.hypot(dx, dz);
+      if (d > KICK.reach || Math.abs(o.mover.state.y - at.y) > 2 || (d > 0.4 && (dx * facing.x + dz * facing.z) / d < 0.3)) continue;
+      o.mover.fling(facing.x, facing.z, KICK.push, KICK.lift); o.onFlung?.(); n++;
+      events.emit('kick', { actor, target: o.actor });
+    }
+    return n;
+  }
+
+  function update(dt) {
+    now += dt;
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i], step = TOOLS.rpg.speed * dt, h = collision.raycast(r, { x: r.dx, y: r.dy, z: r.dz }, step + 0.1);
+      if (h) {
+        rockets.splice(i, 1); events.emit('explosion', { at: h.point, radius: TOOLS.rpg.radius });
+        destruction.blast(h.point, TOOLS.rpg.radius, TOOLS.rpg.damage, r.actor, 'rpg'); continue;
+      }
+      r.x += r.dx * step; r.y += r.dy * step; r.z += r.dz * step; r.left -= step;
+      if (r.left < 0) rockets.splice(i, 1);
+    }
+    for (let i = strikes.length - 1; i >= 0; i--) if (now >= strikes[i].due) {
+      const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: TOOLS.missile.radius });
+      destruction.blast(s.at, TOOLS.missile.radius, TOOLS.missile.damage, s.actor, 'missile');
+    }
+  }
+  return { use, kick, update, wait, rockets, strikes, get now() { return now; } };
+}

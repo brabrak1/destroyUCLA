@@ -1,0 +1,89 @@
+// Everything blocky: the cells laid bare around a hole, the chunks that fly off (pooled, short-lived), dust, and repair ghosts.
+import * as THREE from 'three';
+import { cellBox, cellCenter } from '../sim/voxels.js';
+
+const unpack = (c, out) => out.setRGB(((c >> 11) & 31) / 31, ((c >> 5) & 63) / 63, (c & 31) / 31);
+const jitter = (k) => 0.86 + 0.24 * (((k * 2654435761) >>> 0) / 4294967296);
+const mat = () => { // lightly outlined blocks, so neighbours read as separate pieces
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vEdge;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = uv;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vEdge;').replace('#include <color_fragment>', '#include <color_fragment>\nvec2 ed = min(vEdge, 1. - vEdge); diffuseColor.rgb *= mix(.68, 1., smoothstep(.0, .07, min(ed.x, ed.y)));'); };
+  m.defines = { USE_UV: '' }; return m;
+};
+
+export function createExposed(scene, events) { // standing cells next to a missing one
+  let cap = 4096; const box = new THREE.BoxGeometry(1, 1, 1), material = mat(), color = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), b = [];
+  const slots = [], maps = new Map(); let mesh = make(cap);
+  function make(n) { const x = new THREE.InstancedMesh(box, material, n); x.count = 0; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.setColorAt(0, color); scene.add(x); return x; }
+  function grow() { const old = mesh; cap *= 2; mesh = make(cap); mesh.instanceMatrix.array.set(old.instanceMatrix.array); mesh.instanceColor.array.set(old.instanceColor.array); mesh.count = old.count; scene.remove(old); old.dispose(); }
+  function show(st, k, on) {
+    if (!maps.has(st)) maps.set(st, new Map()); const map = maps.get(st), have = map.get(k), g = st.grid;
+    if (on && have === undefined) {
+      if (mesh.count >= cap) grow(); const i = mesh.count++; map.set(k, i); slots[i] = [map, k];
+      cellBox(g, k, b); const c = cellCenter(g, k); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(i, m.compose(p.set(c.x, c.y, c.z), q, s.set(b[1] - b[0] - 0.03, b[3] - b[2] - 0.03, b[5] - b[4] - 0.03))); mesh.setColorAt(i, unpack(g.color[k], color).multiplyScalar(jitter(k)));
+    } else if (!on && have !== undefined) {
+      const last = --mesh.count; map.delete(k);
+      if (have !== last) { const A = mesh.instanceMatrix.array, D = mesh.instanceColor.array; A.copyWithin(have * 16, last * 16, last * 16 + 16); D.copyWithin(have * 3, last * 3, last * 3 + 3); slots[have] = slots[last]; slots[have][0].set(slots[have][1], have); }
+      slots.length = last;
+    } else return;
+    dirty = true;
+  }
+  let dirty = false;
+  const around = (g, k, fn) => { const r = k % g.layer, iu = r % g.nu; if (iu > 0) fn(k - 1); if (iu < g.nu - 1) fn(k + 1); if (r >= g.nu) fn(k - g.nu); if (r < g.layer - g.nu) fn(k + g.nu); if (k >= g.layer) fn(k - g.layer); if (k < g.n - g.layer) fn(k + g.layer); };
+  // Standing cells are drawn beside a missing cell; floors and partitions also where they face a room that has been opened up
+  const bare = (g, k) => { if (g.hp[k] < 2) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || (g.inner[k] === 2 && g.lit?.has(n))) yes = true; }); return yes; };
+  const VIEW = 14; // cells into the building from a hole
+  function light(st, broken) { // the rooms seen through new holes
+    const g = st.grid; g.lit ??= new Map(); let edge = [], seen = new Set();
+    for (const k of broken) around(g, k, (n) => { if (g.inner[n] === 1) edge.push(n); });
+    for (let d = VIEW; d > 0 && edge.length; d--) { const next = []; for (const k of edge) { if ((g.lit.get(k) ?? 0) >= d) continue; g.lit.set(k, d); around(g, k, (n) => { if (g.inner[n] === 1 || g.hp[n] === 1) next.push(n); else if (g.inner[n] === 2) seen.add(n); }); } edge = next; }
+    for (const k of seen) show(st, k, bare(g, k));
+  }
+  events.on('cells', ({ structure: st, broken, rebuilt }) => {
+    const g = st.grid; if (broken.length) light(st, broken);
+    for (const list of [broken, rebuilt]) for (const k of list) { show(st, k, bare(g, k)); around(g, k, (n) => show(st, n, bare(g, n))); }
+  });
+  events.on('restored', ({ structure: st }) => { st.grid.lit = null; for (const k of [...(maps.get(st)?.keys() ?? [])]) show(st, k, false); }); // whole again: the detailed walls are enough
+  return { flush() { if (dirty) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; dirty = false; return true; } return false; }, get count() { return mesh.count; } };
+}
+
+export function createDebris(scene, events, terrain, max = 1500) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(), max); mesh.frustumCulled = false; mesh.count = 0; const color = new THREE.Color(); mesh.setColorAt(0, color); scene.add(mesh);
+  const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#cfc4b0', transparent: true, opacity: 0.2, depthWrite: false }), 90); dust.frustumCulled = false; dust.count = 0; scene.add(dust);
+  const P = [], D = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(); let next = 0, blast = null;
+  function chunk(o) { if (P.length < max) P.push(o); else { P[next] = o; next = (next + 1) % max; } } // full: the oldest makes way
+  function puff(x, y, z, r, hot = false) { if (D.length > 85) D.shift(); D.push({ x, y, z, r, age: 0, hot }); }
+  events.on('explosion', ({ at, radius }) => { blast = at; for (let i = 0; i < 6; i++) puff(at.x + (Math.random() - 0.5) * radius, at.y + Math.random() * radius * 0.5, at.z + (Math.random() - 0.5) * radius, radius * (0.5 + Math.random() * 0.5), i < 2); });
+  events.on('cells', ({ structure: st, broken, cause }) => {
+    if (!broken.length) return; const g = st.grid, per = Math.max(1, broken.length / 260);
+    for (let i = 0; i < broken.length; i += per) {
+      const k = broken[Math.floor(i)], c = cellCenter(g, k), n = broken.length < 90 ? 3 : 1, col = unpack(g.color[k], color).multiplyScalar(jitter(k)).getHex();
+      for (let j = 0; j < n; j++) {
+        const size = g.c * (n === 1 ? 0.7 : 0.42) * (0.6 + Math.random() * 0.6), v = { x: (Math.random() - 0.5) * 3, y: Math.random() * 3, z: (Math.random() - 0.5) * 3 };
+        if (blast && cause !== 'collapse' && cause !== 'pickaxe') { const dx = c.x - blast.x, dy = c.y - blast.y, dz = c.z - blast.z, l = Math.hypot(dx, dy, dz) || 1; const f = 7 + Math.random() * 7; v.x += (dx / l) * f; v.y += (dy / l) * f + 4; v.z += (dz / l) * f; }
+        chunk({ x: c.x + (Math.random() - 0.5) * 0.6, y: c.y + (Math.random() - 0.5) * 0.6, z: c.z + (Math.random() - 0.5) * 0.6, vx: v.x, vy: v.y, vz: v.z, a: Math.random() * 6, b: Math.random() * 6, w: (Math.random() - 0.5) * 9, size, col, age: 0, life: 5 + Math.random() * 3, floor: terrain.heightAt(c.x, c.z) });
+      }
+    }
+    if (cause === 'collapse' && Math.random() < 0.5) { const c = cellCenter(g, broken[0]); puff(c.x, c.y, c.z, 3 + Math.random() * 3); }
+  });
+  function update(dt) {
+    let n = 0;
+    for (let i = P.length - 1; i >= 0; i--) if ((P[i].age += dt) > P[i].life) { P[i] = P[P.length - 1]; P.pop(); }
+    if (next >= P.length) next = 0;
+    for (const o of P) {
+      o.vy -= 20 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.a += o.w * dt; o.b += o.w * 0.7 * dt;
+      const rest = o.floor + o.size * 0.4; if (o.y < rest) { o.floor = terrain.heightAt(o.x, o.z); o.y = Math.max(o.y, o.floor + o.size * 0.4); if (o.vy < 0) o.vy *= Math.abs(o.vy) < 2 ? 0 : -0.28; o.vx *= 0.6; o.vz *= 0.6; o.w *= 0.5; }
+      const k = Math.min(1, (o.life - o.age) / 0.8); mesh.setMatrixAt(n, m.compose(p.set(o.x, o.y, o.z), q.setFromEuler(e.set(o.a, o.b, 0)), s.setScalar(o.size * k))); mesh.setColorAt(n++, color.setHex(o.col));
+    }
+    mesh.count = n; if (n) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
+    let d = 0; for (let i = D.length - 1; i >= 0; i--) if ((D[i].age += dt) > (D[i].hot ? 0.35 : 1.8)) D.splice(i, 1);
+    for (const o of D) { const t = o.age / (o.hot ? 0.35 : 1.8); dust.setMatrixAt(d, m.compose(p.set(o.x, o.y + t * 1.5, o.z), q.identity(), s.setScalar(o.r * (0.4 + Math.sqrt(t)) * (1 - t * t)))); dust.setColorAt(d++, color.set(o.hot ? '#ffb347' : '#ffffff')); }
+    dust.count = d; if (d) { dust.instanceMatrix.needsUpdate = true; dust.instanceColor.needsUpdate = true; }
+  }
+  return { update, get count() { return P.length; } };
+}
+
+export function createGhosts(scene) { // where the wrench could rebuild: faint blue blocks near the aim point
+  const N = 260, mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#58b4ff', transparent: true, opacity: 0.22, depthWrite: false }), N); mesh.frustumCulled = false; mesh.count = 0; scene.add(mesh);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  return { show(st, list) { mesh.count = 0; if (st) for (const k of list) { if (st.grid.hp[k] !== 1 || mesh.count >= N) continue; const c = cellCenter(st.grid, k); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(mesh.count++, m.compose(p.set(c.x, c.y, c.z), q, s.setScalar(st.grid.c * 0.94))); } mesh.instanceMatrix.needsUpdate = true; } };
+}

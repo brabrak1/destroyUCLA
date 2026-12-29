@@ -1,0 +1,64 @@
+// The ground: real terrain in 128 m tiles, finer near the camera, coloured from the map and the 2024 aerial photo.
+import * as THREE from 'three';
+
+const TILE = 128, LEVELS = [[1, 150], [2, 330], [4, 800], [8, Infinity]]; // [metres between points, up to this distance]
+
+export function createGround(terrain, data, { weights, aerial }) {
+  const group = new THREE.Group(), [x0, z0, x1, z1] = data.extent, tiles = [], indexes = new Map();
+  for (const t of [weights, aerial]) { t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; }
+  weights.colorSpace = THREE.NoColorSpace; aerial.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { weights: { value: weights }, aerial: { value: aerial }, extent: { value: new THREE.Vector4(x0, z0, x1 - x0, z1 - z0) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = (modelMatrix * vec4(position, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vG; uniform sampler2D weights, aerial; uniform vec4 extent;
+      float gh(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `
+      vec2 uv = (vG.xz - extent.xy) / extent.zw; vec3 w = texture2D(weights, uv).rgb, photo = texture2D(aerial, uv).rgb;
+      float px = max(fwidth(vG.x), fwidth(vG.z)), e = clamp(px * .8, .06, .5), near = 1. - smoothstep(.04, .35, px);
+      float road = smoothstep(.5 - e, .5 + e, w.r), green = smoothstep(.5 - e, .5 + e, w.g + (gn(vG.xz * 5.) - .5) * .25 * near), path = smoothstep(.5 - e, .5 + e, w.b);
+      float fine = gn(vG.xz * 14.), mid = gn(vG.xz * 1.1), lum = dot(photo, vec3(.3, .59, .11));
+      vec3 grass = mix(vec3(.075, .135, .03), vec3(.17, .22, .06), mid * .6 + .4 * gn(vG.xz * .13)) * (1. + (fine - .5) * .9 * near);
+      grass = mix(grass, vec3(.2, .17, .09), smoothstep(.62, .85, gn(vG.xz * .21 + 9.)) * .4);
+      vec3 pave = vec3(.45, .41, .35) * (1. + (fine - .5) * .16 * near); vec2 j = abs(fract(vG.xz / 1.5) - .5) * 1.5; pave *= 1. - .22 * near * (1. - smoothstep(.0, .03 + px, .75 - max(j.x, j.y)));
+      vec3 bare = mix(vec3(.37, .345, .3), photo * 1.25, .45) * (1. + (mid - .5) * .16 + (fine - .5) * .14 * near);
+      vec3 tar = vec3(.085, .087, .092) * (1. + (fine - .5) * .4 * near + (mid - .5) * .25);
+      vec3 g = bare; g = mix(g, grass, green); g = mix(g, pave, path); g = mix(g, tar, road);
+      float curb = smoothstep(.5 - e - .16, .5 - e, w.r) * (1. - smoothstep(.5 + e, .5 + e + .1, w.r)); g = mix(g, vec3(.5, .48, .44), curb * .7 * near);
+      g *= mix(1., clamp(.55 + lum * 2.2, .7, 1.25), .5);
+      vec2 edge = min(vG.xz - extent.xy, extent.xy + extent.zw - vG.xz); if (min(edge.x, edge.y) < 0.) g = vec3(.2, .2, .15);
+      diffuseColor.rgb = g;`);
+  };
+  function geometry(tx, tz, s) {
+    const n = Math.floor(TILE / s) + 1, m = n + 2, P = new Float32Array(m * m * 3), N = new Float32Array(m * m * 3); // one extra ring hangs down as a skirt
+    let mid = 0;
+    for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k++) {
+      const a = Math.max(0, Math.min(n - 1, i - 1)), b = Math.max(0, Math.min(n - 1, j - 1)), x = Math.min(x1, tx + a * s), z = Math.min(z1, tz + b * s), skirt = i === 0 || j === 0 || i === m - 1 || j === m - 1;
+      const y = terrain.heightAt(x, z), d = Math.max(1, s * 0.75), nx = terrain.heightAt(x - d, z) - terrain.heightAt(x + d, z), nz = terrain.heightAt(x, z - d) - terrain.heightAt(x, z + d), l = Math.hypot(nx, 2 * d, nz);
+      P.set([x, skirt ? y - 1 - s * 0.6 : y, z], k * 3); N.set([nx / l, (2 * d) / l, nz / l], k * 3); mid += y;
+    }
+    if (!indexes.has(s)) { const I = []; for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const a = j * m + i; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); } indexes.set(s, new THREE.BufferAttribute(m * m > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(indexes.get(s)); g.computeBoundingSphere(); return g;
+  }
+  for (let z = z0; z < z1 - 1; z += TILE) for (let x = x0; x < x1 - 1; x += TILE) { const mesh = new THREE.Mesh(undefined, material); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; group.add(mesh); tiles.push({ x, z, mesh, level: -1, made: [] }); }
+  function update(cam, budget = 3) { // finer tiles as they come near, a few a frame
+    for (const t of tiles) {
+      const d = Math.hypot(Math.max(t.x - cam.x, 0, cam.x - t.x - TILE), Math.max(t.z - cam.z, 0, cam.z - t.z - TILE), Math.max(0, cam.y - 60) * 0.5), want = LEVELS.findIndex(([, far]) => d < far);
+      if (want === t.level || (t.level >= 0 && Math.abs(want - t.level) === 1 && Math.abs(d - LEVELS[Math.min(want, t.level)][1]) < 8)) continue; // no flicker at the border
+      if (!t.made[want]) { if (budget-- <= 0) continue; t.made[want] = geometry(t.x, t.z, LEVELS[want][0]); }
+      t.mesh.geometry = t.made[want]; t.level = want;
+      if (want > 0 && t.made[0]) { t.made[0].dispose(); t.made[0] = null; }
+    }
+  }
+  // the land beyond the survey, so the horizon is not an edge
+  const ring = [], rim = (k, r) => { const a = (k / 64) * Math.PI * 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, c = Math.cos(a), s = Math.sin(a), f = Math.min((x1 - x0) / 2 / Math.max(1e-6, Math.abs(c)), (z1 - z0) / 2 / Math.max(1e-6, Math.abs(s))); const x = cx + c * f, z = cz + s * f, y = terrain.heightAt(x, z); return r ? [cx + c * (f + 2600), y * 0.6, cz + s * (f + 2600)] : [x, y - 0.4, z]; };
+  for (let k = 0; k < 64; k++) { const a = rim(k, 0), b = rim(k + 1, 0), c = rim(k + 1, 1), d = rim(k, 1); ring.push(...a, ...b, ...c, ...a, ...c, ...d); }
+  const far = new THREE.BufferGeometry(); far.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3)); far.computeVertexNormals(); const land = new THREE.Mesh(far, new THREE.MeshStandardMaterial({ color: '#7c7a5e', roughness: 1, side: THREE.DoubleSide })); group.add(land);
+  // pools and fountains
+  const water = [];
+  for (const r of data.pools) { const v = []; for (let i = 0; i < r.length; i += 2) v.push(new THREE.Vector2(r[i], r[i + 1])); let y = -1e9; for (const p of v) y = Math.max(y, terrain.heightAt(p.x, p.y)); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const q = f.map((k) => v[k]), cr = (q[1].x - q[0].x) * (q[2].y - q[0].y) - (q[1].y - q[0].y) * (q[2].x - q[0].x); for (const p of cr > 0 ? [q[0], q[2], q[1]] : q) water.push(p.x, y + 0.08, p.y); } }
+  const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(water, 3)); wg.computeVertexNormals(); group.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: '#3fa3c4', roughness: 0.12 })));
+  return { group, update, tiles };
+}

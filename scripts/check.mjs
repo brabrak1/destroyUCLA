@@ -1,0 +1,69 @@
+// Headless checks of the data and the simulation. Run: npm run check
+import { loadWorld } from './world.mjs';
+import { createEvents } from '../src/sim/events.js';
+import { createDestruction } from '../src/sim/destruction.js';
+import { createCollision } from '../src/sim/collision.js';
+import { createMover } from '../src/sim/mover.js';
+import { createBounds } from '../src/sim/bounds.js';
+import { createPaths } from '../src/sim/paths.js';
+import { createTools } from '../src/sim/tools.js';
+import { createStats } from '../src/sim/stats.js';
+import { createNpcs } from '../src/sim/npc.js';
+import { ATLAS_W, ATLAS_H } from '../src/render/cells-texture.js';
+let bad = 0; const ok = (name, pass, more = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more ? `: ${more}` : ''}`); if (!pass) bad++; };
+const { data, terrain, registry, meshes, buildMs } = await loadWorld(), L = registry.list;
+
+ok('every surveyed building is registered', data.structures.every((d) => registry.byId.get(d.id)?.name === d.name), `${data.structures.length} buildings, ${L.length} structures`);
+ok('ids are unique and every name is filled in', registry.byId.size === L.length && L.every((s) => s.name?.trim()));
+ok('landmarks are present', ['Royce Hall', 'Powell Library', 'Kerckhoff Hall', 'Janss Steps', 'Bruin Plaza'].every((n) => L.some((s) => s.name === n && s.landmark)));
+const off = data.structures.filter((d) => { let lo = Infinity, hi = -Infinity; for (const f of d.footprint) for (let i = 0; i < f.length; i += 2) { const y = terrain.heightAt(f[i], f[i + 1]); lo = Math.min(lo, y); hi = Math.max(hi, y); } return d.base < lo - 1.5 || d.base > hi + 0.5; });
+ok('every base sits on the measured ground', !off.length, off.map((d) => d.name).slice(0, 5).join(', '));
+ok('no vertex is broken', meshes.every((m) => m.tris.position.every(Number.isFinite) && m.tris.normal.every(Number.isFinite) && m.face.every(Number.isFinite)), `${meshes.reduce((n, m) => n + m.kind.length / 3, 0)} triangles in ${Math.round(buildMs)} ms`);
+let t = performance.now(), cells = 0; for (const s of L) cells += registry.ensureGrid(s).n;
+ok('all cells fit the GPU texture', cells <= ATLAS_W * ATLAS_H * 4, `${Math.round((100 * cells) / (ATLAS_W * ATLAS_H * 4))}% used, ${Math.round(performance.now() - t)} ms`);
+ok('every structure has breakable cells', L.every((s) => s.cells.total > 0));
+
+const events = createEvents(), destruction = createDestruction(registry, events), collision = createCollision(registry, terrain), stats = createStats(events), tools = createTools({ collision, destruction, registry, events });
+const usc = { id: 'a', name: 'Attacker', team: 'usc' }, ucla = { id: 'b', name: 'Builder', team: 'ucla' };
+const settle = () => { for (let i = 0; i < 4000 && !destruction.settled(); i++) destruction.update(0.05); };
+const same = (s) => { let m = 0, h = 0; for (let k = 0; k < s.grid.n; k++) { if (s.grid.hp[k] === 1) m++; else if (s.grid.hp[k] > 1 && s.grid.hp[k] < 255) h++; } return m === s.cells.missing && h === s.cells.hurt && !s.cells.falling; };
+
+// Nothing may fall down by itself, and every structure must break, collapse and come back whole
+t = performance.now(); let untouched = 0, broke = 0, restored = 0; const wrong = []; let floating = 0; const spared = [], whole = L.map((s) => s.grid.hp.slice());
+for (const s of L) {
+  const g = s.grid, hp = whole[s.index]; let joined = 0; const first = s.cells.missing; // neighbours' blasts may have reached it already
+  const f = s.footprint[0]; let hit = 0; // corner after corner, as part of a building can lie under a hillside
+  for (let i = 0; i < f.length && !hit; i += 2) { const x = Math.max(s.box.x0, Math.min(s.box.x1, f[i])), z = Math.max(s.box.z0, Math.min(s.box.z1, f[i + 1])); hit = destruction.blast({ x, y: Math.min(s.box.y1, Math.max(terrain.heightAt(x, z) + 1.5, s.box.y0 + 0.5)), z }, 5, 400, usc, 'rpg'); } settle();
+  if (hit || first) broke++; else spared.push(s.name); if (!same(s)) wrong.push(s.name); joined = s.cells.missing;
+  for (let i = 0; i < 4000 && destruction.damaged.has(s); i++) { const list = []; for (let k = 0; k < g.n; k++) if (g.hp[k] && g.hp[k] < 255) list.push(k); destruction.rebuild(s, list, ucla); }
+  let equal = !s.cells.missing; for (let k = 0; k < g.n && equal; k++) equal = g.hp[k] === hp[k]; if (equal) restored++;
+  if (joined > Math.max(hit * 4, s.cells.total * 0.5)) { floating++; untouched++; }
+}
+ok('every structure can be damaged', broke === L.length, `${broke} of ${L.length} ${spared}`); ok('cell counts stay right through collapse', !wrong.length, wrong.slice(0, 4).join(', '));
+ok('every structure repairs back to exactly what it was', restored === L.length, `${restored} of ${L.length}, ${Math.round(performance.now() - t)} ms`);
+console.log(`     ${floating} structures lost more than half from one corner blast`);
+let loose = []; for (const s of L) { const before = s.cells.missing; destruction.blast({ x: s.place.x, y: s.box.y1 + 0.2, z: s.place.z }, 0.3, 1, usc, 'pickaxe'); const g = s.grid; let k = -1; for (let i = g.n - 1; i >= 0; i--) if (g.hp[i] > 1) { k = i; break; } destruction.blast((() => { const r = k % g.layer, u = g.u0 + ((r % g.nu) + 0.5) * g.c, v = g.v0 + (((r / g.nu) | 0) + 0.5) * g.c; return { x: g.cx + u * g.ca - v * g.sa, y: g.y0 + (((k / g.layer) | 0) + 0.5) * g.c, z: g.cz + u * g.sa + v * g.ca }; })(), 0.4, 400, usc, 'pickaxe'); settle(); if (s.cells.missing - before > Math.max(60, s.cells.total * 0.02)) loose.push([s.name, s.cells.missing, s.cells.total]); }
+ok('a tap on the roof brings nothing else down', !loose.length, loose.slice(0, 8).map((l) => `${l[0]} ${l[1]}/${l[2]}`).join('; '));
+
+// The wrench on its own, block by block in the supported order
+const royce = L.find((s) => s.name === 'Royce Hall'); destruction.blast({ x: 4, y: 4, z: -16 }, 6, 420, usc, 'missile'); settle(); const lost = royce.cells.missing; let taps = 0, stuck = false;
+while (destruction.damaged.has(royce) && taps++ < 60000) { const k = destruction.lowestRepair(royce); if (k < 0) { stuck = true; break; } destruction.rebuild(royce, [k], ucla); }
+ok('Royce Hall can be rebuilt one block at a time', !stuck && !royce.cells.missing, `${lost} blocks`);
+ok('feed and stats use the building names', stats.feed.some((f) => f.text.includes('Royce Hall')) && stats.row(usc).byStructure.get(royce.id).name === 'Royce Hall', stats.feed[0].text);
+
+// Walking
+const inside = createBounds(data), me = createMover(collision, terrain, inside), walk = (x, z, to, secs) => { me.place(x, z); for (let i = 0; i < secs * 60; i++) { const dx = to[0] - me.state.x, dz = to[1] - me.state.z; if (Math.hypot(dx, dz) < 0.6) break; me.step(1 / 60, { x: dx, z: dz, speed: 4.2, jump: false }); } return Math.hypot(to[0] - me.state.x, to[1] - me.state.z); };
+const down = walk(-52, 17, [-132, 17], 40), low = me.state.y, up = walk(-132, 17, [-52, 17], 40); ok('Janss Steps can be walked down and up', down < 1 && up < 1, `down stops ${down.toFixed(1)} m short at ${low.toFixed(1)}, up ${up.toFixed(1)} m`);
+const wallStop = walk(-30, 30, [-30, -80], 40); ok('walls stop you', wallStop > 20, `${wallStop.toFixed(0)} m short, at z ${me.state.z.toFixed(1)}`);
+let t0 = performance.now(); const paths = createPaths(registry, terrain, inside), made = performance.now() - t0; t0 = performance.now(); const p = paths.find(0, 20, -450, 160); ok('builders can find a way across campus', !!p, `${p?.length} points, ${Math.round(performance.now() - t0)} ms (grid ${Math.round(made)} ms)`);
+const unreachable = L.filter((s) => !paths.free(s.footprint[0][0], s.footprint[0][1], 40)); ok('there is ground to stand on beside every structure', !unreachable.length, unreachable.map((s) => s.name).join(', '));
+
+// Builders on their own
+let seed = 7; const npcs = createNpcs({ registry, destruction, collision, terrain, paths, inside, events, random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) }); for (const s of [...destruction.damaged]) while (destruction.damaged.has(s)) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); }
+for (let i = 0; i < 8; i++) npcs.add('ucla', i, -20 + i * 12, 20); destruction.blast({ x: 4, y: 3, z: -16 }, 3, 420, usc, 'rpg'); settle(); const gone = royce.cells.missing; t0 = performance.now(); let sim = 0; while (sim < 900 && destruction.damaged.has(royce)) { npcs.update(1 / 20, { x: 0, y: 0, z: 0 }); destruction.update(1 / 20); sim += 1 / 20; }
+ok('builders repair Royce Hall without help', !destruction.damaged.has(royce), `${gone} blocks in ${Math.round(sim)} game seconds; ${((performance.now() - t0) / (sim * 20)).toFixed(2)} ms a step`);
+
+// The tools
+const eye = { x: 3, y: 1.6, z: 10 }, north = { x: 0, y: 0, z: -1 }; ok('the RPG fires and then has to reload', tools.use(usc, 'rpg', eye, north, 0) === 0 && tools.use(usc, 'rpg', eye, north, 0) === null); const b4 = royce.cells.missing; for (let i = 0; i < 120; i++) { tools.update(0.05); destruction.update(0.05); } ok('the rocket hits what it was aimed at', royce.cells.missing > b4, `${royce.cells.missing - b4} blocks`);
+ok('teams cannot use each other\'s tools', tools.use(ucla, 'missile', eye, north, 0) === null && tools.use(usc, 'wrench', eye, north, 1) === null);
+console.log(bad ? `\n${bad} failed` : '\nall passed'); process.exit(bad ? 1 : 0);

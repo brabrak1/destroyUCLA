@@ -1,0 +1,147 @@
+// Loads the campus, wires the simulation to the drawing, and runs the frame loop.
+import * as THREE from 'three';
+import { PLAYER, LOADOUT, BUILDERS, RAIDERS, TEAMS } from './config.js';
+import { decodeTerrain } from './sim/terrain.js';
+import { createEvents } from './sim/events.js';
+import { createRegistry } from './sim/structures.js';
+import { createDestruction } from './sim/destruction.js';
+import { createCollision } from './sim/collision.js';
+import { createMover } from './sim/mover.js';
+import { createBounds } from './sim/bounds.js';
+import { createPaths } from './sim/paths.js';
+import { createTools } from './sim/tools.js';
+import { createStats } from './sim/stats.js';
+import { createNpcs } from './sim/npc.js';
+import { buildCampus, buildStairs } from './build/campus.js';
+import { createStage } from './render/stage.js';
+import { createCellsTexture } from './render/cells-texture.js';
+import { createMaterials } from './render/materials.js';
+import { createCampusMesh } from './render/campus-mesh.js';
+import { createGround } from './render/ground.js';
+import { decodeTrees, treeObstacles, createTrees } from './render/trees.js';
+import { createExposed, createDebris, createGhosts } from './render/rubble.js';
+import { createLabels } from './render/labels.js';
+import { createFigure } from './render/figures.js';
+import { createEffects } from './render/effects.js';
+import { createHud } from './ui/hud.js';
+
+const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
+const status = (t) => { $('#status').textContent = t; return new Promise((r) => setTimeout(r)); };
+const get = async (name, as) => { const r = await fetch(base + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r[as](); };
+
+async function start() {
+  const loader = new THREE.TextureLoader();
+  const [data, tgz, fgz, weights, aerial] = await Promise.all([get('campus.json', 'json'), get('terrain.bin', 'arrayBuffer'), get('trees.bin', 'arrayBuffer'), loader.loadAsync(`${base}ground.png`), loader.loadAsync(`${base}aerial.jpg`)]);
+  await status('Shaping the hills…');
+  const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
+  await status(`Putting up ${data.structures.length} buildings…`);
+  const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), tools = createTools({ collision, destruction, registry, events }), stats = createStats(events);
+  const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, collision, terrain, paths, inside, events });
+  await status('Planting trees…');
+  const stage = createStage($('#view')), { scene, camera, renderer } = stage;
+  const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
+  scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
+  const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
+  const forest = createTrees(trees, terrain); scene.add(forest.group);
+  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools);
+  const hud = createHud({ stats, tools, registry, events });
+
+  // The player
+  const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, onFlung() {} };
+  player.mover.place(3, 34); let figure = createFigure('usc', { tool: 'pickaxe' }); scene.add(figure.root);
+  for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, -20 + i * 12, 20 + (i % 3) * 14);
+  for (let i = 0; i < RAIDERS.count; i++) npcs.add('usc', i, -60 + i * 40, 45);
+  for (const n of npcs.all) { n.figure = createFigure(n.actor.team, n.actor.team === 'ucla' ? { hat: '#FFD100', tool: 'wrench' } : { tool: 'pickaxe' }); scene.add(n.figure.root); }
+  destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false);
+  events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
+
+  function setTeam(team) {
+    player.actor = { id: `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
+    scene.remove(figure.root); figure = createFigure(team, { tool: player.tool }); scene.add(figure.root); figure.root.rotation.y = player.heading;
+    npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(`You are playing for ${TEAMS[team].name}`);
+  }
+  function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); }
+  function goTo(s) { // stand on open ground beside it, looking at it
+    let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
+    if (!best) best = paths.free(s.place.x, s.place.z, 80); if (!best) return;
+    player.mover.place(best.x, best.z); player.yaw = Math.atan2(best.x - s.place.x, best.z - s.place.z); player.pitch = 0.08; hud.say(s.name);
+  }
+
+  // Input
+  const keys = new Set(), menu = $('#menu'), canvas = $('#view'); let playing = false;
+  const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch { /* dragging still turns the view */ } };
+  function play(on) { playing = on; menu.hidden = on; hud.show(on); player.using = false; keys.clear(); if (on) lock(); }
+  for (const b of document.querySelectorAll('#sides button')) b.onclick = () => { if (player.actor.team !== b.dataset.team || player.actor.id === 'player') setTeam(b.dataset.team); play(true); };
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !hud.placesOpen) play(false); });
+  addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2)) return; player.yaw -= e.movementX * 0.0023; player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0023)); });
+  canvas.addEventListener('mousedown', (e) => { if (!playing || hud.placesOpen) return; if (!document.pointerLockElement) lock(); if (e.button === 0) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
+  addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
+  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('keydown', (e) => {
+    if (!playing || hud.placesOpen || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+    if (e.code === 'KeyL') hud.say(labels.toggle() ? 'Building names on' : 'Building names off');
+    else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
+    else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
+    else if (e.code === 'KeyH' || e.code === 'Escape') { document.exitPointerLock?.(); play(false); }
+    else if (e.code === 'KeyM') { e.preventDefault(); hud.openPlaces((s) => { goTo(s); lock(); }); document.exitPointerLock?.(); keys.clear(); }
+    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id); }
+  });
+
+  // One frame
+  const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
+  function frame(dt) {
+    const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && (f || r) ? (run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && keys.has('Space') };
+    player.mover.step(dt, intent);
+    dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
+    if (player.using || !intent.speed) player.heading = player.using ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
+    npcs.update(dt, s); tools.update(dt); destruction.update(dt); stats.tick(dt);
+
+    pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
+    const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
+    camera.position.copy(pivot).addScaledVector(dir, -camDist); camera.rotation.set(player.pitch, player.yaw, 0); eye.copy(pivot);
+    if (player.using && playing) { const muzzle = v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, dt, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s); }
+    if ((aimSince += dt) > 0.08) {
+      aimSince = 0; aim = collision.raycast(eye, dir, 260, player.actor.team === 'ucla'); near = registry.nearest(s.x, s.z, 14);
+      if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && aim.t < 34 ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
+    }
+    figure.update(dt, s, player.heading, player.using && player.tool === 'wrench'); figure.root.visible = !free && camDist > 0.9;
+    for (const n of npcs.all) { const show = n.active && Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z) < 260; n.figure.root.visible = show; if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
+    if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
+    camera.updateMatrixWorld();
+    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt);
+    ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, innerWidth, innerHeight);
+    const shown = hud.showTarget(aim?.structure ?? null, near); hud.update(dt, player.actor);
+    if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
+    return shown;
+  }
+
+  // Cells for the buildings around you are made ahead of time in the background, nearest first
+  const worker = new Worker(new URL('./sim/grid-worker.js', import.meta.url), { type: 'module' }); let making = -1;
+  worker.postMessage({ heights: terrain.heights, W: terrain.W, H: terrain.H, x0: terrain.x0, z0: terrain.z0 });
+  worker.onmessage = ({ data: { index, grid } }) => { making = -1; const t = registry.list[index]; if (!t.grid) { t.grid = grid; t.cells.total = grid.total; } };
+  const prepare = () => {
+    if (making >= 0) return; const s = player.mover.state; let best = null, d = 300;
+    for (const t of registry.list) if (!t.grid) { const e = Math.hypot(Math.max(t.box.x0 - s.x, 0, s.x - t.box.x1), Math.max(t.box.z0 - s.z, 0, s.z - t.box.z1)); if (e < d) { d = e; best = t; } }
+    if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris } }); }
+  };
+  // Fewer pixels if the computer cannot keep up; put back if that did not help (the browser itself was the limit)
+  let scale = Math.min(devicePixelRatio, 1.5), sum = 0, count = 0, before = 0; const full = scale;
+  function adapt(ms) {
+    if (ms > 200 || document.hidden || before < 0) return; sum += ms; if (++count < 120) return; const mean = sum / count; sum = count = 0;
+    if (before) { if (mean > before * 0.88) { scale = full; stage.setScale(scale); before = -1; return; } before = 0; }
+    if (mean > 21 && scale > 0.8) { before = mean; scale = Math.max(0.8, scale - 0.35); stage.setScale(scale); }
+  }
+  let last = performance.now(), n = 0; const times = [];
+  function loop(now) {
+    const ms = now - last; last = now; const t = performance.now(); frame(Math.min(0.05, ms / 1000)); times[n++ % 240] = [ms, performance.now() - t];
+    if (n % 2 === 0) prepare();
+    adapt(ms);
+    requestAnimationFrame(loop);
+  }
+  ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); requestAnimationFrame(loop);
+  await status(''); $('#sides').hidden = false;
+  if (import.meta.env.DEV) window.campus = { data, registry, destruction, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, goTo, play, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+}
+start().catch((e) => { console.error(e); $('#status').textContent = `Could not load the campus: ${e.message}`; });

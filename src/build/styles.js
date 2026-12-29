@@ -1,0 +1,32 @@
+// How a building's walls look. The shader draws windows, bands and brickwork from these numbers;
+// colours and rhythms are by building family (from general knowledge of the campus, not surveyed).
+//   bay, storey: metres between windows / floors   win: [width, height] share of the bay / storey
+//   arch: round tops (0..1)   band: stone course at each floor   ribbon: windows run on without piers
+import * as THREE from 'three';
+const c = (h) => new THREE.Color(h);
+export const STYLES = {
+  romanesque: { bay: 3.4, storey: 4.6, win: [0.46, 0.62], arch: 1, band: 0.22, frame: 0.12, trim: c('#E2D3B6'), glass: c('#2E3A45'), brick: 1, walls: ['#B5735B', '#BC7D63', '#AE6C57'] },
+  collegiate: { bay: 3.6, storey: 4.2, win: [0.5, 0.55], arch: 0, band: 0.3, frame: 0.08, trim: c('#DDD2BE'), glass: c('#34424E'), brick: 1, walls: ['#A9654F', '#B57862', '#9F5F4C'] },
+  waffle: { bay: 2.6, storey: 3.7, win: [0.66, 0.7], arch: 0, band: 0.34, frame: 0.05, trim: c('#D9D2C4'), glass: c('#2A333C'), brick: 0, walls: ['#CFC7B8', '#C9C2B5'] },
+  medical: { bay: 5.5, storey: 4.3, win: [0.9, 0.42], arch: 0, band: 0, frame: 0.06, trim: c('#E9E4D9'), glass: c('#3B5163'), brick: 0, walls: ['#DDD5C4', '#E4DED0', '#D2C8B4'] },
+  glassy: { bay: 1.9, storey: 4.2, win: [0.93, 0.84], arch: 0, band: 0.18, frame: 0.05, trim: c('#C9CDD0'), glass: c('#4A6577'), brick: 0, walls: ['#C4C7C9'] },
+  parking: { bay: 9, storey: 3.2, win: [0.94, 0.5], arch: 0, band: 0, frame: 0, trim: c('#BDB6AA'), glass: c('#1C1B1A'), brick: 0, walls: ['#C2B9AA', '#B9AF9F'] },
+  hall: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0.16, frame: 0.08, trim: c('#E3D8C5'), glass: c('#37454F'), brick: 1, walls: ['#C08A6E', '#D3BFA0', '#B77A62'] },
+  plain: { bay: 6, storey: 4.2, win: [0.28, 0.3], arch: 0, band: 0, frame: 0.05, trim: c('#CFC8BB'), glass: c('#39434B'), brick: 0, walls: ['#C8BFAF', '#BDB4A6', '#D2C6B2'] },
+};
+export const STYLE_NAMES = Object.keys(STYLES);
+
+const RULES = [
+  [/^Parking|Parking structure/i, 'parking'],
+  [/Bunche|Math Sciences|Knudsen|Slichter|Life Sciences|Young Research Library|Melnitz|Macgowan|Campbell|Franz|Semel|Brain Research/i, 'waffle'],
+  [/Royce|Haines|Kaplan|Kinsey|Powell|Moore|Perloff|Dodd|Kaufman|Physics|Men's|Student Activities|Rolfe|Murphy|Hershey|Guest House|Fowler|Faculty Center|University Residence/i, 'romanesque'],
+  [/Medical|Medicine|Reagan|Stein|Health|Cancer|Morton|Factor|Reed|Neuro|Geffen|Orthop|Gonda|MacDonald|Dentistry|Clinical|Hospital|Mapping|Rosenfeld Hall/i, 'medical'],
+  [/Nanosystems|Terasaki|Pauley|Ostin|Engineering (V|VI)$|Luskin|Broad Art|Molecular|La Kretz|Football/i, 'glassy'],
+  [/Residential|Hedrick|Rieber|Sproul|Dykstra|De Neve|Saxon|Hitch|Delta|Canyon Point|Courtside|Olympic|Centennial|Covel|Evergreen|Bradley/i, 'hall'],
+  [/Cogen|Services|Safety|Stadium|Aquatics|Recreation|Library Facility|Plant|Police|Tennis|Intramural|Building by|Kiosk|Units|Locker/i, 'plain'],
+];
+export function styleFor(def) {
+  for (const [re, name] of RULES) if (re.test(def.name)) return name;
+  return 'collegiate';
+}
+export const hash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };

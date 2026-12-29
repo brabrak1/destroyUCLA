@@ -1,0 +1,91 @@
+// Flat colors used by landmark details (glass, doors, metal, signs).
+// These all share one material, so adding a color costs nothing.
+import * as THREE from 'three';
+
+const color = (hex) => new THREE.Color(hex);
+
+export const PALETTE = {
+  glass: color('#33404F'), // window glass seen from outside in daylight
+  glassLight: color('#6F8496'), // large modern glazing reflecting the sky
+  frame: color('#E4D9C2'), // window bars and frames
+  darkFrame: color('#3A3F45'), // metal window bars
+  door: color('#5A3B26'), // wooden doors
+  bronze: color('#6B5237'), // bronze statues and plaques
+  bronzeGreen: color('#5E6B55'), // weathered bronze
+  limestone: color('#E6DBC6'), // smooth pale stone
+  travertine: color('#D9C7A6'), // warmer stone
+  castStone: color('#D5CBB8'),
+  granite: color('#8E8A86'),
+  paleGranite: color('#B8B5AE'), // light grey granite (Tommy Trojan's pedestal)
+  darkStone: color('#6E6A66'),
+  white: color('#F2EEE6'),
+  cardinal: color('#990000'),
+  gold: color('#FFCC00'),
+  shadow: color('#2A2622'), // deep recesses: open doorways, arcades
+  copper: color('#6FA08E'), // green copper roofs and caps
+  tile: color('#B0563A'), // clay tile as a plain color (small caps and hoods)
+  brickPlain: color('#B5563C'),
+  heritageBrick: color('#C38D78'), // Heritage Hall's salmon brick (Look Around, 2026)
+  phillipsBrick: color('#C27E5C'), // Waite Phillips Hall's tan-orange brick
+  muddBrick: color('#9C7D69'), // Mudd Hall's brown brick (by eye from a sunlit photo)
+  lawConcrete: color('#C6BFB4'), // the Law Building's warm grey exposed-aggregate concrete
+  bmoConcrete: color('#9D9B95'), // BMO Stadium's grey board-formed concrete
+  charcoal: color('#34363A'), // dark panels and seating
+  water: color('#5FA8D3'),
+  steel: color('#B9BEC4'),
+  black: color('#1E1E20'),
+  gravel: color('#A8A090'), // flat roofs
+  louver: color('#3F6B5C'), // green metal louvers and shutters
+  paving: color('#D8CFC0'),
+  villageTile: color('#9C6450'), // USC Village's brownish-red roof tile (Look Around, 2026)
+  fertittaTile: color('#A8937E'), // Fertitta Hall's pale tan-grey roof tile (Look Around, 2026)
+  coneSteel: color('#8C9492'), // sculptures east of Iovine and Young Hall: the brushed cone
+  sculptureStone: color('#66686C'), // and the tall dark stone
+  colRim: color('#6B2430'), // the dark maroon rim round the top of the Coliseum's outer wall
+  slate: color('#77838F'), // blue-grey spire
+  slatePaving: color('#7B7F84'), // dark stone pavers (Tutor Campus Center plaza)
+  hedge: color('#4C7440'), // clipped hedges
+  stucco: color('#E4CFA2'), // creamy-beige plaster (School of Cinematic Arts)
+  stuccoStone: color('#D6C6A4'), // honed pale limestone on its lower walls
+  redStone: color('#9C5B48'), // red sandstone base course and paving bands
+  plazaPale: color('#D3D2CC'), // pale grey concrete slabs (Cinematic Arts entrance plaza, Look Around 2026)
+  plazaBand: color('#9D9890'), // its darker grey bands
+  starPink: color('#D9A0A2'), // coral-pink terrazzo of a Walk of Fame star
+  brass: color('#B8954F'), // brass inlay
+  lanternGlass: color('#C8AB6E'), // amber glass of iron lanterns
+  clapboard: color('#F1F0EA'), // white painted wood siding (Widney Alumni House)
+  slateRoof: color('#8A8E93'), // grey shingle roof
+  trackRed: color('#B4503C'), // running track
+  canopy: color('#E7E1D3'), // pale roof slab (Bloom Football Performance Center)
+  soffit: color('#E6D6B4'), // tan panelling under that roof
+  palmTrunk: color('#8B6B4A'),
+  palmGreen: color('#5C8442'),
+  bleacher: color('#B9BDC1'), // aluminium seating
+  // West 28th Street and the Moon apartments
+  moonBlue: color('#3A72CF'), // blue ribbed metal cladding (The Moon)
+  moonBlueDeep: color('#2A55B0'), // its darker vertical panels
+  stuccoGrey: color('#8D9094'), // mid-grey painted plaster
+  stuccoPale: color('#D2CFC7'), // pale grey-beige plaster
+  courtGrey: color('#C8CCCE'), // light grey courtyard walls
+  moonGrey: color('#BDBCB6'), // the grey moon sculpture
+  shingleDark: color('#45474C'), // charcoal asphalt shingles
+  shingleBrown: color('#5C4A3E'), // brown shingles
+  shingleGrey: color('#6E7278'), // mid-grey shingles
+  sage: color('#A8AD95'), // grey-green plaster
+  cream: color('#EEE6D3'), // cream plaster
+  offWhite: color('#E8E5DE'),
+  navyGrey: color('#454C5A'), // dark slate-grey paint
+  cedar: color('#9C6B47'), // natural cedar boards
+  tanStucco: color('#C8A98C'), // warm tan plaster
+  trimGreen: color('#2E4A3B'), // dark green trim and shutters
+  timberBrown: color('#4A3A30'), // dark half-timbering
+  // Los Angeles Memorial Coliseum
+  seatRed: color('#B9262E'), // the red seats (their backs)
+  seatRedDark: color('#8C1D24'), // seat rows seen from above
+  aisleGrey: color('#B7B4AC'), // concrete aisles and walkways
+  colFacade: color('#D8C8A8'), // warm beige concrete outer walls
+  peristyle: color('#E9DEC9'), // the peristyle's pale stone
+  turf: color('#5C9A3B'), // the playing field
+  clay: color('#A86E4C'), // the red-brown apron round the field
+  ringBlue: color('#2F6DB5'), ringYellow: color('#F2B632'), ringBlack: color('#202022'), ringGreen: color('#2E8B57'), ringRed: color('#D6303A'), // Olympic rings
+};

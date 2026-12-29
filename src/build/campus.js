@@ -1,0 +1,48 @@
+// Turns campus.json into registered structures with their meshes, landmarks included.
+// No drawing here, so the checks run it in Node too.
+import { StructureMesh, KIND } from './mesh.js';
+import * as THREE from 'three';
+import { buildGeneric } from './buildings.js';
+import { styleFor } from './styles.js';
+import { buildRoyce } from './landmarks/royce.js';
+import { buildPowell } from './landmarks/powell.js';
+import { buildKerckhoff } from './landmarks/kerckhoff.js';
+import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js';
+
+export const LANDMARKS = { 'osm/way/422876632': buildRoyce, 'osm/way/422876626': buildPowell, 'osm/way/422876581': buildKerckhoff };
+
+export function buildCampus(data, terrain, registry) {
+  const meshes = [];
+  const add = (d, draw) => {
+    const m = new StructureMesh(); draw(m);
+    const tris = { position: Float32Array.from(m.position), normal: Float32Array.from(m.normal), color: Float32Array.from(m.color) };
+    const { center, base, angle, walls, draw: _, ...rest } = d;
+    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, landmark: !!d.landmark || d.id in LANDMARKS, place: { x: center[0], y: base, z: center[1], angle } }, tris);
+    meshes.push({ structure: s, tris, face: Float32Array.from(m.face), kind: Uint8Array.from(m.kind) });
+  };
+  for (const d of data.structures) add(d, (m) => (LANDMARKS[d.id] ?? buildGeneric)(m, d));
+  for (const d of [janssSteps(data), bruinPlaza(), shapiroFountain()]) if (d) add(d, (m) => d.draw(m, terrain));
+  return meshes;
+}
+
+// Every other mapped stairway: treads on the real slope. Scenery, not destructible.
+export function buildStairs(data, terrain) {
+  const m = new StructureMesh(), top = new THREE.Color('#CFC6B6'), front = new THREE.Color('#A79E90');
+  for (const s of data.stairs) {
+    if (s.name === 'Janss Steps') continue;
+    const p = []; for (let i = 0; i < s.line.length; i += 2) p.push([s.line[i], s.line[i + 1]]);
+    let total = 0; for (let i = 1; i < p.length; i++) total += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    const n = Math.max(2, Math.min(400, Math.round(Math.abs(s.y1 - s.y0) / 0.16))), up = s.y1 > s.y0;
+    const at = (d) => { for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dz = p[i][1] - p[i - 1][1], l = Math.hypot(dx, dz); if (d <= l || i === p.length - 1) return { x: p[i - 1][0] + (dx / l) * d, z: p[i - 1][1] + (dz / l) * d, nx: -dz / l, nz: dx / l, dx: dx / l, dz: dz / l }; d -= l; } };
+    const w = s.width / 2;
+    for (let i = 0; i < n; i++) {
+      const a = at((total * i) / n), b = at((total * (i + 1)) / n), y = s.y0 + ((s.y1 - s.y0) * (up ? i + 1 : i)) / n, r = Math.abs(s.y1 - s.y0) / n;
+      const A = [a.x + a.nx * w, y, a.z + a.nz * w], B = [a.x - a.nx * w, y, a.z - a.nz * w], C = [b.x - b.nx * w, y, b.z - b.nz * w], D = [b.x + b.nx * w, y, b.z + b.nz * w];
+      m.quad([...A, 0, 0], [...B, s.width, 0], [...C, s.width, 1], [...D, 0, 1], [0, 1, 0], KIND.stone, top);
+      const [E, F, k] = up ? [A, B, -1] : [D, C, 1], down = (q) => [q[0], q[1] - r - 0.05, q[2], 0, 0];
+      m.quad([...E, 0, 1], [...F, 1, 1], down(F), down(E), [a.dx * k, 0, a.dz * k], KIND.stone, front);
+      for (const [P, Q, k2] of [[A, D, 1], [B, C, -1]]) m.quad([...P, 0, 0], [...Q, 0, 0], [Q[0], Q[1] - 0.5, Q[2], 0, 0], [P[0], P[1] - 0.5, P[2], 0, 0], [a.nx * k2, 0, a.nz * k2], KIND.stone, front);
+    }
+  }
+  return m;
+}

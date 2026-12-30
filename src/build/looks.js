@@ -145,4 +145,5 @@ export const LOOKS = {
   'osm/way/422876643': {"style":"hall","wall":"#C2A594","roof":"#D0D4CA","tile":false,"note":"One night photo, taken to be these towers: plain rose-tan walls, rows of windows; colour approximate. Roof from the aerial."},
   'osm/way/422876537': {"style":"stucco","wall":"#D9CCB2","roof":"#BC8673","tile":true,"note":"No photo of its own; matched to the Sunset Village photos (cream-tan stucco). Roof from the aerial."},
   'osm/relation/6287584': {"style":"stucco","wall":"#E0D6C1","roof":"#BF8370","tile":true,"note":"Photos: off-white and cream stucco, small windows, red tile roof."},
+  'osm/way/391131941': {"style":"plain","wall":"#D2C8B6","roof":"#E6E9E3","tile":false,"note":"No photo (search blocked). Aerial: long white roof beside the pool. Walls guessed."},
 };

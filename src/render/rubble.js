@@ -36,7 +36,8 @@ export function createExposed(scene, events) { // standing cells next to a missi
   // Trim that juts past a cell line fills only a thin slice of its cell. While the wall right behind it stands, its own detailed surface is enough: a block there would be a blank plate over the wall
   const plate = (g, k) => {
     const r = k % g.layer, iu = r % g.nu, iv = (r - iu) / g.nu, at = (i, n, d) => (i + d < 0 || i + d >= n[0] ? 0 : g.hp[k + d * n[1]]);
-    for (const [a, i, n] of [[0, iu, [g.nu, 1]], [4, iv, [g.nv, g.nu]]]) { const lo = at(i, n, -1), hi = at(i, n, 1); if (lo > 1 === hi > 1) continue; coreBox(g, k, thin); if (thin[a + 1] - thin[a] < 0.35 * g.c) return true; }
+    for (const [a, i, n] of [[0, iu, [g.nu, 1]], [4, iv, [g.nv, g.nu]]]) { const lo = at(i, n, -1), hi = at(i, n, 1); if (!(lo > 1 && hi === 0) && !(hi > 1 && lo === 0)) continue; // hp 1 is a fresh hole: that is a cut wall end, which must look solid
+      coreBox(g, k, thin); if (thin[a + 1] - thin[a] < 0.35 * g.c) return true; }
     return false;
   }, thin = [];
   const bare = (g, k) => { if (g.hp[k] < 2 || plate(g, k)) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };

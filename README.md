@@ -1,4 +1,4 @@
-# UCLA vs. USC: Campus Chaos
+# Destroy UCLA
 
 A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them back. Single-player, no server.
 
@@ -12,7 +12,7 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 - `pipeline/` turns OpenStreetMap, USGS 3DEP and NAIP data into `public/data/`. After changing `process.py`, run `npm run data`. Raw downloads go to `source-data/` (not in git); refetch them with the `fetch_*.py` scripts.
 - `src/sim/` is the simulation, with no drawing code. Only `destruction.js` changes cells; everything else listens to its events. The structure schema is at the top of `structures.js`.
 - `src/build/` makes the meshes: `buildings.js` for surveyed buildings, `styles.js` for facade styles, `landmarks/` for hand-made ones.
-- `src/render/` draws it, `src/ui/` is the HUD, `src/config.js` holds the tuning numbers.
+- `src/render/` draws it, `src/ui/` is the HUD and the full-page screens (their pictures and films are in `public/art/`), `src/config.js` holds the tuning numbers.
 
 ## Data
 

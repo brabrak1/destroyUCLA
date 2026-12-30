@@ -18,9 +18,9 @@ export function createLabels(scene, structures, terrain) {
   canvas.width = W * COLS; canvas.height = rows * H; const ctx = canvas.getContext('2d'), widths = [];
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   list.forEach((s, i) => {
-    let size = 30; do { ctx.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`; } while (ctx.measureText(s.name).width > W - 40 && --size > 14);
+    let size = 33; do { ctx.font = `600 ${size}px "Barlow Condensed", system-ui, sans-serif`; } while (ctx.measureText(s.name).width > W - 40 && --size > 14);
     const w = ctx.measureText(s.name).width + 28, x = (i % COLS) * W + W / 2, y = Math.floor(i / COLS) * H + H / 2; widths.push(w);
-    ctx.fillStyle = 'rgba(12,22,34,.74)'; ctx.beginPath(); ctx.roundRect(x - w / 2, y - 20, w, 40, 9); ctx.fill(); ctx.fillStyle = s.landmark ? '#FFD75A' : '#fff'; ctx.fillText(s.name, x, y + 1);
+    ctx.fillStyle = 'rgba(11,7,9,.8)'; ctx.beginPath(); ctx.rect(x - w / 2, y - 20, w, 40); ctx.fill(); ctx.fillStyle = s.landmark ? '#FFD75A' : '#fff'; ctx.fillText(s.name, x, y + 1);
   });
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);

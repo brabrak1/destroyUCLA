@@ -82,7 +82,7 @@
   {"order":81,"tier":3,"id":"osm/way/422876624","slug":"way-422876624","name":"Ueberroth Building","area":2049,"status":"pending","rounds":0},
   {"order":82,"tier":3,"id":"osm/way/422876629","slug":"way-422876629","name":"Rieber Terrace","area":1995,"status":"pending","rounds":0},
   {"order":83,"tier":3,"id":"osm/way/422876541","slug":"way-422876541","name":"Dodd Hall","area":1975,"status":"pending","rounds":0},
-  {"order":84,"tier":3,"id":"osm/way/590016847","slug":"way-590016847","name":"Wasserman Football Center","area":1960,"status":"pending","rounds":0},
+  {"order":84,"tier":3,"id":"osm/way/590016847","slug":"way-590016847","name":"Wasserman Football Center","area":1960,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":85,"tier":3,"id":"osm/way/422876655","slug":"way-422876655","name":"West Alumni Center","area":1943,"status":"pending","rounds":0},
   {"order":86,"tier":3,"id":"osm/way/422876593","slug":"way-422876593","name":"MacDonald Medical Research Laboratory","area":1915,"status":"pending","rounds":0},
   {"order":87,"tier":3,"id":"osm/way/422876545","slug":"way-422876545","name":"Wasserman Building","area":1911,"status":"pending","rounds":0},

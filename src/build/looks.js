@@ -9,4 +9,5 @@ export const LOOKS = {
   'osm/way/422876672': {"style":"plain","wall":"#C9BCA6","tile":false,"note":"Small, no search. Current look kept; colour matched to Parking 8."},
   'osm/way/422876549': {"style":"plain","wall":"#CDBFA6","roof":"#A79C88","tile":false,"note":"No photo (search showed the Strathmore Building). Aerial: tan flat roof with equipment against Parking 8; walls guessed."},
   'osm/way/1560039651': {"style":"plain","wall":"#D8D4C8","roof":"#C9C9BC","tile":false,"note":"Mapped as an open shelter, no search. Aerial colour only; surveyed height is just 0.5 m."},
+  'osm/way/590016847': {"style":"glassy","wall":"#D9D0C1","roof":"#E9EAE5","tile":false,"note":"Photos: pale beige frame around full-height glass to the field, dark brick ground floor, upper floors overhang, centre terrace. Aerial: white roof."},
 };

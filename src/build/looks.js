@@ -63,4 +63,5 @@ export const LOOKS = {
   'osm/way/44669492': {"style":"brickRibbon","wall":"#C79F88","tile":false,"note":"Search showed no photo of it. Aerial: white roof; brick colour guessed from the neighbours."},
   'osm/way/422876620': {"style":"parking","wall":"#CDC5B6","tile":false,"note":"Low parking deck, no search. Walls guessed."},
   'osm/relation/12978307': {"style":"collegiate","wall":"#B58674","tile":false,"note":"Photos: red-brown brick blocks with large windows, white frames and terraces. Aerial: white roof."},
+  'osm/way/422876529': {"style":"parking","wall":"#CBC3B3","tile":false,"note":"Unnamed terraced parking deck, no search. Aerial: pale concrete; walls guessed."},
 };

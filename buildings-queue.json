@@ -214,7 +214,7 @@
   {"order":213,"tier":4,"id":"osm/way/422876688","slug":"way-422876688","name":"Building by Powell Library","area":24,"status":"pending","rounds":0},
   {"order":214,"tier":4,"id":"osm/way/422876675","slug":"way-422876675","name":"Building by Centennial Hall","area":23,"status":"pending","rounds":0},
   {"order":215,"tier":4,"id":"osm/way/422876706","slug":"way-422876706","name":"Building by Krieger D","area":17,"status":"pending","rounds":0},
-  {"order":216,"tier":4,"id":"osm/way/422876672","slug":"way-422876672","name":"Building by Parking 8","area":17,"status":"pending","rounds":0},
+  {"order":216,"tier":4,"id":"osm/way/422876672","slug":"way-422876672","name":"Building by Parking 8","area":17,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":217,"tier":4,"id":"osm/way/422876705","slug":"way-422876705","name":"Building by Krieger C","area":15,"status":"pending","rounds":0},
   {"order":218,"tier":4,"id":"osm/way/1019348613","slug":"way-1019348613","name":"Building by Franz Hall","area":15,"status":"pending","rounds":0},
   {"order":219,"tier":4,"id":"osm/way/422876718","slug":"way-422876718","name":"Building by Krieger D","area":15,"status":"pending","rounds":0},

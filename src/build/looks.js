@@ -52,4 +52,5 @@ export const LOOKS = {
   'osm/way/422876659': {"style":"plain","wall":"#D2CBBC","note":"Small service building, no search. Aerial: white roof; walls guessed."},
   'osm/relation/331542': {"style":"brickRibbon","wall":"#C79F88","tile":false,"note":"Photos: pink-tan brick, long ribbon windows."},
   'osm/way/230758451': {"style":"brickRibbon","wall":"#C99A80","tile":false,"note":"Photos: pink-orange brick, long window bands, pale entrance."},
+  'osm/way/422876521': {"style":"collegiate","wall":"#B58874","tile":false,"note":"Search photos appear to show a red-brick front with trees; not confirmed as this building."},
 };

@@ -119,4 +119,5 @@ export const LOOKS = {
   'osm/way/422876539': {"style":"stucco","wall":"#B9A58A","roof":"#E0E5DF","tile":false,"note":"Photos: taupe to ochre stucco, small windows. Roof from the aerial."},
   'osm/way/422876540': {"style":"stucco","wall":"#B9A58A","roof":"#E0E5DF","tile":false,"note":"Photos: taupe to ochre stucco, small windows. Roof from the aerial."},
   'osm/way/1083630084': {"style":"waffle","wall":"#D8D1C1","roof":"#D0CDB8","tile":false,"note":"No clear photo of its own; matched to the photos of Rieber and Hedrick, its 1960s twins. Roof from the aerial."},
+  'osm/way/422876661': {"style":"waffle","wall":"#D8D1C1","roof":"#D0CDB8","tile":false,"note":"No clear photo of its own; matched to the photos of Rieber and Hedrick, its 1960s twins. Roof from the aerial."},
 };

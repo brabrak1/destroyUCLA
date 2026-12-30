@@ -42,4 +42,5 @@ export const LOOKS = {
   'osm/way/422876566': {"style":"collegiate","wall":"#B07C6A","note":"Photos: red brick with cream stone trim. Aerial: tiled west wing, white-roofed east block; east walls guessed."},
   'osm/way/422876565': {"style":"waffle","wall":"#E3DDCF","roof":"#ECEEEA","tile":false,"note":"Photos: tall white concrete grid of narrow windows on an open ground floor. Aerial: white roof."},
   'osm/way/1026506158': {"style":"glassy","wall":"#BC7F69","note":"Photos: glass front with wooden fins between red terracotta sides. Aerial: white roof."},
+  'osm/way/1026506167': {"style":"blank","wall":"#B97A64","note":"Photos: red terracotta strips, nearly blank, slanted walls. Aerial: white roof."},
 };

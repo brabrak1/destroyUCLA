@@ -107,7 +107,7 @@
   {"order":106,"tier":3,"id":"osm/way/422876620","slug":"way-422876620","name":"Parking E","area":1357,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":107,"tier":3,"id":"osm/way/422876552","slug":"way-422876552","name":"Evergreen Residential Building","area":1312,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":108,"tier":3,"id":"osm/way/422876637","slug":"way-422876637","name":"Hitch Residential Suites","area":1284,"status":"pending","rounds":0},
-  {"order":109,"tier":3,"id":"osm/way/422876544","slug":"way-422876544","name":"Dykstra Hall","area":1272,"status":"pending","rounds":0},
+  {"order":109,"tier":3,"id":"osm/way/422876544","slug":"way-422876544","name":"Dykstra Hall","area":1272,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":110,"tier":3,"id":"osm/way/184480980","slug":"way-184480980","name":"Factor Health Sciences Building","area":1255,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":111,"tier":3,"id":"osm/way/422876652","slug":"way-422876652","name":"UCLA Police Department","area":1255,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":112,"tier":3,"id":"osm/way/422876574","slug":"way-422876574","name":"Holly Residential Building","area":1236,"status":"approved","rounds":0,"note":"Batch look"},

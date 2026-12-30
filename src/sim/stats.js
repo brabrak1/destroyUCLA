@@ -23,7 +23,10 @@ export function createStats(events) {
   events.on('repair', tally('restored', 'rebuilt'));
   events.on('level', ({ structure, level, actor }) => say(`level/${structure.id}/${level}`, () => (level >= 90 ? `${structure.name} has been flattened` : `${structure.name} is ${level}% destroyed`), actor.team));
   events.on('restored', ({ structure, actor }) => { row(actor).structuresRestored++; say(`restored/${structure.id}/${clock}`, () => `${structure.name} is fully restored`, 'ucla'); });
-  events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.name} across campus`, actor.team));
+  events.on('fire', ({ structure, actor }) => say(`fire/${structure.id}/${clock}`, () => `${structure.name} is on fire`, actor.team));
+  events.on('doused', ({ structure, actor }) => say(`doused/${structure.id}/${clock}`, () => `${actor.name} put out the fire at ${structure.name}`, 'ucla'));
+  events.on('burnt', ({ structure }) => say(`burnt/${structure.id}/${clock}`, () => `${structure.name} has burnt ${structure.cells.missing > structure.cells.total * 0.6 ? 'down' : 'out'}`, 'usc'));
+  events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.kind === 'player' ? 'you' : target.name} across campus`, actor.team));
   return {
     ledger, feed, row, tick(dt) { clock += dt; }, get clock() { return clock; },
     board(kind) { return [...ledger.values()].filter((r) => r[kind] > 0).sort((a, b) => b[kind] - a[kind]); },

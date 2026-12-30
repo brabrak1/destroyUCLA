@@ -6,6 +6,8 @@ import { createCollision } from '../src/sim/collision.js';
 import { createMover } from '../src/sim/mover.js';
 import { createBounds } from '../src/sim/bounds.js';
 import { createPaths } from '../src/sim/paths.js';
+import { createFires } from '../src/sim/fire.js';
+import { createRepairs } from '../src/sim/repair.js';
 import { createTools } from '../src/sim/tools.js';
 import { createStats } from '../src/sim/stats.js';
 import { createNpcs } from '../src/sim/npc.js';
@@ -23,7 +25,7 @@ let t = performance.now(), cells = 0; for (const s of L) cells += registry.ensur
 ok('all cells fit the GPU texture', cells <= ATLAS_W * ATLAS_H * 4, `${Math.round((100 * cells) / (ATLAS_W * ATLAS_H * 4))}% used, ${Math.round(performance.now() - t)} ms`);
 ok('every structure has breakable cells', L.every((s) => s.cells.total > 0));
 
-const events = createEvents(), destruction = createDestruction(registry, events), collision = createCollision(registry, terrain), stats = createStats(events), tools = createTools({ collision, destruction, registry, events });
+const events = createEvents(), destruction = createDestruction(registry, events), collision = createCollision(registry, terrain), stats = createStats(events), roll = { next: 1 }; let dice = 11; const chance = () => (roll.next !== null ? roll.next : (dice = (dice * 16807) % 2147483647) / 2147483647), fires = createFires({ registry, destruction, events, random: chance }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, repairs, events });
 const usc = { id: 'a', name: 'Attacker', team: 'usc' }, ucla = { id: 'b', name: 'Builder', team: 'ucla' };
 const settle = () => { for (let i = 0; i < 4000 && !destruction.settled(); i++) destruction.update(0.05); };
 const same = (s) => { let m = 0, h = 0; for (let k = 0; k < s.grid.n; k++) { if (s.grid.hp[k] === 1) m++; else if (s.grid.hp[k] > 1 && s.grid.hp[k] < 255) h++; } return m === s.cells.missing && h === s.cells.hurt && !s.cells.falling; };
@@ -76,11 +78,27 @@ let t0 = performance.now(); const paths = createPaths(registry, terrain, inside)
 const unreachable = L.filter((s) => !paths.free(s.footprint[0][0], s.footprint[0][1], 40)); ok('there is ground to stand on beside every structure', !unreachable.length, unreachable.map((s) => s.name).join(', '));
 
 // Builders on their own
-let seed = 7; const npcs = createNpcs({ registry, destruction, collision, terrain, paths, inside, events, random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) }); for (const s of [...destruction.damaged]) while (destruction.damaged.has(s)) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); }
-for (let i = 0; i < 8; i++) npcs.add('ucla', i, -20 + i * 12, 20); destruction.blast({ x: 4, y: 3, z: -16 }, 3, 420, usc, 'rpg'); settle(); const gone = royce.cells.missing; t0 = performance.now(); let sim = 0; while (sim < 900 && destruction.damaged.has(royce)) { npcs.update(1 / 20, { x: 0, y: 0, z: 0 }); destruction.update(1 / 20); sim += 1 / 20; }
+let seed = 7; const npcs = createNpcs({ registry, destruction, repairs, fires, tools, collision, terrain, paths, inside, events, random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) }); for (const s of [...destruction.damaged]) while (destruction.damaged.has(s)) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); }
+for (let i = 0; i < 8; i++) npcs.add('ucla', i, -20 + i * 12, 20); destruction.blast({ x: 4, y: 3, z: -16 }, 3, 420, usc, 'rpg'); settle(); const gone = royce.cells.missing; t0 = performance.now(); let sim = 0; while (sim < 900 && destruction.damaged.has(royce)) { npcs.update(1 / 20, { x: 0, y: 0, z: 0 }); repairs.update(1 / 20); destruction.update(1 / 20); sim += 1 / 20; }
 ok('builders repair Royce Hall without help', !destruction.damaged.has(royce), `${gone} blocks in ${Math.round(sim)} game seconds; ${((performance.now() - t0) / (sim * 20)).toFixed(2)} ms a step`);
 
 // The tools
-const eye = { x: 3, y: 1.6, z: 10 }, north = { x: 0, y: 0, z: -1 }; ok('the RPG fires and then has to reload', tools.use(usc, 'rpg', eye, north, 0) === 0 && tools.use(usc, 'rpg', eye, north, 0) === null); const b4 = royce.cells.missing; for (let i = 0; i < 120; i++) { tools.update(0.05); destruction.update(0.05); } ok('the rocket hits what it was aimed at', royce.cells.missing > b4, `${royce.cells.missing - b4} blocks`);
-ok('teams cannot use each other\'s tools', tools.use(ucla, 'missile', eye, north, 0) === null && tools.use(usc, 'wrench', eye, north, 1) === null);
+const eye = { x: 3, y: 1.6, z: 10 }, north = { x: 0, y: 0, z: -1 }; ok('the RPG fires and then has to reload', tools.use(usc, 'rpg', eye, north) === 0 && tools.use(usc, 'rpg', eye, north) === null); const b4 = royce.cells.missing; for (let i = 0; i < 120; i++) { tools.update(0.05); destruction.update(0.05); } ok('the rocket hits what it was aimed at', royce.cells.missing > b4, `${royce.cells.missing - b4} blocks`);
+ok('teams cannot use each other\'s tools', tools.use(ucla, 'missile', eye, north) === null && tools.use(usc, 'wrench', eye, north) === null);
+
+// Crews and fires
+const step = (dt) => { fires.update(dt); repairs.update(dt); destruction.update(dt); }, was = whole[royce.index], asWas = () => royce.grid.hp.every((v, k) => v === was[k]);
+const crew = (n, kind = 'player') => Array.from({ length: n }, (_, i) => ({ id: `${kind}${i}`, name: `${kind} ${i}`, team: 'ucla', kind })), at = { x: 0, y: 0, z: 10 };
+const mend = (who, max = 300) => { let t = 0; for (; t < max && repairs.needs(royce); t += 1 / 30) { for (const a of who) repairs.join(royce, a, at); step(1 / 30); } return t; };
+mend(crew(1)); const times = [crew(1), crew(2), [...crew(1), ...crew(4, 'npc')]].map((who) => { destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); return mend(who); });
+ok('one Bruin rebuilds a missile hole in a few seconds, and it is exactly as it was', times[0] > 10 && times[0] < 25 && asWas(), `${times[0].toFixed(1)} s`); ok('more Bruins are faster', times[1] < times[0] * 0.65 && times[2] < times[0] * 0.5, times.map((v) => `${v.toFixed(1)} s`).join(', '));
+destruction.blast({ x: 4, y: 4, z: -16 }, 5, 420, usc, 'x'); settle(); const reply = tools.use(ucla, 'wrench', { x: 3, y: 1.6, z: 30 }, north, null, { x: 3, y: 0, z: 30 }); ok('pointing the wrench anywhere at a building joins its crew', reply === royce); mend(crew(1));
+let lit = 0; roll.next = null; for (let i = 0; i < 2000; i++) { events.emit('cells', { structure: royce, broken: [0], rebuilt: [], hurt: [], cause: 'missile' }); events.emit('landed', { at: { x: 4, y: 4, z: -16 }, actor: usc }); if (fires.on(royce)) { lit++; fires.all.clear(); } } ok('about 15% of missiles start a fire', Math.abs(lit / 2000 - 0.15) < 0.025, `${(lit / 20).toFixed(1)}%`);
+{ // a raider comes over and kicks you off the job
+  const hit = { actor: crew(1)[0], mover: createMover(collision, terrain, inside), flung: 0, onFlung() { this.flung++; } }; hit.mover.place(3, 20); npcs.players.push(hit); for (const n of npcs.all) n.active = false; const foe = npcs.add('usc', 0, 30, 30);
+  destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); let t = 0; for (; t < 40 && !hit.flung; t += 1 / 30) { if (!repairs.needs(royce)) { destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); } repairs.join(royce, hit.actor, hit.mover.state); npcs.update(1 / 30, hit.mover.state); tools.update(1 / 30); repairs.update(1 / 30); destruction.update(1 / 30); }
+  ok('a raider kicks you off a repair', hit.flung === 1 && !repairs.working(hit.actor) && hit.mover.state.flung > 0, `after ${t.toFixed(1)} s`); foe.active = false; npcs.players.length = 0; settle(); mend(crew(2));
+}
+fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); for (let t = 0; t < 15; t += 0.05) step(0.05); const early = royce.cells.missing; for (const a of crew(1)) repairs.join(royce, a, at); step(0.05); ok('a crew fights the fire before it rebuilds', fires.on(royce) && !repairs.crews.get(royce).flying.length); const saved = mend(crew(1)); ok('a fire caught early is put out and the building saved', early < royce.cells.total * 0.1 && !fires.on(royce) && asWas(), `${early} blocks lost, whole again after ${saved.toFixed(0)} s`);
+fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); let burnt = 0; for (; burnt < 600 && fires.on(royce); burnt += 0.05) step(0.05); settle(); ok('a fire nobody fights takes the whole building', royce.cells.missing > royce.cells.total * 0.8, `${Math.round((100 * royce.cells.missing) / royce.cells.total)}% in ${Math.round(burnt)} s`); mend(crew(4)); ok('and it can still be rebuilt', asWas());
 console.log(bad ? `\n${bad} failed` : '\nall passed'); process.exit(bad ? 1 : 0);

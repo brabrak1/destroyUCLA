@@ -162,7 +162,8 @@ export function finish(rig, { tool = null, team = {}, idle = 0 } = {}) {
       else if (busy && held !== 'pickaxe') { const w = Math.sin(clock * 7.5); A.x = -0.85 + w * 0.25 - pitch * 0.6; F.x = -0.7 - w * 0.3; grip.rotation.x = 1.15 + w * 0.2; B.armL.rotation.set(-1.0, 0, 0.18); B.foreL.rotation.x = -0.75; B.spine.rotation.x += 0.2 + w * 0.04; B.spine.rotation.y += w * 0.08; B.head.rotation.x += 0.1; B.head.rotation.y = 0; }
       for (let i = 0; i < c.cape; i++) B[`cape${i}`].rotation.x = (i ? 0.1 : 0.12) + sway * (i ? 0.2 : 0.75) + air * 0.18 + Math.sin(clock * (3 + sway * 7) - i * 1.1) * (0.03 + sway * 0.08);
       if (B.pack.visible) for (const f of flames) f.scale.y = (f.userData.core ? 0.55 : 1) * (0.26 + Math.random() * 0.12 + Math.max(0, st.vy) * 0.02);
-      size.rotation.z = st.flung > 0 ? st.flung * 5.7 : 0; shade.visible = st.grounded;
+      const roll = st.flung > 0 ? st.flung * 5.7 : 0; size.rotation.z = roll; size.position.y = Math.max(0, -Math.cos(roll)) * 1.75 + Math.abs(Math.sin(roll)) * 0.32; // it turns about its feet, so keep the rest of it out of the ground
+      shade.visible = st.grounded;
     } };
   api.hold(tool); return api;
 }

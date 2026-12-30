@@ -28,10 +28,12 @@ export function createHud({ stats, tools, events }) {
   function say(text) { set(toast, text); toast.classList.add('on'); toastAt = performance.now() + 1800; }
 
   // The name to show: what you are changing, else what you aim at, else what you stand beside
-  function showTarget(aimed, near) {
-    const now = performance.now(), b = busy && now < busy.until ? busy : null, s = b?.structure ?? aimed ?? near;
+  // job: what your crew is doing, while you hold the wrench on a building
+  function showTarget(aimed, near, job = null, burning = false) {
+    $('#hud').classList.toggle('site', !!job); target.classList.toggle('fire', burning);
+    const now = performance.now(), b = busy && now < busy.until ? busy : null, s = job?.structure ?? b?.structure ?? aimed ?? near;
     target.classList.toggle('on', !!s); if (!s) return null;
-    const kind = b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s); $('i i', target).style.width = `${left}%`;
+    const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s); $('i i', target).style.width = `${left}%`;
     set($('b', target), s.name); set($('span', target), c.missing ? `${kind}, ${left}% standing` : kind); return { name: s.name, kind };
   }
   let slow = 0;

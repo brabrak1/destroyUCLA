@@ -39,7 +39,7 @@ Pauley found the same with square-edged slabs and fins: splay their edges wider 
 
 ## Lettering
 
-`b.sign` records its text but nothing draws it, so names made with it do not show (Bunche's passage). Draw letters as small strokes, as murphy.js does.
+`b.sign` records its text but nothing draws it, so names made with it do not show. Draw letters as small strokes, as murphy.js and bunche.js do.
 
 ## Left for later (ordinary buildings)
 

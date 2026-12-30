@@ -155,7 +155,7 @@
   {"order":154,"tier":3,"id":"osm/way/422876634","slug":"way-422876634","name":"Hitch Residential Suites","area":543,"status":"pending","rounds":0},
   {"order":155,"tier":3,"id":"osm/relation/6287591","slug":"relation-6287591","name":"UCLA Lab School","area":494,"status":"pending","rounds":0},
   {"order":156,"tier":3,"id":"osm/way/1026506158","slug":"way-1026506158","name":"Ostin Music Center B","area":476,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":157,"tier":3,"id":"osm/way/422876613","slug":"way-422876613","name":"Park Pool Locker Rooms","area":448,"status":"pending","rounds":0},
+  {"order":157,"tier":3,"id":"osm/way/422876613","slug":"way-422876613","name":"Park Pool Locker Rooms","area":448,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":158,"tier":3,"id":"osm/way/422876633","slug":"way-422876633","name":"Saxon Residential Suites","area":445,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":159,"tier":3,"id":"osm/way/1026506167","slug":"way-1026506167","name":"Ostin Music Center A","area":430,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":160,"tier":3,"id":"osm/way/422876720","slug":"way-422876720","name":"Easton Softball Stadium","area":380,"status":"pending","rounds":0},

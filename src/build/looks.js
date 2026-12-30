@@ -66,4 +66,5 @@ export const LOOKS = {
   'osm/way/422876529': {"style":"parking","wall":"#CBC3B3","tile":false,"note":"Unnamed terraced parking deck, no search. Aerial: pale concrete; walls guessed."},
   'osm/way/422876543': {"style":"collegiate","wall":"#BE9580","roof":"#C09A7C","tile":false,"note":"Photo: brown brick with tall cream columns, as Jules Stein. Aerial: flat terracotta-coloured roof, not tiles."},
   'osm/way/422876678': {"style":"plain","wall":"#CFC5B4","tile":false,"note":"Tiny unnamed building, no search. Colour guessed from the neighbours."},
+  'osm/way/422876596': {"style":"medical","wall":"#D3BBA6","tile":false,"note":"Photos of the medical plaza group: pinkish beige stone with window bands; exact building not confirmed."},
 };

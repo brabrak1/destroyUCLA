@@ -31,7 +31,7 @@
   {"order":30,"tier":3,"id":"osm/way/422876611","slug":"way-422876611","name":"Schoenberg Music Building","area":5799,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":31,"tier":3,"id":"osm/way/30724960","slug":"way-30724960","name":"Parking 5","area":5434,"status":"pending","rounds":0},
   {"order":32,"tier":3,"id":"osm/relation/6287589","slug":"relation-6287589","name":"MacGowan Hall","area":4914,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":33,"tier":3,"id":"osm/relation/12967372","slug":"relation-12967372","name":"Broad Art Center","area":4899,"status":"pending","rounds":0},
+  {"order":33,"tier":3,"id":"osm/relation/12967372","slug":"relation-12967372","name":"Broad Art Center","area":4899,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":34,"tier":3,"id":"osm/way/422260003","slug":"way-422260003","name":"Engineering IV","area":4663,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":35,"tier":3,"id":"osm/way/422876627","slug":"way-422876627","name":"Public Affairs Building","area":4571,"status":"pending","rounds":0},
   {"order":36,"tier":3,"id":"osm/way/422876571","slug":"way-422876571","name":"Hedrick Hall","area":4529,"status":"approved","rounds":0,"note":"Batch look"},

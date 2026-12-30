@@ -94,4 +94,5 @@ export const LOOKS = {
   'osm/way/422876615': {"style":"parking","wall":"#C9C0B0","tile":false,"note":"No certain photo. Aerial: pale concrete deck; walls guessed."},
   'osm/way/422876647': {"style":"collegiate","wall":"#C08672","tile":false,"note":"Photos: orange-red brick, rows of windows, glass corners. Aerial: white roof."},
   'osm/relation/6287587': {"style":"plain","wall":"#EFE8DA","roof":"#A9705C","tile":true,"note":"Photos: cream stucco, two storeys, clay tile roofs, arcaded court."},
+  'osm/way/422876680': {"style":"glassy","wall":"#DCE3E3","tile":false,"note":"Photos: greenhouse with glass walls and roof on a low concrete base."},
 };

@@ -27,6 +27,9 @@ export function createStats(events) {
   events.on('doused', ({ structure, actor }) => say(`doused/${structure.id}/${clock}`, () => `${actor.name} put out the fire at ${structure.name}`, 'ucla'));
   events.on('burnt', ({ structure }) => say(`burnt/${structure.id}/${clock}`, () => `${structure.name} has burnt ${structure.cells.missing > structure.cells.total * 0.6 ? 'down' : 'out'}`, 'usc'));
   events.on('toppled', ({ scaffold, actor }) => { if (actor) say(`toppled/${actor.id}/${clock}`, () => `${actor.name} knocked down ${scaffold.riders.size ? 'a scaffold with Bruins on it' : 'a scaffold'}`, actor.team); });
+  events.on('exposed', ({ structure, points }) => say(`exposed/${structure.id}/${clock}`, () => `${structure.name} is failing: ${points.length} weak point${points.length === 1 ? '' : 's'}`, 'usc'));
+  events.on('weakhit', ({ structure, actor, left }) => { if (left) say(`weak/${structure.id}/${clock}`, () => `${actor.name} broke a weak point of ${structure.name}, ${left} left`, actor.team); });
+  events.on('demolished', ({ structure, actor }) => say(`down/${structure.id}/${clock}`, () => `${actor.name} brought down ${structure.name}`, actor.team));
   events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.kind === 'player' ? 'you' : target.name} across campus`, actor.team));
   return {
     ledger, feed, row, tick(dt) { clock += dt; }, get clock() { return clock; },

@@ -50,6 +50,8 @@ export function createScaffolds({ registry, terrain, paths, inside, events }) {
   const hit = (c, actor) => { if (--c.hp <= 0) topple(c, actor); };
   events.on('explosion', ({ at, radius, actor }) => { for (const c of [...list]) if (Math.hypot(at.x - c.x, at.z - c.z, Math.max(0, c.base - at.y, at.y - top(c))) < radius + length / 2) topple(c, actor); });
 
+  events.on('demolished', ({ structure, actor }) => { for (const c of [...list]) if (registry.distanceTo(structure, c.x, c.z) < 3) topple(c, actor); });
+
   function update(dt) {
     for (const c of [...list]) if (c.state === 'packing' && !c.riders.size) { // taken down from the top once everybody is off
       c.packing += dt / SCAFFOLD.pack; if (c.packing < 1) continue; c.packing = 0; c.part = 0;

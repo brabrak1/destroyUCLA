@@ -12,6 +12,7 @@ import { createPaths } from './sim/paths.js';
 import { createFires } from './sim/fire.js';
 import { createRepairs } from './sim/repair.js';
 import { createScaffolds } from './sim/scaffolds.js';
+import { createWeakPoints } from './sim/weakpoints.js';
 import { createTools } from './sim/tools.js';
 import { createStats } from './sim/stats.js';
 import { createNpcs } from './sim/npc.js';
@@ -28,6 +29,7 @@ import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
 import { createCrewShow } from './render/crew.js';
 import { createScaffoldShow } from './render/scaffolds.js';
+import { createWeakShow } from './render/weak.js';
 import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
@@ -50,7 +52,7 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), weak = createWeakPoints({ destruction, collision, terrain, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
   const npcs = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events });
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
@@ -58,7 +60,7 @@ async function start() {
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), site = createSiteCamera(camera, collision, terrain, events);
+  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events });
 
   // The player
@@ -72,6 +74,10 @@ async function start() {
   events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
   for (const e of ['launch', 'strike']) events.on(e, ({ actor }) => { if (actor === player.actor) figure.fire(); });
 
+  const spots = (n) => `${n} weak point${n === 1 ? '' : 's'}`;
+  events.on('exposed', ({ structure: s, points }) => { if (player.actor.team === 'usc' && registry.distanceTo(s, player.mover.state.x, player.mover.state.z) < 200) hud.say(`Hit ${points.length === 1 ? 'the weak point' : `all ${spots(points.length)}`} to bring down ${s.name}`, 4); });
+  events.on('weakhit', ({ actor, left }) => { if (actor === player.actor && left) hud.say(`${spots(left)} left`); });
+  events.on('demolished', ({ structure }) => hud.say(`${structure.name} is coming down`, 3));
   events.on('fire', ({ structure }) => hud.say(`${structure.name} is on fire`));
 
   function setTeam(team) {
@@ -130,7 +136,7 @@ async function start() {
 
   // One frame
   const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
-  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); stats.tick(dt); }
+  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); weak.update(dt); stats.tick(dt); }
   function frame(dt) {
     const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
     const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && keys.has('Space'),
@@ -154,10 +160,10 @@ async function start() {
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); if (towers.update(dt)) stage.damaged();
+    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
-    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen)); hud.update(dt, player.actor);
+    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null); hud.update(dt, player.actor);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     return shown;
   }
@@ -190,7 +196,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

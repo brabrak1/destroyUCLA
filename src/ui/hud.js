@@ -25,16 +25,17 @@ export function createHud({ stats, tools, events }) {
 
   function setTeam(team, tool) { bar.replaceChildren(); slots = LOADOUT[team].map((id, i) => { const d = document.createElement('div'); d.innerHTML = `${ICONS[id] ?? ''}<span></span><i></i><kbd>${i + 1}</kbd><em></em>`; $('span', d).textContent = TOOLS[id].name; d.classList.toggle('on', id === tool); bar.append(d); return { id, d, fill: $('i', d), left: $('em', d) }; }); }
   function setTool(tool) { for (const s of slots) s.d.classList.toggle('on', s.id === tool); }
-  function say(text) { set(toast, text); toast.classList.add('on'); toastAt = performance.now() + 1800; }
+  function say(text, seconds = 1.8) { set(toast, text); toast.classList.add('on'); toastAt = performance.now() + seconds * 1000; }
 
   // The name to show: what you are changing, else what you aim at, else what you stand beside
+  // weak: how many weak points a structure still has, for Trojans
   // job: what your crew is doing, while you hold the wrench on a building
-  function showTarget(aimed, near, job = null, burning = false) {
+  function showTarget(aimed, near, job = null, burning = false, weak = null) {
     $('#hud').classList.toggle('site', !!job); target.classList.toggle('fire', burning);
     const now = performance.now(), b = busy && now < busy.until ? busy : null, s = job?.structure ?? b?.structure ?? aimed ?? near;
     target.classList.toggle('on', !!s); if (!s) return null;
-    const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s); $('i i', target).style.width = `${left}%`;
-    set($('b', target), s.name); set($('span', target), c.missing ? `${kind}, ${left}% standing` : kind); return { name: s.name, kind };
+    const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s), points = weak?.(s) ?? 0; $('i i', target).style.width = `${left}%`;
+    set($('b', target), s.name); set($('span', target), (c.missing ? `${kind}, ${left}% standing` : kind) + (points ? `, ${points} weak point${points === 1 ? '' : 's'} left` : '')); return { name: s.name, kind };
   }
   let slow = 0;
   function update(dt, actor) {

@@ -76,6 +76,7 @@ export function createSound({ events, tools, fires, surface }) {
     f.fresh += broken.length; f.idle = 0; f.at = mid;
   });
 
+  events.on('weakhit', ({ point }) => start('crack', { at: point, rate: vary(0.1), gain: 1.2, must: true }));
   // Whoever is kicked goes off with a Wilhelm scream, which flies along with them
   events.on('kick', ({ at }) => { start('punt', { at, rate: vary(), must: true }); const h = start('scream', { at, delay: 0.06, rate: screams.size ? vary(0.09) : 1, must: true }); if (h) screams.set(h, at); });
   // One body's feet, once a frame: a step each time a foot comes down in its walk, and a thud after a jump, a fall or a kick

@@ -129,7 +129,7 @@
   {"order":128,"tier":3,"id":"osm/way/422876522","slug":"way-422876522","name":"Ashe Student Health Center","area":1000,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":129,"tier":3,"id":"osm/way/854806689","slug":"way-854806689","name":"Rosenfeld Library","area":990,"status":"pending","rounds":0},
   {"order":130,"tier":3,"id":"osm/way/422876565","slug":"way-422876565","name":"Pritzker Hall","area":984,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":131,"tier":3,"id":"osm/way/422876523","slug":"way-422876523","name":"Birch Residential Building","area":975,"status":"pending","rounds":0},
+  {"order":131,"tier":3,"id":"osm/way/422876523","slug":"way-422876523","name":"Birch Residential Building","area":975,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":132,"tier":3,"id":"osm/way/422876534","slug":"way-422876534","name":"Cedar Residential Building","area":967,"status":"pending","rounds":0},
   {"order":133,"tier":3,"id":"osm/way/422876542","slug":"way-422876542","name":"Dogwood Residential Building","area":960,"status":"pending","rounds":0},
   {"order":134,"tier":3,"id":"osm/way/422876635","slug":"way-422876635","name":"Saxon Residential Suites","area":926,"status":"approved","rounds":0,"note":"Batch look"},

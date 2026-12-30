@@ -68,4 +68,5 @@ export const LOOKS = {
   'osm/way/422876678': {"style":"plain","wall":"#CFC5B4","tile":false,"note":"Tiny unnamed building, no search. Colour guessed from the neighbours."},
   'osm/way/422876596': {"style":"medical","wall":"#D3BBA6","tile":false,"note":"Photos of the medical plaza group: pinkish beige stone with window bands; exact building not confirmed."},
   'osm/way/422876624': {"style":"medical","wall":"#CFC9BC","tile":false,"note":"No captioned photo; search showed a likely match with pale concrete bands and dark window strips. Aerial: white roof."},
+  'osm/way/422876614': {"style":"parking","wall":"#C9C2B4","tile":false,"note":"Photo, probably this one: pale concrete parapets with open decks."},
 };

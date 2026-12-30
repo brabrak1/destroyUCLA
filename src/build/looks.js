@@ -146,4 +146,5 @@ export const LOOKS = {
   'osm/way/422876537': {"style":"stucco","wall":"#D9CCB2","roof":"#BC8673","tile":true,"note":"No photo of its own; matched to the Sunset Village photos (cream-tan stucco). Roof from the aerial."},
   'osm/relation/6287584': {"style":"stucco","wall":"#E0D6C1","roof":"#BF8370","tile":true,"note":"Photos: off-white and cream stucco, small windows, red tile roof."},
   'osm/way/391131941': {"style":"plain","wall":"#D2C8B6","roof":"#E6E9E3","tile":false,"note":"No photo (search blocked). Aerial: long white roof beside the pool. Walls guessed."},
+  'osm/way/422876712': {"style":"plain","wall":"#D2C8B6","roof":"#B4C6C4","tile":false,"note":"Small, no search. Aerial: pale blue-grey roof; walls guessed, matched to the pool building."},
 };

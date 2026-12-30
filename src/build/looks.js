@@ -39,4 +39,5 @@ export const LOOKS = {
   'osm/way/422876625': {"style":"collegiate","wall":"#B27E6C","note":"Photos: red brick, cream stone bands, paired square windows. Aerial: clay tile and flat roofs."},
   'osm/way/422876688': {"style":"plain","wall":"#C9BEAB","note":"Tiny stand, no search. Aerial: red top; walls guessed."},
   'osm/way/422876519': {"style":"plain","wall":"#CFC4AF","note":"Link between Kerckhoff and Ackerman, no search. Current look kept; walls guessed."},
+  'osm/way/422876566': {"style":"collegiate","wall":"#B07C6A","note":"Photos: red brick with cream stone trim. Aerial: tiled west wing, white-roofed east block; east walls guessed."},
 };

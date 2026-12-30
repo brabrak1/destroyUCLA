@@ -11,6 +11,12 @@
     "map": "node scripts/progress-map.mjs",
     "data": "cd pipeline && .venv/bin/python process.py"
   },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "vite": "^8.4.0" }
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "@fontsource/graduate": "^6.0.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
 }

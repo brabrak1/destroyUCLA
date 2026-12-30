@@ -80,4 +80,5 @@ export const LOOKS = {
   'osm/way/422876590': {"style":"collegiate","wall":"#BF9A88","tile":false,"note":"Photos: pale concrete frame and bands with red-brown brick panels."},
   'osm/way/184480980': {"style":"brickRibbon","wall":"#BE9682","tile":false,"note":"Photos: brown brick tower with dark glass strips."},
   'osm/way/230758455': {"style":"brickRibbon","wall":"#C79D84","tile":false,"note":"Photos: tan-orange brick bands, concrete frame, long window strips."},
+  'osm/way/964822668': {"style":"brickRibbon","wall":"#C79D84","tile":false,"note":"No search. Guessed to match the School of Dentistry next door."},
 };

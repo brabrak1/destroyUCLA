@@ -133,4 +133,5 @@ export const LOOKS = {
   'osm/way/422876619': {"style":"parking","wall":"#C8BDAA","roof":"#BBBFB1","tile":false,"note":"No photo (search blocked). Aerial: pale concrete deck. Wall colour guessed."},
   'osm/way/422876517': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
   'osm/way/422876708': {"style":"plain","wall":"#CFC5B3","roof":"#D5D8CC","tile":false,"note":"Unnamed, no search. Aerial: small white roof; walls guessed."},
+  'osm/way/422876683': {"style":"plain","wall":"#CDC2AE","tile":false,"note":"No photo (search blocked). Aerial: in shade beside the stands; surveyed roof kept, walls guessed."},
 };

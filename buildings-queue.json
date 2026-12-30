@@ -180,7 +180,7 @@
   {"order":179,"tier":3,"id":"osm/way/422876692","slug":"way-422876692","name":"Wallis Annenberg Stadium","area":58,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":180,"tier":3,"id":"osm/way/422876709","slug":"way-422876709","name":"Wallis Annenberg Stadium","area":53,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":181,"tier":3,"id":"osm/way/422876665","slug":"way-422876665","name":"Sunset Canyon Recreation Center","area":36,"status":"pending","rounds":0},
-  {"order":182,"tier":3,"id":"osm/way/422876682","slug":"way-422876682","name":"Spieker Aquatics Center","area":25,"status":"pending","rounds":0},
+  {"order":182,"tier":3,"id":"osm/way/422876682","slug":"way-422876682","name":"Spieker Aquatics Center","area":25,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":183,"tier":3,"id":"osm/way/422876712","slug":"way-422876712","name":"Spieker Aquatics Center","area":23,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":184,"tier":3,"id":"osm/way/422876671","slug":"way-422876671","name":"Sunset Canyon Recreation Center","area":22,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":185,"tier":3,"id":"osm/way/792359253","slug":"way-792359253","name":"UCLA Parking Information Kiosk Westwood Plaza","area":19,"status":"approved","rounds":0,"note":"Batch look"},

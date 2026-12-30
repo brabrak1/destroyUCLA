@@ -131,7 +131,7 @@
   {"order":130,"tier":3,"id":"osm/way/422876565","slug":"way-422876565","name":"Pritzker Hall","area":984,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":131,"tier":3,"id":"osm/way/422876523","slug":"way-422876523","name":"Birch Residential Building","area":975,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":132,"tier":3,"id":"osm/way/422876534","slug":"way-422876534","name":"Cedar Residential Building","area":967,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":133,"tier":3,"id":"osm/way/422876542","slug":"way-422876542","name":"Dogwood Residential Building","area":960,"status":"pending","rounds":0},
+  {"order":133,"tier":3,"id":"osm/way/422876542","slug":"way-422876542","name":"Dogwood Residential Building","area":960,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":134,"tier":3,"id":"osm/way/422876635","slug":"way-422876635","name":"Saxon Residential Suites","area":926,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":135,"tier":3,"id":"osm/way/422876664","slug":"way-422876664","name":"Sunset Canyon Recreation Center","area":920,"status":"pending","rounds":0},
   {"order":136,"tier":3,"id":"osm/way/422876582","slug":"way-422876582","name":"Kinsey Teaching Pavilion","area":917,"status":"approved","rounds":0,"note":"Batch look"},

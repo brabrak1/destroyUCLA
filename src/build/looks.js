@@ -100,4 +100,5 @@ export const LOOKS = {
   'osm/relation/13007994': {"style":"brickRibbon","wall":"#BC9080","tile":false,"note":"Photos: brown-red brick with long glazed and louvred strips."},
   'osm/way/422876618': {"style":"parking","wall":"#C6BDAD","tile":false,"note":"Photos show only the inside: pale concrete. Outside colour guessed."},
   'osm/way/422260003': {"style":"brickRibbon","wall":"#BF947E","tile":false,"note":"Photos: tan-brown brick with pale bands and long window strips."},
+  'osm/way/422876641': {"style":"plain","wall":"#C9BDA8","roof":"#B3B4AA","tile":false,"note":"No photo (search blocked). Aerial: flat grey roof. Windowless storage look and wall colour guessed."},
 };

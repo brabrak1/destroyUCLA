@@ -2,6 +2,18 @@
 import * as THREE from 'three';
 import { sites } from '../build/campus.js';
 
+// Drake Stadium's track, measured on the 2024 aerial photo, metres from its centre: nine lanes round two half circles, longer straights
+// for the sprints, and blue ends inside the curves
+const TRACK = `
+      vec2 tp = vG.xz - vec2(-562.5, 40.5), ta = abs(tp); if (max(ta.x - 52., ta.y - 107.) < 0.) {
+        const float R0 = 40.1, LANE = 1.22; float tr = length(vec2(tp.x, max(ta.y - 36.6, 0.))) - R0, w9 = LANE * 9., soft = max(px, .04);
+        float west = step(tp.x, 0.), reach = tp.y < 0. ? mix(73., 104., west) : mix(73.5, 82., west), sx = ta.x - R0;
+        float oval = smoothstep(-soft, soft, min(tr, w9 - tr)), ends = smoothstep(-soft, soft, min(-tr, ta.y - 57.7)), straight = smoothstep(-soft, soft, min(min(sx, w9 - sx), min(reach - ta.y, ta.y - 30.)));
+        float o = oval > .5 ? tr : sx, line = 1. - smoothstep(.025, .025 + max(px, .02), abs(o - floor(o / LANE + .5) * LANE));
+        vec3 blue = vec3(.055, .2, .47) * (1. + (fine - .5) * .14 * near + (mid - .5) * .06);
+        g = mix(g, blue * .93, ends); g = mix(g, mix(blue, vec3(.72, .75, .76), line * max(oval, straight) * clamp(.09 / max(px, .09), 0., 1.) * .85), max(oval, straight));
+      }`;
+
 const TILE = 128, LEVELS = [[1, 150], [2, 330], [4, 800], [8, Infinity]]; // [metres between points, up to this distance]
 
 export function createGround(terrain, data, { weights, aerial }) {
@@ -39,6 +51,7 @@ export function createGround(terrain, data, { weights, aerial }) {
       vec3 g = bare; g = mix(g, grass, green); g = mix(g, pave, path); g = mix(g, tar, road);
       float curb = smoothstep(.5 - e - .16, .5 - e, w.r) * (1. - smoothstep(.5 + e, .5 + e + .1, w.r)); g = mix(g, vec3(.5, .48, .44), curb * .7 * near);
       g *= mix(1., clamp(.55 + lum * 2.2, .7, 1.25), .5);
+      ${TRACK}
       vec2 ev = (vG.xz - earthBox.xy) / earthBox.zw; float dug = step(0., min(min(ev.x, ev.y), min(1. - ev.x, 1. - ev.y))) * smoothstep(.4, .6, texture2D(earth, ev).r);
       g = mix(g, vec3(.147, .082, .040) * (1. + (mid - .5) * .3 + (fine - .5) * .35 * near), dug); // #6B5138
       vec2 edge = min(vG.xz - extent.xy, extent.xy + extent.zw - vG.xz); if (min(edge.x, edge.y) < 0.) g = vec3(.2, .2, .15);

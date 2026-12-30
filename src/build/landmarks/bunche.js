@@ -14,9 +14,10 @@ const PIERS = Array.from({ length: 7 }, (_, i) => W + BAY * (1.5 + 3 * i)), PASS
 const LOBBY = { n: -14.34, s: -3.2 }, NW = { w: -28.41, e: 28, n: -24.34 }; // low north wing, roof level with the tower's underside
 const RING = { w: 7.59, e: 41.73, n: -13.34, m: -12.34, s: 37.8, top: 15.73 }, COURT = { w: 21.73, e: 32.59, n: -2.2, s: 30.66 }, GATE = { w: 25.4, e: 29, top: 4 };
 const COLORS = {
-  panel: ['stone', '#B8B3AA'], panelEnd: ['stone', '#B1ACA3'], joint: ['plain', '#A29C91'], pier: ['stone', '#B5A084'], soffit: ['stone', '#A08C74'], coffer: ['plain', '#8A7152'], plant: ['stone', '#B3AEA4'], fascia: ['stone', '#BCA680'],
+  letter: ['plain', '#E8E0CF'], panel: ['stone', '#B8B3AA'], panelEnd: ['stone', '#B1ACA3'], joint: ['plain', '#A29C91'], pier: ['stone', '#B5A084'], soffit: ['stone', '#A08C74'], coffer: ['plain', '#8A7152'], plant: ['stone', '#B3AEA4'], fascia: ['stone', '#BCA680'],
   boxSide: ['plain', '#A9A498'], bed: ['plain', '#5F7A48'], trunk: ['plain', '#8A7F70'], rim: ['plain', '#4B463F'], pane: ['glass', '#2C3947'], paneSky: ['glass', '#8D989F'], slot: ['glass', '#2C3034'], lobby: ['brick', '#A87C69'], deck: ['gravel', '#D3D4CE'], lowDeck: ['gravel', '#9BA0A0'], post: ['stone', '#D8C79C'],
 };
+const GLYPHS = { B: ['### ', '#  #', '### ', '#  #', '### '], U: ['#  #', '#  #', '#  #', '#  #', '####'], N: ['#  #', '## #', '# ##', '#  #', '#  #'], C: ['####', '#   ', '#   ', '#   ', '####'], H: ['#  #', '#  #', '####', '#  #', '#  #'], E: ['###', '#  ', '## ', '#  ', '###'], A: [' ## ', '#  #', '####', '#  #', '#  #'], L: ['#  ', '#  ', '#  ', '#  ', '###'] };
 
 export function buildBunche(mesh, d) {
   for (const [name, [kind, hex]] of Object.entries(COLORS)) { const c = new THREE.Color(hex); mesh.layers[name] = { triangle: (...a) => mesh.triangle(...a.slice(0, 6), KIND[kind], c) }; }
@@ -67,7 +68,10 @@ export function buildBunche(mesh, d) {
   b.box('lobby', -68, PASS[0], B, SOFFIT, LOBBY.n, LOBBY.s, { skip: 'top' });
   wall('lobby', [PASS[1], LOBBY.n], [PASS[1], LOBBY.s], B, SOFFIT); wall('lobby', [NW.w, LOBBY.n], [PASS[1], LOBBY.n], B, SOFFIT);
   ribbon([PASS[1], LOBBY.s], [E, LOBBY.s], B, SOFFIT, 4.1);
-  b.sign('BUNCHE HALL', [PASS[1], -11.6], [PASS[1], -5.7], 7.1, 7.9, '#E8E0CF', false, 'sans');
+  { // the name on the passage wall, in small strokes, centred between the lobby's corners
+    const e = 0.16, text = [...'BUNCHE HALL'], u = PASS[1] - 0.08; let v = (LOBBY.n + LOBBY.s - e * text.reduce((w, c) => w + (GLYPHS[c]?.[0].length ?? 2) + 1, -1)) / 2;
+    for (const c of text) { const g = GLYPHS[c]; g?.forEach((row, i) => { for (const m of row.matchAll(/#+/g)) { const a = v + m.index * e, y = 7.9 - i * e; wall('letter', [u, a], [u, a + m[0].length * e], y - e, y); } }); v += ((g?.[0].length ?? 2) + 1) * e; }
+  }
 
   // ---- low north wing, with a deep eave
   ribbon([NW.w, NW.n], [NW.w, LOBBY.n], B, SOFFIT, 4.1); ribbon([NW.e, NW.n], [NW.w, NW.n], B, SOFFIT, 4.1); ribbon([NW.e, RING.n], [NW.e, NW.n], B, SOFFIT, 4.1);

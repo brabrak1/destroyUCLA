@@ -335,8 +335,16 @@ def main():
     top = nd.maximum_filter(C, 7)[j, i]; rad = np.sqrt(area / np.pi)
     keep = (rad > .9) & (top > 3)
     x, z, top, rad = X0 + (i[keep] + .5) / 2, Z0 + (j[keep] + .5) / 2, top[keep], np.clip(rad[keep], 1.0, 9)
-    kind = np.where((top > 11) & (rad < 2.3), 2, np.where(top > 17, 1, 0)) # 2 palm, 1 tall evergreen, 0 broadleaf
-    a = np.round(np.c_[x * 20, z * 20, top * 20, rad * 20, kind]).astype("<i2")
+    kind = np.where((top > 11) & (rad < 2.3), 2, np.where(top > 17, 1, 0)) # 3 and 4 floodlight masts (below), 2 palm, 1 tall evergreen, 0 broadleaf
+    # Thin and tall, but no palms (research/light-poles.md): floodlight masts become kind 3 (lamps facing west) or 4 (east); two that drake.js draws itself and Royce's tower edge go
+    MASTS = {3: [(-366.25, -51.25), (-366.25, -14.25), (-365.75, 30.75), (-365.75, 49.25), (-365.25, 85.75), (-511.25, 117.75), (-263.25, -67.75), (-258.75, 44.25)],
+             4: [(-508.25, -50.75), (-507.75, -14.75), (-507.75, 31.25), (-507.75, 45.25), (-507.25, 86.25), (-507.25, 122.25), (-353.75, -66.75), (-351.25, 6.75), (-479.25, 286.75)]}
+    NOT_TREES = [(-616.25, -40.75), (-615.75, 123.75), (14.75, -14.25)]
+    at = lambda q: (np.hypot(x - q[0], z - q[1]) < .5)
+    for way, places in MASTS.items():
+        for q in places: assert at(q).sum() == 1, q; kind[at(q)] = way
+    real = ~np.any([at(q) for q in NOT_TREES], axis=0)
+    a = np.round(np.c_[x * 20, z * 20, top * 20, rad * 20, kind][real]).astype("<i2")
     (OUT / "trees.bin").write_bytes(gzip.compress(a.T.tobytes(), 9))
     # -------- terrain
     q = np.round((T - T.min()) * 100).astype(np.int32); dl = np.diff(q, axis=1, prepend=0).astype("<i2")
@@ -349,7 +357,7 @@ def main():
     places = [p for p in places if campus.contains(Point(*p["at"]))]
     pools = [[round(float(v), 2) for v in np.array(p.exterior.coords)[:-1].ravel()] for e in OSM if e["type"] != "node" and (tag(e).get("leisure") == "swimming_pool" or tag(e).get("natural") == "water") for p in polys(e) if campus.contains(p.centroid)]
     json.dump(dict(origin=dict(lat=ORIGIN_LAT, lon=ORIGIN_LON, elevation=round(ORIGIN_ELEV, 2)), extent=[X0, Z0, X1, Z1], terrain=dict(width=T.shape[1], height=T.shape[0], min=round(float(T.min()), 4)),
-        boundary=[round(float(v), 1) for v in np.array(campus.simplify(.5).exterior.coords)[:-1].ravel()], structures=S, stairs=st, places=places, pools=pools, trees=int(keep.sum())), open(OUT / "campus.json", "w"), separators=(",", ":"))
+        boundary=[round(float(v), 1) for v in np.array(campus.simplify(.5).exterior.coords)[:-1].ravel()], structures=S, stairs=st, places=places, pools=pools, trees=len(a)), open(OUT / "campus.json", "w"), separators=(",", ":"))
     from collections import Counter
     print(len(raw), "footprints ->", len(S), "structures;", sum(len(s["parts"]) for s in S), "roof parts;", sum(len(s["walls"]) for s in S), "walls;", sum("hip" in p for s in S for p in s["parts"]), "pitched")
     print("names", Counter(s["nameSource"] for s in S)); print("heights", Counter(s["heightSource"] for s in S))

@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { unpack } from '../sim/unpack.js';
 
-const NEAR = 85, KINDS = ['broadleaf', 'evergreen', 'palm'];
+const NEAR = 85, KINDS = ['broadleaf', 'evergreen', 'palm', 'mast'];
 export async function decodeTrees(gz) {
   const a = new Int16Array(await unpack(gz)), n = a.length / 5, out = [];
-  for (let i = 0; i < n; i++) out.push({ x: a[i] / 20, z: a[n + i] / 20, h: a[2 * n + i] / 20, r: a[3 * n + i] / 20, kind: a[4 * n + i] });
+  for (let i = 0; i < n; i++) out.push({ x: a[i] / 20, z: a[n + i] / 20, h: a[2 * n + i] / 20, r: a[3 * n + i] / 20, kind: Math.min(3, a[4 * n + i]), east: a[4 * n + i] === 4 }); // east: a mast whose lamps face that way
   return out;
 }
 // Trunks as obstacles
@@ -33,7 +33,10 @@ function forms(near) {
   const tall = [trunk(0.07, 0.6, pale), ...(near ? [[0.1, 0.48, 0, 0.6], [-0.15, 0.62, 0.2, 0.68], [0.2, 0.75, -0.15, 0.62], [0, 0.88, 0.05, 0.45]] : [[0, 0.6, 0, 0.82], [0, 0.82, 0, 0.5]]).map(([x, y, z, r], i) => [blob(x, y, z, r, d, i * 2.3 + 1, 0.24), dark[i % 2], true])];
   const palm = [trunk(0.1, 0.9, C('#8b7a63'))], fronds = near ? 11 : 6;
   for (let i = 0; i < fronds; i++) { const g = new THREE.PlaneGeometry(0.34, 1.05, 1, near ? 3 : 1), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const t = p.getY(k) + 0.525; p.setXYZ(k, p.getX(k) * (1 - t * 0.6), 0.92 + 0.05 * Math.sin(t * 2.2) - t * t * 0.1 + (i % 2) * 0.02, t); } g.rotateY((i / fronds) * Math.PI * 2); g.computeVertexNormals(); const n = g.attributes.normal; for (let k = 0; k < n.count; k++) n.setXYZ(k, 0, 1, 0); palm.push([g, C('#6f8a3f')]); }
-  return [round, tall, palm].map(merge);
+  // a floodlight mast: across it is in metres, so its lamps keep their size; they face +x
+  const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z), steel = C('#8d9192'), lamp = C('#dfe3df');
+  const mast = [[new THREE.CylinderGeometry(0.11, 0.24, 1, near ? 8 : 4, 1, true).translate(0, 0.5, 0), steel], ...[0.985, 0.945].flatMap((y) => [[box(0.14, 0.006, 3.6, 0.1, y - 0.014, 0), steel], ...[-1.4, -0.7, 0, 0.7, 1.4].map((z) => [box(0.3, 0.02, 0.5, 0.25, y, z), lamp])])];
+  return [round, tall, palm, mast].map(merge);
 }
 
 export function createTrees(trees, terrain) {
@@ -42,7 +45,9 @@ export function createTrees(trees, terrain) {
   const TILE = 300, tiles = new Map();
   for (const t of trees) {
     t.y = terrain.heightAt(t.x, t.z) - 0.15; const h = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1;
-    q.setFromAxisAngle(up, h * 6.28); t.m = new THREE.Matrix4().compose(p.set(t.x, t.y, t.z), q, s.set(t.kind === 2 ? 2.1 : t.r * 1.12, t.h, t.kind === 2 ? 2.1 : t.r * 1.12)); t.c = color.setHSL(0.24 + h * 0.03, 0.12, 0.86 + h * 0.14).getHex();
+    const across = t.kind === 3 ? 1 : t.kind === 2 ? 2.1 : t.r * 1.12;
+    q.setFromAxisAngle(up, t.kind === 3 ? (t.east ? 0 : Math.PI) : h * 6.28); t.m = new THREE.Matrix4().compose(p.set(t.x, t.y, t.z), q, s.set(across, t.h, across)); // masts face their field
+    t.c = color.setHSL(0.24 + h * 0.03, 0.12, 0.86 + h * 0.14).getHex();
     const k = `${t.kind},${Math.floor(t.x / TILE)},${Math.floor(t.z / TILE)}`; if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(t);
   }
   for (const [k, list] of tiles) { // far trees, in squares that can be skipped when off screen

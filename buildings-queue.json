@@ -15,7 +15,7 @@
   {"order":14,"tier":2,"id":"osm/relation/6287586","slug":"relation-6287586","name":"Fowler Museum","area":2892,"status":"pending","rounds":0},
   {"order":15,"tier":2,"id":"osm/way/422876599","slug":"way-422876599","name":"Moore Hall","area":2232,"status":"pending","rounds":0},
   {"order":16,"tier":2,"id":"osm/way/422876575","slug":"way-422876575","name":"Kaplan Hall","area":3522,"status":"pending","rounds":0},
-  {"order":17,"tier":2,"id":"osm/way/232480959","slug":"way-232480959","name":"Drake Stadium","area":6909,"status":"building","rounds":0,"note":"Major lane"},
+  {"order":17,"tier":2,"id":"osm/way/232480959","slug":"way-232480959","name":"Drake Stadium","area":6909,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":18,"tier":2,"id":"osm/way/407528998","slug":"way-407528998","name":"Luskin Conference Center","area":5270,"status":"pending","rounds":0},
   {"order":19,"tier":3,"id":"osm/way/422876617","slug":"way-422876617","name":"Parking 8","area":20045,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":20,"tier":3,"id":"osm/relation/331542","slug":"relation-331542","name":"Center for Health Sciences","area":13689,"status":"approved","rounds":0,"note":"Batch look"},

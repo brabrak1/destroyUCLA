@@ -117,7 +117,7 @@
   {"order":116,"tier":3,"id":"osm/way/44669498","slug":"way-44669498","name":"Reed Neurological Research Center","area":1172,"status":"pending","rounds":0},
   {"order":117,"tier":3,"id":"osm/way/422876584","slug":"way-422876584","name":"Krieger A","area":1143,"status":"pending","rounds":0},
   {"order":118,"tier":3,"id":"osm/way/184488678","slug":"way-184488678","name":"Cornell Hall","area":1136,"status":"pending","rounds":0},
-  {"order":119,"tier":3,"id":"osm/way/422876589","slug":"way-422876589","name":"Rosenfeld Hall","area":1135,"status":"pending","rounds":0},
+  {"order":119,"tier":3,"id":"osm/way/422876589","slug":"way-422876589","name":"Rosenfeld Hall","area":1135,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":120,"tier":3,"id":"osm/way/184446757","slug":"way-184446757","name":"Gold Hall","area":1125,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":121,"tier":3,"id":"osm/way/422876650","slug":"way-422876650","name":"UCLA Lab School","area":1111,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":122,"tier":3,"id":"osm/way/422876642","slug":"way-422876642","name":"Sproul Cove","area":1102,"status":"pending","rounds":0},

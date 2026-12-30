@@ -83,17 +83,24 @@ export function createDestruction(registry, events) {
     if (list.length) { falls.push({ structure: s, actor, list, at: 0 }); s.cells.falling += list.length; }
   }
 
-  const buildable = (g, k) => {
-    const r = k % g.layer, iu = r % g.nu;
-    return k < g.layer || g.hp[k - g.layer] > 1 || (iu > 0 && g.hp[k - 1] > 1) || (iu < g.nu - 1 && g.hp[k + 1] > 1) || (r >= g.nu && g.hp[k - g.nu] > 1) || (r < g.nu * (g.nv - 1) && g.hp[k + g.nu] > 1)
-      || (k < g.n - g.layer && g.hp[k + g.layer] > 1) || g.y0 + (((k / g.layer) | 0) + 0.5) * g.c < g.ground[r] + 1;
+  // also: cells on their way, which count as standing
+  const buildable = (g, k, also = null) => {
+    const r = k % g.layer, iu = r % g.nu, up = (n) => g.hp[n] > 1 || also?.has(n);
+    return k < g.layer || up(k - g.layer) || (iu > 0 && up(k - 1)) || (iu < g.nu - 1 && up(k + 1)) || (r >= g.nu && up(k - g.nu)) || (r < g.nu * (g.nv - 1) && up(k + g.nu))
+      || (k < g.n - g.layer && up(k + g.layer)) || g.y0 + (((k / g.layer) | 0) + 0.5) * g.c < g.ground[r] + 1;
   };
+  const inside = (g, k, p, b = cellBox(g, k)) => { const [u, v] = toLocal(g, p.x, p.z); return u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[4] - 0.4 && v < b[5] + 0.4 && p.y < b[3] && p.y + 1.8 > b[2]; };
+  const close = []; let closeTo = null; // the bodies near the structure last asked about, as this is asked for every cell
   function occupied(g, k) {
-    const b = cellBox(g, k);
-    return bodies.some((p) => { const [u, v] = toLocal(g, p.x, p.z); return u > b[0] - 0.4 && u < b[1] + 0.4 && v > b[4] - 0.4 && v < b[5] + 0.4 && p.y < b[3] && p.y + 1.8 > b[2]; });
+    if (closeTo !== g) gather(g); if (!close.length) return false;
+    const b = cellBox(g, k); return close.some((p) => inside(g, k, p, b));
   }
+  function gather(g) { closeTo = g; close.length = 0; for (const p of bodies) { const [u, v] = toLocal(g, p.x, p.z); if (u > g.u0 - 1 && u < g.u0 + g.nu * g.c + 1 && v > g.v0 - 1 && v < g.v0 + g.nv * g.c + 1) close.push(p); } }
+  // Whoever stands where a block has to go is raised on top of it
+  function lift(s) { const g = s.grid; gather(g); for (const p of close) for (let k = 0; k < g.n; k++) if (g.hp[k] === 1 && inside(g, k, p)) p.y = cellBox(g, k)[3] + 0.02; }
 
-  function rebuild(s, list, actor) {
+  // quiet: only put the cells back; the caller tells the others with announce(), many at a time
+  function rebuild(s, list, actor, quiet = false) {
     const g = s.grid; if (!list.length) return 0;
     const back = [], healed = [];
     for (const k of list) {
@@ -101,12 +108,17 @@ export function createDestruction(registry, events) {
       else if (g.hp[k] < 255) { s.cells.hurt--; healed.push(k); } else continue;
       g.hp[k] = 255;
     }
+    if (!quiet) announce(s, back, actor, healed);
+    return back.length;
+  }
+  function announce(s, back, actor, healed = []) {
     events.emit('cells', { structure: s, broken: [], rebuilt: back, hurt: healed, cause: 'repair' });
     if (back.length) events.emit('repair', { structure: s, actor, cells: back.length });
     const share = s.cells.missing / s.cells.total; s.level = share >= 0.9 ? 90 : share >= 0.75 ? 75 : share >= 0.5 ? 50 : share >= 0.25 ? 25 : 0;
-    if (!s.cells.missing && !s.cells.hurt) { damaged.delete(s); events.emit('restored', { structure: s, actor }); }
-    return back.length;
+    if (!s.cells.missing && !s.cells.hurt && damaged.delete(s)) { events.emit('restored', { structure: s, actor }); }
   }
+  // Blocks eaten away by fire
+  function burn(s, list, actor) { changed(s, actor, list.filter((k) => breakCell(s, k)), 'fire'); }
 
   // The next cells to put back around a point: supported ones only, lowest first
   function nextRepairs(s, at, radius, count) {
@@ -133,6 +145,7 @@ export function createDestruction(registry, events) {
   }
 
   function update(dt) {
+    closeTo = null;
     let budget = 2; // support checks a step
     for (const [s, actor] of checks) { if (!budget--) break; if (falls.some((f) => f.structure === s)) continue; checks.delete(s); checkSupport(s, actor); }
     for (let i = falls.length - 1; i >= 0; i--) {
@@ -142,5 +155,5 @@ export function createDestruction(registry, events) {
       if (f.at >= f.list.length) falls.splice(i, 1);
     }
   }
-  return { blast, rebuild, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
+  return { blast, burn, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
 }

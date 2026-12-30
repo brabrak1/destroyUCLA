@@ -15,12 +15,19 @@ ol { list-style: none; padding: 0; } ol li { display: flex; justify-content: spa
 #tools { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
 #tools div { position: relative; overflow: hidden; background: #0c1622b3; border: 2px solid transparent; border-radius: 8px; padding: 8px 14px; text-shadow: none; } #tools div.on { border-color: #ffd100; } #tools i { position: absolute; inset: 0; background: #0009; transform-origin: right; transform: scaleX(0); } #tools kbd { opacity: .7; margin-right: 6px; } #tools em { position: absolute; right: 8px; top: 8px; font-style: normal; font-weight: 700; }
 #toast { position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity .3s; } #toast.on { opacity: 1; }
-#menu, #places { position: fixed; inset: 0; display: grid; place-items: center; background: #0c162280; overflow: auto; }
+.page { position: fixed; inset: 0; display: grid; place-items: center; background: #0c162280; overflow: auto; }
 .card { background: #0e1a28f2; border-radius: 14px; padding: 26px 30px; width: min(480px, 92vw); }
 h1 { font-size: 30px; line-height: 1.1; } .sub { opacity: .8; margin-bottom: 14px; } #status { min-height: 1.4em; margin-bottom: 8px; }
-#sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-button { font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 9px; padding: 12px; cursor: pointer; } button small { display: block; font-weight: 400; opacity: .9; } button[data-team=usc] { background: #990000; } button[data-team=ucla] { background: #1f6aa5; } button:focus-visible, input:focus-visible { outline: 2px solid #ffd100; outline-offset: 2px; }
+.sides, .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button { font: inherit; font-weight: 600; color: #fff; border: 0; border-radius: 9px; padding: 12px; cursor: pointer; background: #ffffff24; } button small { display: block; font-weight: 400; opacity: .9; } button[data-team=usc] { background: #990000; } button[data-team=ucla] { background: #1f6aa5; } button.main { background: #ffd100; color: #0c1622; } .sides button { opacity: .5; } .sides button[aria-pressed=true] { opacity: 1; box-shadow: 0 0 0 2px #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ffd100; outline-offset: 2px; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; } dt { font-weight: 600; } dd { opacity: .85; }
 .credits { margin-top: 14px; font-size: 11.5px; opacity: .75; } a { color: #9fd0f7; }
-#places input { width: 100%; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid #ffffff40; background: #0008; color: #fff; }
-#places ul { list-style: none; padding: 0; margin-top: 10px; height: min(420px, 55vh); overflow: auto; } #places button { width: 100%; text-align: left; background: none; padding: 6px 8px; font-weight: 400; } #places button:hover { background: #ffffff1c; }
+#start { width: 100%; font-size: 17px; } .controls { margin-top: 16px; }
+#deploy .card { width: min(1240px, 96vw); padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+#deploy canvas { display: block; width: auto; max-width: 100%; max-height: calc(94vh - 66px); margin: auto; border-radius: 8px; cursor: crosshair; } #hover { text-align: center; padding-top: 6px; }
+#deploy .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#deploy input { width: 100%; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid #ffffff40; background: #0008; color: #fff; }
+#deploy ul { list-style: none; padding: 0; flex: 1 1 200px; height: 200px; overflow: auto; } #deploy li button { width: 100%; text-align: left; background: none; padding: 6px 8px; font-weight: 400; } #deploy li button:hover { background: #ffffff1c; } #deploy li button[aria-pressed=true] { background: #ffd10040; }
+#jet { position: absolute; bottom: 82px; right: 16px; background: #0c1622b3; border-radius: 8px; padding: 6px 12px; text-shadow: none; } #jet b { color: #ffd100; margin-right: 6px; }
+@media (max-width: 760px) { #deploy .card { grid-template-columns: 1fr; } #deploy canvas { max-height: 50vh; } }

@@ -1,5 +1,5 @@
 // Moves one body: walking on real slopes, stairs and rubble, jumping, falling, and being flung by a kick.
-import { PLAYER } from '../config.js';
+import { PLAYER, JETPACK } from '../config.js';
 
 export function createMover(collision, terrain, inside = () => true) {
   const s = { x: 0, y: 0, z: 0, vy: 0, vx: 0, vz: 0, kx: 0, kz: 0, grounded: true, moved: 0, flung: 0 };
@@ -17,14 +17,15 @@ export function createMover(collision, terrain, inside = () => true) {
     }
   }
 
-  // intent: { x, z } direction, speed, jump
+  // intent: { x, z } direction, speed, jump; with a jetpack: fly, and lift = metres a second up or down
   function step(dt, intent) {
     const x0 = s.x, z0 = s.z, l = Math.hypot(intent.x, intent.z) || 1;
-    s.flung = Math.max(0, s.flung - dt);
-    const hold = s.flung > 0 ? 0 : 1, ease = Math.min(1, dt * (s.grounded ? 14 : 4));
+    s.flung = Math.max(0, s.flung - dt); const fly = !!intent.fly; if (fly) s.grounded = false;
+    const hold = s.flung > 0 ? 0 : 1, ease = Math.min(1, dt * (s.grounded ? 14 : fly ? 7 : 4));
     s.vx += ((intent.x / l) * intent.speed * hold - s.vx) * ease; s.vz += ((intent.z / l) * intent.speed * hold - s.vz) * ease;
-    const drag = Math.exp(-dt * (s.grounded ? 5 : 0.5)); s.kx *= drag; s.kz *= drag; // the kick's push fades separately from walking
+    const drag = Math.exp(-dt * (s.grounded ? 5 : fly ? 3 : 0.5)); s.kx *= drag; s.kz *= drag; // the kick's push fades separately from walking
     if (intent.jump && s.grounded && hold) { s.vy = PLAYER.jump; s.grounded = false; }
+    if (fly) s.vy += (intent.lift - s.vy) * ease;
     const dx = (s.vx + s.kx) * dt, dz = (s.vz + s.kz) * dt, n = Math.max(1, Math.ceil(Math.max(Math.hypot(dx, dz), Math.abs(s.vy) * dt) / 0.25)), h = dt / n;
     for (let i = 0; i < n; i++) {
       slide(dx / n, dz / n);
@@ -33,9 +34,9 @@ export function createMover(collision, terrain, inside = () => true) {
         if (floor < s.y - 0.7) s.grounded = false; else { s.y = floor; s.vy = 0; }
       }
       if (!s.grounded) {
-        s.y += s.vy * h; s.vy -= PLAYER.gravity * h;
+        s.y += s.vy * h; if (!fly) s.vy -= PLAYER.gravity * h; else s.y = Math.min(s.y, terrain.heightAt(s.x, s.z) + JETPACK.ceiling);
         if (s.vy > 0) { const c = collision.ceilingAt(s.x, s.z, s.y + PLAYER.height); if (s.y + PLAYER.height > c) { s.y = c - PLAYER.height; s.vy = 0; } }
-        if (s.vy <= 0 && s.y <= floor) { s.y = floor; s.vy = 0; s.grounded = true; }
+        if (s.vy <= 0 && s.y <= floor) { s.y = floor; s.vy = 0; s.grounded = !fly; }
       }
     }
     s.moved = Math.hypot(s.x - x0, s.z - z0);

@@ -1,9 +1,9 @@
-// The page around the game: target name, stats, feed, toolbar, menus.
+// The page around the game: target name, stats, feed, toolbar. The full-page screens are in screens.js.
 import { TOOLS, LOADOUT } from '../config.js';
 const $ = (q, r = document) => r.querySelector(q);
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-export function createHud({ stats, tools, registry, events }) {
+export function createHud({ stats, tools, events }) {
   const target = $('#target'), feed = $('#feed'), bar = $('#tools'), toast = $('#toast'), lists = { destroyed: $('#stats .usc ol'), structuresRestored: $('#stats .ucla ol') };
   let slots = [], toastAt = 0, busy = null;
   function board(kind, unit) {
@@ -37,10 +37,5 @@ export function createHud({ stats, tools, registry, events }) {
     rows.forEach((f, i) => { const li = feed.children[i]; set(li, f.text); li.className = `${f.team}${stats.clock - f.at > 8 ? ' old' : ''}`; });
   }
 
-  const places = $('#places'), input = $('input', places), ul = $('ul', places), named = registry.list.filter((s) => s.nameSource !== 'generated').sort((a, b) => a.name.localeCompare(b.name)); let onPick = null;
-  const fill = () => { const q = input.value.trim().toLowerCase(), found = named.filter((s) => s.name.toLowerCase().includes(q)); ul.replaceChildren(...found.map((s) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = s.name; b.onclick = () => { closePlaces(); onPick?.(s); }; li.append(b); return li; })); if (!found.length) { const li = document.createElement('li'); li.textContent = 'No building by that name'; ul.append(li); } };
-  input.oninput = fill; input.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('button', ul)?.click(); if (e.key === 'Escape') closePlaces(); };
-  function closePlaces() { places.hidden = true; }
-  places.onclick = (e) => { if (e.target === places) closePlaces(); };
-  return { setTeam, setTool, say, showTarget, update, openPlaces(fn) { onPick = fn; input.value = ''; fill(); places.hidden = false; input.focus(); }, closePlaces, get placesOpen() { return !places.hidden; }, show(on) { $('#hud').hidden = !on; } };
+  return { setTeam, setTool, say, showTarget, update, jet(on) { $('#jet').hidden = !on; }, show(on) { $('#hud').hidden = !on; } };
 }

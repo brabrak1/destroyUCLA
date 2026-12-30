@@ -101,4 +101,5 @@ export const LOOKS = {
   'osm/way/422876618': {"style":"parking","wall":"#C6BDAD","tile":false,"note":"Photos show only the inside: pale concrete. Outside colour guessed."},
   'osm/way/422260003': {"style":"brickRibbon","wall":"#BF947E","tile":false,"note":"Photos: tan-brown brick with pale bands and long window strips."},
   'osm/way/422876641': {"style":"plain","wall":"#C9BDA8","roof":"#B3B4AA","tile":false,"note":"No photo (search blocked). Aerial: flat grey roof. Windowless storage look and wall colour guessed."},
+  'osm/way/422876635': {"style":"stucco","wall":"#958D80","roof":"#D3D8CD","tile":false,"note":"Photos: grey-brown horizontal siding, small dark windows, no brick. Roof from the aerial."},
 };

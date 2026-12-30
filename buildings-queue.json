@@ -40,7 +40,7 @@
   {"order":39,"tier":3,"id":"osm/way/422876535","slug":"way-422876535","name":"Charles E. Young Research Library","area":4398,"status":"pending","rounds":0},
   {"order":40,"tier":3,"id":"osm/relation/13007994","slug":"relation-13007994","name":"California Nanosystems Institute","area":4188,"status":"pending","rounds":0},
   {"order":41,"tier":3,"id":"osm/way/422876628","slug":"way-422876628","name":"Rieber Hall","area":4141,"status":"pending","rounds":0},
-  {"order":42,"tier":3,"id":"osm/way/422876610","slug":"way-422876610","name":"Orthopaedic Hospital Research Center","area":4108,"status":"pending","rounds":0},
+  {"order":42,"tier":3,"id":"osm/way/422876610","slug":"way-422876610","name":"Orthopaedic Hospital Research Center","area":4108,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":43,"tier":3,"id":"osm/way/422876661","slug":"way-422876661","name":"Sproul Hall","area":4087,"status":"pending","rounds":0},
   {"order":44,"tier":3,"id":"osm/relation/6287595/young-hall","slug":"relation-6287595-young-hall","name":"Young Hall","area":3981,"status":"pending","rounds":0},
   {"order":45,"tier":3,"id":"osm/way/422876623","slug":"way-422876623","name":"Peter Morton Medical Building","area":3855,"status":"approved","rounds":0,"note":"Batch look"},

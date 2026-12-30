@@ -1,7 +1,7 @@
 // Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
 import { TOOLS, KICK } from '../config.js';
 
-export function createTools({ collision, destruction, repairs, events }) {
+export function createTools({ collision, destruction, registry, repairs, events }) {
   const rockets = [], strikes = [];
   const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
   let now = 0;
@@ -39,9 +39,9 @@ export function createTools({ collision, destruction, repairs, events }) {
 
   // Points at a building and joins its crew. Returns the structure if there is something to repair, false if it is whole, null if nothing is in reach
   function wrench(actor, eye, dir, from) {
-    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 12, true);
-    if (!h?.structure || Math.hypot(h.point.x - from.x, h.point.y - from.y, h.point.z - from.z) > t.reach) return null;
-    return repairs.join(h.structure, actor, from) ? h.structure : false;
+    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 80, true), s = h?.structure; // how far you are from the building's edge counts, not how deep a hole you look into
+    if (!s || Math.hypot(registry.distanceTo(s, from.x, from.z), Math.max(0, from.y - s.box.y1, s.box.y0 - from.y)) > t.reach) return null;
+    return repairs.join(s, actor, from) ? s : false;
   }
 
   // Flings rivals in front of the kicker. No damage: there is no health to lose.

@@ -13,7 +13,7 @@ export const TOOLS = {
   pickaxe: { name: 'Pickaxe', team: 'usc', reach: 4.5, swing: 0.35, cooldown: 0, radius: 0.9, damage: 110 },
   rpg: { name: 'RPG', team: 'usc', reach: 400, cooldown: 6, radius: 4, damage: 260, speed: 60 },
   missile: { name: 'Missile strike', team: 'usc', reach: 400, cooldown: 45, radius: 12, damage: 420, delay: 3 },
-  wrench: { name: 'Wrench', team: 'ucla', reach: 60, cooldown: 0 },
+  wrench: { name: 'Wrench', team: 'ucla', reach: 35, cooldown: 0 },
 };
 export const LOADOUT = { usc: ['pickaxe', 'rpg', 'missile'], ucla: ['wrench'] };
 export const KICK = { reach: 2.6, cooldown: 1.5, push: 13, lift: 7 };

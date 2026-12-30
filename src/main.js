@@ -45,7 +45,7 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, repairs, events }), stats = createStats(events);
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, registry, repairs, events }), stats = createStats(events);
   const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, repairs, fires, tools, collision, terrain, paths, inside, events });
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
@@ -142,7 +142,7 @@ async function start() {
       if (player.tool === 'wrench' && !site.out) { if (did) { job = did; rest = 2; site.start(did, s); } else { hud.say(did === false ? 'Nothing to repair here' : 'Get closer to a building'); player.using = false; } } }
     if ((aimSince += dt) > 0.08) {
       aimSince = 0; aim = collision.raycast(eye, dir, 260, player.actor.team === 'ucla'); near = registry.nearest(s.x, s.z, 14);
-      if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && !job && aim.t < TOOLS.wrench.reach ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
+      if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && !job && registry.distanceTo(aim.structure, s.x, s.z) < TOOLS.wrench.reach ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
     figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); const pulled = free ? 0 : site.update(dt); figure.root.visible = !free && (camDist > 0.9 || pulled > 0.1);
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }

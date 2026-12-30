@@ -11,7 +11,7 @@ export function addDevTools(c) {
     const { camera, renderer } = c.stage, was = [camera.fov, camera.aspect, renderer.getPixelRatio(), c.labels.on];
     c.look(at, to); c.labels.toggle(labels); renderer.setPixelRatio(1); renderer.setSize(W, H, false); camera.fov = fov; camera.aspect = W / H; camera.updateProjectionMatrix();
     c.ground.update({ x: at[0], y: at[1], z: at[2] }, Infinity); c.stage.damaged();
-    for (let i = 0; i < 12; i++) c.frame(0.02); // labels settle, shadows and nearby trees follow the camera
+    for (let i = 0; i < 30; i++) c.frame(0.04); // labels settle, shadows and nearby trees follow the camera
     return () => { [camera.fov, camera.aspect] = was; camera.updateProjectionMatrix(); c.stage.setScale(was[2]); c.labels.toggle(was[3]); c.look(null); };
   }
   c.shot = async (name, at, to, { fov = 55, labels = false } = {}) => {

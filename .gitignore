@@ -5,3 +5,5 @@ pipeline/.venv
 .DS_Store
 __pycache__
 research/refs
+research/shots/*/review-*
+.claude/worktrees

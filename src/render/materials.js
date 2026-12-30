@@ -16,15 +16,19 @@ const CUT = `
 uniform highp usampler2D cellHp; uniform highp sampler2D cellTable;
 varying vec3 vP; varying vec3 vN; varying vec4 vFace; flat varying int vS; flat varying int vKind;
 float cellHurt = 0.;
+uint cellAt(vec3 p, vec4 a, vec4 b, vec4 d) { // 0 = no cell here, 1 = destroyed, more = standing
+  vec2 q = p.xz - a.xy;
+  ivec3 i = ivec3(floor(vec3(q.x * a.z + q.y * a.w - b.x, p.y - b.z, -q.x * a.w + q.y * a.z - b.y) / b.w));
+  if (any(lessThan(i, ivec3(0))) || i.x >= int(d.x) || i.z >= int(d.y) || i.y >= int(d.z)) return 0u;
+  int k = int(d.w) - 1 + i.x + int(d.x) * (i.z + int(d.y) * i.y), t = k / 4;
+  return texelFetch(cellHp, ivec2(t % ${ATLAS_W}, t / ${ATLAS_W}), 0)[k % 4];
+}
 void cutCells() {
   if (vS < 0) return;
-  vec4 a = texelFetch(cellTable, ivec2(0, vS), 0), b = texelFetch(cellTable, ivec2(1, vS), 0), d = texelFetch(cellTable, ivec2(2, vS), 0);
-  vec3 p = vP - normalize(vN) * ${PUSH.toFixed(2)}; vec2 q = p.xz - a.xy;
-  ivec3 i = ivec3(floor(vec3(q.x * a.z + q.y * a.w - b.x, p.y - b.z, -q.x * a.w + q.y * a.z - b.y) / b.w));
-  if (any(lessThan(i, ivec3(0))) || i.x >= int(d.x) || i.z >= int(d.y) || i.y >= int(d.z)) return;
-  int k = int(d.w) - 1 + i.x + int(d.x) * (i.z + int(d.y) * i.y);
-  int t = k / 4; uint h = texelFetch(cellHp, ivec2(t % ${ATLAS_W}, t / ${ATLAS_W}), 0)[k % 4];
-  if (h == 1u) discard;
+  vec4 a = texelFetch(cellTable, ivec2(0, vS), 0), b = texelFetch(cellTable, ivec2(1, vS), 0), d = texelFetch(cellTable, ivec2(2, vS), 0); vec3 n = normalize(vN);
+  uint h = cellAt(vP - n * ${PUSH.toFixed(2)}, a, b, d);
+  // gone with its own cell, or with the cell it stands in: a step or moulding just over a cell line must not be left hanging
+  if (h == 1u || cellAt(vP - n * .02, a, b, d) == 1u) discard;
   if (h > 1u) cellHurt = 1. - float(h - 1u) / 254.;
 }`;
 const N = STYLE_NAMES.length;

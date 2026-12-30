@@ -34,7 +34,7 @@ export function createExposed(scene, events) { // standing cells next to a missi
   const around = (g, k, fn) => { const r = k % g.layer, iu = r % g.nu; if (iu > 0) fn(k - 1); if (iu < g.nu - 1) fn(k + 1); if (r >= g.nu) fn(k - g.nu); if (r < g.layer - g.nu) fn(k + g.nu); if (k >= g.layer) fn(k - g.layer); if (k < g.n - g.layer) fn(k + g.layer); };
   // Standing cells are drawn beside a missing cell; anything facing a room that has been opened up is drawn too, so walls and roofs show their full thickness
   const bare = (g, k) => { if (g.hp[k] < 2) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };
-  const VIEW = 14; // cells into the building from a hole
+  const VIEW = 32; // cells into the building from a hole
   function light(st, broken) { // the rooms seen through new holes
     const g = st.grid; g.lit ??= new Map(); let edge = [], seen = new Set();
     for (const k of broken) around(g, k, (n) => { if (g.inner[n] === 1) edge.push(n); });

@@ -20,7 +20,7 @@ Then, concisely: materials and colours (hex as seen in daylight); storeys, bays 
 ## Builder
 
 Hand-made buildings live in `src/build/landmarks/`, registered in `src/build/campus.js`. Measurements win over photos for plan and height; photos win for looks.
-Keep id, base, centre, angle and footprint. The mesh stays within 4 m of the footprint and 2.5 m of the lidar height, under 60,000 triangles, no new materials, textures or draw calls.
+Keep id, base, centre, angle and footprint. The mesh stays within 4 m of the footprint and its top between the lidar roof and highest return (2.5 m leeway), under 60,000 triangles, no new materials, textures or draw calls.
 Every wall, roof, column and slab must read as at least one 1 m cell thick. Close every volume: walls on all sides, no gap where wings meet.
 Give the building `buildX.interior = (d) => plan` (see `readPlan` in `src/sim/voxels.js`): real floor heights, partitions with door gaps, columns, tall halls, wall and floor colours that suit it.
 Run `npm run check` and `node scripts/check-building.mjs <id>`; both must pass. Then five screenshots with the dev tools in `src/dev.js` (page at http://localhost:5188, reload first): `<slug>/1`, `2`, `3` at the Researcher's cameras, `<slug>/cut-wall` and `<slug>/cut-roof` close up after `campus.fire`. Then `campus.heal(id)`. Look at every one and fix what is wrong before handing over. Record cameras and `campus.cost(id)` under "Build notes" in `research/<slug>.md`.

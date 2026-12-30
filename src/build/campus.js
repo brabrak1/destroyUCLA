@@ -12,8 +12,18 @@ import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js'
 // Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
 export const LANDMARKS = { 'osm/way/422876632': buildRoyce, 'osm/way/422876626': buildPowell, 'osm/way/422876581': buildKerckhoff };
 
+// A landmark with its own outside steps carries .stairs = [mapped stair ids it replaces] and .grade = (u, v, h) => height,
+// which shapes the ground around it in its local metres. Runs first, so everything else sees the finished ground.
+function gradeGround(d, fn, terrain) {
+  const { heights, W, H, x0, z0 } = terrain, [cx, cz] = d.center, c = Math.cos(d.angle), s = Math.sin(d.angle), R = 100;
+  for (let j = Math.max(0, Math.ceil(cz - R - z0)); j <= Math.min(H - 1, cz + R - z0); j++) for (let i = Math.max(0, Math.ceil(cx - R - x0)); i <= Math.min(W - 1, cx + R - x0); i++) {
+    const dx = i + x0 - cx, dz = j + z0 - cz, k = j * W + i; heights[k] = fn(dx * c + dz * s, dz * c - dx * s, heights[k]);
+  }
+}
+
 export function buildCampus(data, terrain, registry) {
   const meshes = [];
+  for (const d of data.structures) if (LANDMARKS[d.id]?.grade) gradeGround(d, LANDMARKS[d.id].grade, terrain);
   const add = (d, draw) => {
     const m = new StructureMesh(); draw(m);
     const tris = { position: Float32Array.from(m.position), normal: Float32Array.from(m.normal), color: Float32Array.from(m.color) };
@@ -29,8 +39,9 @@ export function buildCampus(data, terrain, registry) {
 // Every other mapped stairway: treads on the real slope. Scenery, not destructible.
 export function buildStairs(data, terrain) {
   const m = new StructureMesh(), top = new THREE.Color('#CFC6B6'), front = new THREE.Color('#A79E90');
+  const replaced = new Set(Object.values(LANDMARKS).flatMap((b) => b.stairs ?? []));
   for (const s of data.stairs) {
-    if (s.name === 'Janss Steps') continue;
+    if (s.name === 'Janss Steps' || replaced.has(s.id)) continue;
     const p = []; for (let i = 0; i < s.line.length; i += 2) p.push([s.line[i], s.line[i + 1]]);
     let total = 0; for (let i = 1; i < p.length; i++) total += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
     const n = Math.max(2, Math.min(400, Math.round(Math.abs(s.y1 - s.y0) / 0.16))), up = s.y1 > s.y0;

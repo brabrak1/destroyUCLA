@@ -45,6 +45,8 @@ export function buildGrid(s, terrain) {
     for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) {
       const f = i / m, g = j / m;
       const p = [a[0] + e1[0] * f + e2[0] * g, a[1] + e1[1] * f + e2[1] * g, a[2] + e1[2] * f + e2[2] * g];
+      const w0 = 1 / 3 - f, w1 = 1 / 3 - g, dx = e1[0] * w0 + e2[0] * w1, dy = e1[1] * w0 + e2[1] * w1, dz = e1[2] * w0 + e2[2] * w1, far = Math.hypot(dx, dy, dz);
+      if (far > 0.004) { p[0] += (dx / far) * 0.002; p[1] += (dy / far) * 0.002; p[2] += (dz / far) * 0.002; } // just inside its own edges, or an edge right on a cell line makes a cell with nothing in it
       const iu = Math.floor((p[0] - nu_ * PUSH - u0) / c), iy = Math.floor((p[1] - nyy * PUSH - y0) / c), iv = Math.floor((p[2] - nv_ * PUSH - v0) / c);
       if (iu < 0 || iv < 0 || iy < 0 || iu >= nu || iv >= nv || iy >= ny) continue;
       const k = iu + nu * iv + layer * iy;

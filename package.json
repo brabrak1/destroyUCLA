@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
+    "map": "node scripts/progress-map.mjs",
     "data": "cd pipeline && .venv/bin/python process.py"
   },
   "dependencies": { "three": "^0.187.0" },

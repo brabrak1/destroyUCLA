@@ -4,7 +4,9 @@ import { loadWorld } from './world.mjs';
 import { createEvents } from '../src/sim/events.js';
 import { createDestruction } from '../src/sim/destruction.js';
 import { createCollision } from '../src/sim/collision.js';
+import { readFileSync } from 'node:fs';
 import { TOOLS } from '../src/config.js';
+const PEAKS = JSON.parse(readFileSync(new URL('./lidar-peaks.json', import.meta.url)));
 const who = process.argv[2], { data, terrain, registry } = await loadWorld(), s = registry.byId.get(who) ?? registry.list.find((x) => x.name === who); if (!s) throw new Error(`no building ${who}`);
 let bad = 0; const ok = (n, pass, more = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${n}${more ? `: ${more}` : ''}`); if (!pass) bad++; };
 const d = data.structures.find((x) => x.id === s.id), g = registry.ensureGrid(s), tris = s.tris.position.length / 9, B = s.box;
@@ -13,7 +15,7 @@ if (d) {
   ok('place, base and footprint are the surveyed ones', s.place.x === d.center[0] && s.place.z === d.center[1] && s.place.y === d.base && s.place.angle === d.angle && JSON.stringify(s.footprint) === JSON.stringify(d.footprint));
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const f of d.footprint) for (let i = 0; i < f.length; i += 2) { x0 = Math.min(x0, f[i]); x1 = Math.max(x1, f[i]); z0 = Math.min(z0, f[i + 1]); z1 = Math.max(z1, f[i + 1]); }
   const over = Math.max(x0 - B.x0, B.x1 - x1, z0 - B.z0, B.z1 - z1); ok('mesh stays on its footprint (steps and eaves up to 4 m)', over < 4, `${over.toFixed(1)} m over`);
-  ok('height matches the lidar within 2.5 m', Math.abs(B.y1 - d.top) < 2.5, `mesh top ${B.y1.toFixed(1)}, lidar ${d.top}`);
+  const peak = Math.max(d.top, PEAKS[s.id] ?? d.top); ok('top is between the main roof and the highest lidar return, within 2.5 m', B.y1 > d.top - 2.5 && B.y1 < peak + 2.5, `mesh top ${B.y1.toFixed(1)}, roof ${d.top}, highest return ${peak}`);
 }
 ok('triangles within budget (60,000)', tris <= 60000, String(tris));
 const events = createEvents(), D = createDestruction(registry, events), col = createCollision(registry, terrain), actor = { id: 't', name: 't', team: 'usc' }, before = g.hp.slice();

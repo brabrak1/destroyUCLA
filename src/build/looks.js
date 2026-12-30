@@ -91,4 +91,5 @@ export const LOOKS = {
   'osm/way/1019348613': {"style":"plain","wall":"#CFC6B5","tile":false,"note":"No search. Aerial shows only tree crowns here, so its 18.6 m height is doubtful; colour guessed."},
   'osm/relation/6287595/geology': {"style":"medical","wall":"#D8CDB5","tile":false,"note":"No photo of the outside found. Guessed to match Young Hall, which it joins."},
   'osm/relation/6287595/slichter-hall': {"style":"waffle","wall":"#CFC6B5","tile":false,"note":"One photo, probably this one: concrete with narrow recessed windows. Current look kept."},
+  'osm/way/422876615': {"style":"parking","wall":"#C9C0B0","tile":false,"note":"No certain photo. Aerial: pale concrete deck; walls guessed."},
 };

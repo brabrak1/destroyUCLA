@@ -2,6 +2,7 @@
 // Events: 'cells' { structure, broken: [k], rebuilt: [k], hurt: [k], cause }  for drawing
 //         'damage' { structure, actor, cells }, 'repair' { structure, actor, cells }
 //         'level' { structure, level, actor }  as a structure passes 25 / 50 / 75 / 90 % destroyed
+//         'blasted' { at, radius, actor, cause } after every blow or explosion
 //         'restored' { structure, actor }      when the last cell is back
 import { CELL_HP, FAIL_BELOW } from '../config.js';
 import { toLocal, toWorld, segmentOf, buried, cellBox } from './voxels.js';
@@ -61,6 +62,7 @@ export function createDestruction(registry, events) {
       count += broken.length;
       changed(s, actor, broken, cause);
     }
+    events.emit('blasted', { at, radius, actor, cause });
     return count;
   }
 
@@ -117,6 +119,8 @@ export function createDestruction(registry, events) {
     const share = s.cells.missing / s.cells.total; s.level = share >= 0.9 ? 90 : share >= 0.75 ? 75 : share >= 0.5 ? 50 : share >= 0.25 ? 25 : 0;
     if (!s.cells.missing && !s.cells.hurt && damaged.delete(s)) { events.emit('restored', { structure: s, actor }); }
   }
+  // Brings all of these down, in this order
+  function demolish(s, list, actor, time) { if (list.length) { falls.push({ structure: s, actor, list, at: 0, time }); s.cells.falling += list.length; } }
   // Blocks eaten away by fire
   function burn(s, list, actor) { changed(s, actor, list.filter((k) => breakCell(s, k)), 'fire'); }
 
@@ -149,11 +153,11 @@ export function createDestruction(registry, events) {
     let budget = 2; // support checks a step
     for (const [s, actor] of checks) { if (!budget--) break; if (falls.some((f) => f.structure === s)) continue; checks.delete(s); checkSupport(s, actor); }
     for (let i = falls.length - 1; i >= 0; i--) {
-      const f = falls[i], n = Math.max(4, Math.ceil((f.list.length * dt) / 1.4)), broken = [];
+      const f = falls[i], n = Math.max(4, Math.ceil((f.list.length * dt) / (f.time ?? 1.4))), broken = [];
       for (const end = Math.min(f.list.length, f.at + n); f.at < end; f.at++) { f.structure.cells.falling--; if (breakCell(f.structure, f.list[f.at])) broken.push(f.list[f.at]); }
       changed(f.structure, f.actor, broken, 'collapse');
       if (f.at >= f.list.length) falls.splice(i, 1);
     }
   }
-  return { blast, burn, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
+  return { blast, burn, demolish, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
 }

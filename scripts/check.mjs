@@ -9,6 +9,8 @@ import { createPaths } from '../src/sim/paths.js';
 import { createFires } from '../src/sim/fire.js';
 import { createRepairs } from '../src/sim/repair.js';
 import { createScaffolds } from '../src/sim/scaffolds.js';
+import { TOOLS } from '../src/config.js';
+import { createWeakPoints } from '../src/sim/weakpoints.js';
 import { createTools } from '../src/sim/tools.js';
 import { createStats } from '../src/sim/stats.js';
 import { createNpcs } from '../src/sim/npc.js';
@@ -95,6 +97,19 @@ live(30); { // a hole up high needs scaffolding; it can be knocked down, and is 
 const eye = { x: 3, y: 1.6, z: 10 }, north = { x: 0, y: 0, z: -1 }; ok('the RPG fires and then has to reload', tools.use(usc, 'rpg', eye, north) === 0 && tools.use(usc, 'rpg', eye, north) === null); const b4 = royce.cells.missing; for (let i = 0; i < 120; i++) { tools.update(0.05); destruction.update(0.05); } ok('the rocket hits what it was aimed at', royce.cells.missing > b4, `${royce.cells.missing - b4} blocks`);
 ok('teams cannot use each other\'s tools', tools.use(ucla, 'missile', eye, north) === null && tools.use(usc, 'wrench', eye, north) === null);
 
+{ // At half destroyed the weak points show; hitting them all, with any weapon, brings the rest down
+  const log = []; for (const e of ['exposed', 'weakhit', 'demolished']) events.on(e, () => log.push(e)); const weak = createWeakPoints({ destruction, collision, terrain, events }), bad = [], counts = []; let within = 0, points = 0;
+  const fix = (s) => { settle(); for (let i = 0; i < 40 && destruction.damaged.has(s); i++) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); } weak.update(1); };
+  for (const s of L.filter((o, i) => i % 9 === 0 || o === royce)) {
+    log.length = 0; const g = s.grid, standing = []; for (let k = g.n - 1; k >= 0; k--) if (g.hp[k] > 1 && g.y0 + (((k / g.layer) | 0) + 1) * g.c > g.ground[k % g.layer] + 0.05) standing.push(k); // from the top down, as if shot away
+    destruction.burn(s, standing.slice(0, Math.floor(s.cells.total * 0.45)), usc); settle(); weak.update(1); const early = weak.left(s); destruction.burn(s, standing.filter((k) => g.hp[k] > 1).slice(0, Math.ceil(s.cells.total * 0.51) - s.cells.missing), usc); settle(); weak.update(1);
+    const w = weak.all.get(s), n = w?.points.length ?? 0; counts.push([s.cells.total, n]); if (early && s.cells.missing < s.cells.total * 0.5) bad.push(`${s.name} early`); if (!n) { bad.push(`${s.name} none`); fix(s); continue; }
+    const list = [...w.points]; points += n; for (const [i, p] of list.entries()) { const high = p.y - terrain.heightAt(p.x, p.z); if (high < 3.6) within++; if (!p.hit) destruction.blast(p, TOOLS[['pickaxe', 'rpg', 'missile'][i % 3]].radius, 420, usc, 'x'); }
+    settle(); if (s.cells.missing !== s.cells.total || log.at(-1) !== 'demolished' || !same(s)) bad.push(`${s.name} ${s.cells.missing}/${s.cells.total}`); weak.update(1); if (weak.left(s)) bad.push(`${s.name} again`); fix(s); if (weak.all.has(s) || s.cells.missing) bad.push(`${s.name} kept`);
+  }
+  for (const s of [...destruction.damaged]) fix(s); counts.sort((a, b) => a[0] - b[0]);
+  ok('hitting every weak point brings the whole building down', !bad.length, bad.slice(0, 5).join('; ') || `${counts.length} buildings`); ok('bigger buildings have more weak points, 1 to 6', counts[0][1] === 1 && counts.at(-1)[1] === 6 && counts.every((c) => c[1] >= 1 && c[1] <= 6), counts.map((c) => c[1]).join(' ')); ok('nearly all are low enough for a pickaxe', within / points > 0.9, `${within} of ${points}`);
+}
 { // Trojans against scaffolding
   const put = () => { const c = scaffolds.add(scaffolds.room(royce, { x: 26, z: -10 })); c.levels = 2; return c; }, aim = (c, far, h) => [{ x: c.x + c.nx * far, y: c.base + h, z: c.z + c.nz * far }, { x: -c.nx, y: 0, z: -c.nz }];
   let c = put(); for (let i = 0; i < 400; i++) tools.update(0.05); tools.use(usc, 'rpg', ...aim(c, 18, 2)); for (let i = 0; i < 60; i++) tools.update(0.05); ok('a rocket brings scaffolding down', !scaffolds.list.includes(c));
@@ -113,6 +128,11 @@ let lit = 0; roll.next = null; for (let i = 0; i < 2000; i++) { events.emit('cel
   const hit = { actor: crew(1)[0], mover: createMover(collision, terrain, inside), flung: 0, onFlung() { this.flung++; } }; hit.mover.place(3, 20); npcs.players.push(hit); for (const n of npcs.all) n.active = false; const foe = npcs.add('usc', 0, 30, 30);
   destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); let t = 0; for (; t < 40 && !hit.flung; t += 1 / 30) { if (!repairs.needs(royce)) { destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); } repairs.join(royce, hit.actor, hit.mover.state); npcs.update(1 / 30, hit.mover.state); tools.update(1 / 30); repairs.update(1 / 30); destruction.update(1 / 30); }
   ok('a raider kicks you off a repair', hit.flung === 1 && !repairs.working(hit.actor) && hit.mover.state.flung > 0, `after ${t.toFixed(1)} s`); foe.active = false; npcs.players.length = 0; settle(); mend(crew(2));
+}
+{ // builder bots have to be beside the flames
+  const b = royce.box, west = { x: b.x0 + 3, y: 4, z: (b.z0 + b.z1) / 2 }, bot = crew(1, 'npc'), n = () => fires.all.get(royce)?.burning.size ?? 0; fires.ignite(royce, west, usc); const had = n(); let sprayed = 0, wrongSide = 0; const heard = (e) => { sprayed++; if (Math.hypot(e.point.x - e.from.x, e.point.z - e.from.z) > 21) wrongSide++; }; events.on('spray', heard);
+  for (let t = 0; t < 1; t += 0.05) { repairs.join(royce, bot[0], { x: b.x1 + 2, y: 0, z: west.z }, 9); repairs.update(0.05); } ok('a builder bot cannot put out a fire from the other side of the building', n() === had && !sprayed);
+  for (const m of npcs.all) m.active = m.actor.team === 'ucla'; const t = live(400, () => !fires.on(royce), () => fires.update(1 / 20)); ok('a team goes round to the flames and puts them out there', !fires.on(royce) && sprayed > 0 && !wrongSide, `${Math.round(t)} s, ${royce.cells.missing} blocks lost, ${wrongSide} of ${sprayed} from afar`); for (const m of npcs.all) m.active = false; settle(); mend(crew(4));
 }
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); for (let t = 0; t < 15; t += 0.05) step(0.05); const early = royce.cells.missing; for (const a of crew(1)) repairs.join(royce, a, at); step(0.05); ok('a crew fights the fire before it rebuilds', fires.on(royce) && !repairs.crews.get(royce).flying.length); const saved = mend(crew(1)); ok('a fire caught early is put out and the building saved', early < royce.cells.total * 0.1 && !fires.on(royce) && asWas(), `${early} blocks lost, whole again after ${saved.toFixed(0)} s`);
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); let burnt = 0; for (; burnt < 600 && fires.on(royce); burnt += 0.05) step(0.05); settle(); ok('a fire nobody fights takes the whole building', royce.cells.missing > royce.cells.total * 0.8, `${Math.round((100 * royce.cells.missing) / royce.cells.total)}% in ${Math.round(burnt)} s`); mend(crew(4)); ok('and it can still be rebuilt', asWas());

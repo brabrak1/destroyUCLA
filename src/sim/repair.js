@@ -14,14 +14,13 @@ export function createRepairs({ destruction, fires, events }) {
   const needs = (s) => destruction.damaged.has(s) || fires.on(s);
   const seconds = (blocks) => Math.min(REPAIR.most, REPAIR.least + Math.sqrt(blocks) * REPAIR.perRoot); // for one player alone
 
-  function join(s, actor, from) { // ask again every step to stay on
+  function join(s, actor, from, reach = Infinity) { // ask again every step to stay on
     if (!needs(s)) return false;
     let c = crews.get(s); if (!c) crews.set(s, c = { members: new Map(), total: 0, owed: 0, flying: [], held: new Set(), clock: 0, turn: 0, stuck: 0, from: 0 });
-    c.members.set(actor.id, { actor, from, until: c.clock + HOLD }); return true;
+    c.members.set(actor.id, { actor, from, reach, until: c.clock + HOLD }); return true;
   }
-  function strength(c, fire = false) {
-    let players = 0, bots = 0; for (const m of c.members.values()) m.actor.kind === 'npc' ? bots++ : players++; if (!fire) return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js
-    return players ? Math.min(REPAIR.top, players + bots * REPAIR.helper) : bots * REPAIR.hose;
+  function strength(c) {
+    let players = 0; for (const m of c.members.values()) if (m.actor.kind !== 'npc') players++; return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js, and fight only the flames beside them
   }
 
   function pick(s, c, count) { // the lowest blocks that would hold, in no obvious order within a few layers
@@ -40,8 +39,9 @@ export function createRepairs({ destruction, fires, events }) {
   function work(s, c, dt) {
     const g = s.grid, list = [...c.members.values()], lead = list.find((m) => m.actor.kind !== 'npc') ?? list[0];
     if (fires.on(s)) {
-      const k = fires.douse(s, strength(c, true), dt, lead.actor);
-      if (k >= 0) { const point = cellCenter(g, k); for (const m of list) if (m.from) events.emit('spray', { structure: s, point, from: m.from }); }
+      const spray = (k, m) => { if (k >= 0 && m.from) events.emit('spray', { structure: s, point: cellCenter(g, k), from: m.from }); }, players = list.filter((m) => m.actor.kind !== 'npc');
+      if (players.length) { const k = fires.douse(s, strength(c), dt, lead.actor); for (const m of players) spray(k, m); }
+      for (const m of list) if (m.actor.kind === 'npc') spray(fires.douseNear(s, REPAIR.hose, dt, m.actor, m.from, m.reach), m);
       return;
     }
     const hands = list.filter((m) => m.actor.kind !== 'npc'); if (!hands.length || s.cells.falling || !destruction.damaged.has(s)) return;
@@ -68,5 +68,5 @@ export function createRepairs({ destruction, fires, events }) {
     }
   }
   const working = (actor) => { for (const c of crews.values()) if (c.members.has(actor.id)) return true; return false; };
-  return { join, update, needs, working, crew(s) { const c = crews.get(s); return c ? { size: fires.on(s) ? c.members.size : [...c.members.values()].filter((m) => m.actor.kind !== 'npc').length, speed: strength(c, fires.on(s)) } : { size: 0, speed: 0 }; }, crews, seconds };
+  return { join, update, needs, working, crew(s) { const c = crews.get(s); return c ? { size: fires.on(s) ? c.members.size : [...c.members.values()].filter((m) => m.actor.kind !== 'npc').length, speed: strength(c) } : { size: 0, speed: 0 }; }, crews, seconds };
 }

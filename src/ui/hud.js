@@ -12,29 +12,33 @@ const ICONS = {
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
 export function createHud({ stats, tools, events }) {
-  const target = $('#target'), feed = $('#feed'), bar = $('#tools'), toast = $('#toast'), lists = { destroyed: $('#stats .usc ol'), structuresRestored: $('#stats .ucla ol') };
+  const target = $('#target'), feed = $('#feed'), bar = $('#tools'), toast = $('#toast'), lists = { destroyed: $('#stats .usc ol'), restored: $('#stats .ucla ol') }, war = $('#war'), log = $('#log');
   let slots = [], toastAt = 0, busy = null;
   function board(kind) {
     set($('b', lists[kind].parentElement), stats.total(kind).toLocaleString());
     lists[kind].replaceChildren(...stats.board(kind).slice(0, 3).map((r) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = r.actor.name; b.textContent = r[kind].toLocaleString(); li.append(a, b); return li; }));
   }
-  const drawBoards = () => { board('destroyed'); board('structuresRestored'); };
-  drawBoards(); let boardsStale = false; for (const e of ['damage', 'restored']) events.on(e, () => { boardsStale = true; });
+  // The bar is how much of what was destroyed has been repaired: all red is nothing, all blue is everything. It starts in the middle and moves gently over the first blocks
+  const EVEN = 2000;
+  function drawWar() { const down = stats.total('destroyed'), up = stats.total('restored'); war.style.setProperty('--red-share', `${(100 * (1 - (up + EVEN / 2) / (down + EVEN))).toFixed(1)}%`); set($('.usc b', war), down.toLocaleString()); set($('.ucla b', war), up.toLocaleString()); }
+  const drawBoards = () => { board('destroyed'); board('restored'); drawWar(); };
+  drawBoards(); let boardsStale = false; for (const e of ['damage', 'repair']) events.on(e, () => { boardsStale = true; });
   const note = (kind) => ({ structure, actor }) => { if (actor.kind === 'player') busy = { structure, kind, until: performance.now() + 1500 }; };
   events.on('damage', note('Damaging')); events.on('repair', note('Repairing'));
 
   function setTeam(team, tool) { bar.replaceChildren(); slots = LOADOUT[team].map((id, i) => { const d = document.createElement('div'); d.innerHTML = `${ICONS[id] ?? ''}<span></span><i></i><kbd>${i + 1}</kbd><em></em>`; $('span', d).textContent = TOOLS[id].name; d.classList.toggle('on', id === tool); bar.append(d); return { id, d, fill: $('i', d), left: $('em', d) }; }); }
   function setTool(tool) { for (const s of slots) s.d.classList.toggle('on', s.id === tool); }
-  function say(text) { set(toast, text); toast.classList.add('on'); toastAt = performance.now() + 1800; }
+  function say(text, seconds = 1.8) { set(toast, text); toast.classList.add('on'); toastAt = performance.now() + seconds * 1000; }
 
   // The name to show: what you are changing, else what you aim at, else what you stand beside
+  // weak: how many weak points a structure still has, for Trojans
   // job: what your crew is doing, while you hold the wrench on a building
-  function showTarget(aimed, near, job = null, burning = false) {
+  function showTarget(aimed, near, job = null, burning = false, weak = null) {
     $('#hud').classList.toggle('site', !!job); target.classList.toggle('fire', burning);
     const now = performance.now(), b = busy && now < busy.until ? busy : null, s = job?.structure ?? b?.structure ?? aimed ?? near;
     target.classList.toggle('on', !!s); if (!s) return null;
-    const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s); $('i i', target).style.width = `${left}%`;
-    set($('b', target), s.name); set($('span', target), c.missing ? `${kind}, ${left}% standing` : kind); return { name: s.name, kind };
+    const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s), points = weak?.(s) ?? 0; $('i i', target).style.width = `${left}%`;
+    set($('b', target), s.name); set($('span', target), (c.missing ? `${kind}, ${left}% standing` : kind) + (points ? `, ${points} weak point${points === 1 ? '' : 's'} left` : '')); return { name: s.name, kind };
   }
   let slow = 0;
   function update(dt, actor) {
@@ -42,10 +46,10 @@ export function createHud({ stats, tools, events }) {
     if (toastAt && performance.now() > toastAt) { toast.classList.remove('on'); toastAt = 0; }
     if ((slow += dt) < 0.2) return; slow = 0;
     if (boardsStale) { drawBoards(); boardsStale = false; }
-    const rows = stats.feed.filter((f) => stats.clock - f.at < 9).slice(0, 7);
+    const rows = stats.feed.filter((f) => stats.clock - f.at < 9).slice(0, 4);
     while (feed.children.length > rows.length) feed.lastChild.remove(); while (feed.children.length < rows.length) feed.append(document.createElement('li'));
     rows.forEach((f, i) => { const li = feed.children[i]; set(li, f.text); li.className = `${f.team}${stats.clock - f.at > 8 ? ' old' : ''}`; });
   }
 
-  return { setTeam, setTool, say, showTarget, update, jet(on) { $('#jet').hidden = !on; }, show(on) { $('#hud').hidden = !on; } };
+  return { setTeam, setTool, say, showTarget, update, log(on) { log.classList.toggle('off', !on); set($('p span', log), on ? 'Hide events' : 'Show events'); }, jet(on) { $('#jet').hidden = !on; }, show(on) { $('#hud').hidden = !on; } };
 }

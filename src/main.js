@@ -12,6 +12,7 @@ import { createPaths } from './sim/paths.js';
 import { createFires } from './sim/fire.js';
 import { createRepairs } from './sim/repair.js';
 import { createScaffolds } from './sim/scaffolds.js';
+import { createWeakPoints } from './sim/weakpoints.js';
 import { createTools } from './sim/tools.js';
 import { createStats } from './sim/stats.js';
 import { createNpcs } from './sim/npc.js';
@@ -28,6 +29,7 @@ import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
 import { createCrewShow } from './render/crew.js';
 import { createScaffoldShow } from './render/scaffolds.js';
+import { createWeakShow } from './render/weak.js';
 import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
@@ -50,7 +52,7 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), weak = createWeakPoints({ destruction, collision, terrain, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
   const npcs = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events });
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
@@ -58,7 +60,7 @@ async function start() {
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), site = createSiteCamera(camera, collision, terrain, events);
+  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events });
 
   // The player
@@ -72,6 +74,10 @@ async function start() {
   events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
   for (const e of ['launch', 'strike']) events.on(e, ({ actor }) => { if (actor === player.actor) figure.fire(); });
 
+  const spots = (n) => `${n} weak point${n === 1 ? '' : 's'}`;
+  events.on('exposed', ({ structure: s, points }) => { if (player.actor.team === 'usc' && registry.distanceTo(s, player.mover.state.x, player.mover.state.z) < 200) hud.say(`Hit ${points.length === 1 ? 'the weak point' : `all ${spots(points.length)}`} to bring down ${s.name}`, 4); });
+  events.on('weakhit', ({ actor, left }) => { if (actor === player.actor && left) hud.say(`${spots(left)} left`); });
+  events.on('demolished', ({ structure }) => hud.say(`${structure.name} is coming down`, 3));
   events.on('fire', ({ structure }) => hud.say(`${structure.name} is on fire`));
 
   function setTeam(team) {
@@ -89,7 +95,7 @@ async function start() {
     if (more) rest = 2; else site.finish(); if (!more && (rest -= dt) <= 0) { player.using = false; leaveJob(); } // a moment to look at the finished building
   }
   function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
-  function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); }
+  function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); if (!id) { player.using = false; if (job) leaveJob(); ghosts.show(null, []); } } // null: empty-handed
   function goTo(s) { // stand on open ground beside it, looking at it
     let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
     if (!best) best = paths.free(s.place.x, s.place.z, 80); if (!best) return;
@@ -99,7 +105,7 @@ async function start() {
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
   const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits();
-  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
     data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
@@ -113,24 +119,25 @@ async function start() {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
   addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2) || site.out) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
-  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
+  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0 && player.tool) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('keydown', (e) => {
-    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); /* Tab would move to the browser's own buttons, let go of the mouse and so pause */ if (e.repeat) return; keys.add(e.code);
     if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
+    else if (e.code === 'KeyH') settings.set({ feed: !settings.value.feed });
     else if (e.code === 'KeyN') { settings.set({ sound: !settings.value.sound }); hud.say(settings.value.sound ? 'Sound on' : 'Sound off'); }
     else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
     else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
     else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
     else if (e.code === 'KeyJ') setFlying(!player.flying);
-    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id); }
+    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id === player.tool ? null : id); }
   });
 
   // One frame
   const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
-  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); stats.tick(dt); }
+  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); weak.update(dt); stats.tick(dt); }
   function frame(dt) {
     const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
     const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && keys.has('Space'),
@@ -154,10 +161,10 @@ async function start() {
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); if (towers.update(dt)) stage.damaged();
+    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
-    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen)); hud.update(dt, player.actor);
+    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null); hud.update(dt, player.actor);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     return shown;
   }
@@ -190,7 +197,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

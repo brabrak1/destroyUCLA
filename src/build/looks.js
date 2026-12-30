@@ -71,4 +71,5 @@ export const LOOKS = {
   'osm/way/422876614': {"style":"parking","wall":"#C9C2B4","tile":false,"note":"Photo, probably this one: pale concrete parapets with open decks."},
   'osm/way/422876623': {"style":"medical","wall":"#CDB3A5","tile":false,"note":"Photos: pink stone and white frames with blue-grey glass."},
   'osm/way/422876595': {"style":"waffle","wall":"#D2C0B1","tile":false,"note":"Photos: pinkish grey-beige panels with a regular grid of windows. Aerial: white roof."},
+  'osm/relation/2389785': {"style":"waffle","wall":"#E6E1D6","tile":false,"note":"Photos: near-white stone with an even grid of windows. Aerial: pale flat roofs, no tiles."},
 };

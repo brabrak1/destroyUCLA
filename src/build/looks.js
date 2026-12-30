@@ -48,4 +48,5 @@ export const LOOKS = {
   'osm/way/422876649': {"style":"plain","wall":"#DDD3BD","roof":"#8C695E","note":"Photos: low cream-painted walls, dark roof edge. Aerial: red-brown roofs."},
   'osm/relation/6287592': {"style":"plain","wall":"#DDD3BD","roof":"#8C695E","note":"Photos: low cream-painted walls, dark roof edge. Aerial: red-brown roofs."},
   'osm/way/422876650': {"style":"plain","wall":"#DDD3BD","roof":"#8C695E","note":"Photos: low cream-painted walls, dark roof edge. Aerial: red-brown roofs."},
+  'osm/relation/12996854': {"style":"collegiate","wall":"#AD7B69","note":"Photo: one-storey red-brown brick with dark doors. Aerial: pale grey roof."},
 };

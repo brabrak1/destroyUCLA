@@ -113,7 +113,7 @@
   {"order":112,"tier":3,"id":"osm/way/422876574","slug":"way-422876574","name":"Holly Residential Building","area":1236,"status":"pending","rounds":0},
   {"order":113,"tier":3,"id":"osm/way/422876568","slug":"way-422876568","name":"Gardenia Residential Building","area":1212,"status":"pending","rounds":0},
   {"order":114,"tier":3,"id":"osm/way/422876648","slug":"way-422876648","name":"UCLA Guest House","area":1182,"status":"pending","rounds":0},
-  {"order":115,"tier":3,"id":"osm/relation/12996854","slug":"relation-12996854","name":"Fernald Center","area":1178,"status":"pending","rounds":0},
+  {"order":115,"tier":3,"id":"osm/relation/12996854","slug":"relation-12996854","name":"Fernald Center","area":1178,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":116,"tier":3,"id":"osm/way/44669498","slug":"way-44669498","name":"Reed Neurological Research Center","area":1172,"status":"pending","rounds":0},
   {"order":117,"tier":3,"id":"osm/way/422876584","slug":"way-422876584","name":"Krieger A","area":1143,"status":"pending","rounds":0},
   {"order":118,"tier":3,"id":"osm/way/184488678","slug":"way-184488678","name":"Cornell Hall","area":1136,"status":"pending","rounds":0},

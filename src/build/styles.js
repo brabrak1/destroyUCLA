@@ -20,6 +20,7 @@ export const STYLES = {
   brickRibbon: { bay: 5.5, storey: 4.2, win: [0.94, 0.4], arch: 0, band: 0, frame: 0.05, trim: c('#DDD2BE'), glass: c('#34424E'), brick: 1, walls: ['#B07A66'] },
   fins: { bay: 1.6, storey: 4, win: [0.74, 0.9], arch: 0, band: 0, frame: 0, trim: c('#E8E5DD'), glass: c('#34424E'), brick: 0, walls: ['#E5E3DC'] }, // slim uprights in front of glass
   gallery: { bay: 5.2, storey: 3.9, win: [0.97, 0.6], arch: 0, band: 0, frame: 0, trim: c('#BCA680'), glass: c('#2B3032'), brick: 0, walls: ['#6A5A50'] }, // open galleries: dark ribbons between brown parapets (Bunche's low wing)
+  murphy: { bay: 3.8, storey: 4.47, win: [0.4, 0.52], arch: 0, band: 0, frame: 0.16, trim: c('#D9CDB8'), glass: c('#35434E'), brick: 1, walls: ['#A97F73'] }, // Murphy Hall: stone-framed windows in red-brown brick
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

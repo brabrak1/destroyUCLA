@@ -101,7 +101,7 @@
   {"order":100,"tier":3,"id":"osm/way/422876569","slug":"way-422876569","name":"Gonda (Goldschmeid) Center","area":1544,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":101,"tier":3,"id":"osm/way/422876621","slug":"way-422876621","name":"Parking RC","area":1503,"status":"pending","rounds":0},
   {"order":102,"tier":3,"id":"osm/way/422876630","slug":"way-422876630","name":"Rieber Vista","area":1490,"status":"pending","rounds":0},
-  {"order":103,"tier":3,"id":"osm/way/230758451","slug":"way-230758451","name":"School of Public Health","area":1469,"status":"pending","rounds":0},
+  {"order":103,"tier":3,"id":"osm/way/230758451","slug":"way-230758451","name":"School of Public Health","area":1469,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":104,"tier":3,"id":"osm/way/964822668","slug":"way-964822668","name":"Clinical Research","area":1432,"status":"pending","rounds":0},
   {"order":105,"tier":3,"id":"osm/way/230758455","slug":"way-230758455","name":"UCLA School of Dentistry","area":1396,"status":"pending","rounds":0},
   {"order":106,"tier":3,"id":"osm/way/422876620","slug":"way-422876620","name":"Parking E","area":1357,"status":"pending","rounds":0},

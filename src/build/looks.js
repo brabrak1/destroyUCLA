@@ -88,4 +88,5 @@ export const LOOKS = {
   'osm/way/422876525': {"style":"waffle","wall":"#E0D9C8","tile":false,"note":"Photos: cream concrete towers with recessed windows. Aerial: cream roof."},
   'osm/relation/6287595/young-hall': {"style":"medical","wall":"#D8CDB5","tile":false,"note":"Photos: long cream concrete building with window bands and sun shades."},
   'osm/way/1423107802': {"style":"plain","wall":"#D8CDB5","tile":false,"note":"A 1.4 m strip of wall by Young Hall, no search. Colour matched to it."},
+  'osm/way/1019348613': {"style":"plain","wall":"#CFC6B5","tile":false,"note":"No search. Aerial shows only tree crowns here, so its 18.6 m height is doubtful; colour guessed."},
 };

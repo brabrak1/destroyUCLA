@@ -203,4 +203,5 @@ export const LOOKS = {
   'osm/way/422876627': {"style":"waffle","wall":"#C4A98B","tile":false,"note":"Photo: tan brick, tall window rows between slim white uprights. White roof as surveyed."},
   'osm/way/422876648': {"style":"stucco","wall":"#E9E1D0","tile":true,"note":"Photos (now The Inn at UCLA): cream-white stucco, red tile roof; an older photo shows it pink."},
   'osm/way/422876640': {"style":"collegiate","wall":"#B98974","note":"Photo: red-brown brick, cream trim, red tile roof with deep eaves, columned porch. Roof levels as surveyed."},
+  'osm/way/422876541': {"style":"romanesque","wall":"#C6A08E","note":"Photos: brick with broad cream stone bands, arched tower windows and door. Red tile is the front wing only; the survey cannot split it, so all roofs are tiled.","tile":true,"roof":"#B0715E"},
 };

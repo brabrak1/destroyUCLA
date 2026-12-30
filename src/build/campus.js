@@ -18,6 +18,7 @@ import { buildMoore } from './landmarks/moore.js';
 import { buildKaplan } from './landmarks/kaplan.js';
 import { buildBoelter } from './landmarks/boelter.js';
 import { buildLuskin } from './landmarks/luskin.js';
+import { buildFowler } from './landmarks/fowler.js';
 import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js';
 
 // Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
@@ -37,6 +38,7 @@ export const LANDMARKS = {
   'osm/way/422876575': buildKaplan,
   'osm/relation/6287582': buildBoelter,
   'osm/way/407528998': buildLuskin,
+  'osm/relation/6287586': buildFowler,
 };
 
 // The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below

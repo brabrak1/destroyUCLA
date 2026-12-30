@@ -45,6 +45,7 @@ export function createSound({ events, tools }) {
   }
   // Starts a sound; returns a handle that can move, change level and stop, or null when it would not be heard
   function start(name, { at = null, mix = MIX[name.split('-')[0]], gain = 1, rate = 1, loop = false, offset = 0, delay = 0, must = false } = {}) {
+    if (at && !Number.isFinite(at.x + at.y + at.z)) return null; // a sound is never worth stopping the game for
     const buffer = on && ctx?.state === 'running' && pickOne(name); if (!buffer) return null;
     const key = name.split('-')[0], now = ctx.currentTime, p = place(at, mix.near); if (mix.gap && now - (last.get(`t/${key}`) ?? -9) < mix.gap) return null;
     if (!loop && (p.gain * gain * mix.gain < 0.004 || (world.size >= VOICES && !must))) return null; if (mix.gap) last.set(`t/${key}`, now);

@@ -6,8 +6,8 @@ const FAMOUS = ['Royce Hall', 'Powell Library', 'Edwin W. Pauley Pavilion', 'Ack
 const VIEW = { x: -393, z: 158.7, w: 1740, h: 1600 }; // the part of campus the map shows, in metres around its middle
 
 // join(team) puts the player on a side; deploy({ building } or { x, z }) puts them on campus; openAt(x, z) is the nearest open ground or null
-export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, situation, stats, changed }) {
-  const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms();
+export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, situation, stats, sound, changed }) {
+  const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms(sound);
   let now = 'welcome', back = { choose: 'welcome', deploy: 'choose' };
   function open(name) {
     const from = now; now = name;

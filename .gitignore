@@ -10,4 +10,4 @@ research/shots/batch/
 .claude/worktrees
 
 # Third-party recordings for local testing only: no licence to publish
-local-audio/
+local-audio

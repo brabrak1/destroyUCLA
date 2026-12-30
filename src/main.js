@@ -30,8 +30,10 @@ import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createSettings } from './ui/settings.js';
+import { createCredits } from './ui/credits.js';
 import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
+import { createSound } from './audio/sound.js';
 
 const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
 const status = (t) => { $('#status').textContent = t; return new Promise((r) => setTimeout(r)); };
@@ -93,17 +95,17 @@ async function start() {
 
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
-  const settings = createSettings(applySettings);
-  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); if (screens.now === 'pause') frame(0); }
+  const sound = createSound({ events, tools }), settings = createSettings(applySettings); createCredits();
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
-    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
     join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
     deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
-    changed(name) { playing = name === 'play'; hud.show(playing); player.using = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
+    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); player.using = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
@@ -114,6 +116,7 @@ async function start() {
   addEventListener('keydown', (e) => {
     if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys.add(e.code);
     if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
+    else if (e.code === 'KeyN') { settings.set({ sound: !settings.value.sound }); hud.say(settings.value.sound ? 'Sound on' : 'Sound off'); }
     else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
     else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
     else if (e.code === 'Escape') screens.open('pause');
@@ -133,7 +136,7 @@ async function start() {
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
     if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
-    work(dt); world(dt);
+    work(dt); world(dt); if (!free) sound.update(dt, s, player.yaw);
 
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
@@ -184,7 +187,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { data, registry, destruction, fires, repairs, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

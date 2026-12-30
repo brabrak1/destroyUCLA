@@ -43,5 +43,5 @@ Pauley found the same with square-edged slabs and fins: splay their edges wider 
 
 ## Left for later (ordinary buildings)
 
-- Open shelters and canopies (posts and a roof, no walls) are drawn as closed boxes: Campus Services canopy (osm/way/422876533), shelter by Mo Ostin (osm/way/1560039651). A canopy type would fix all of them at once.
-- Wasserman Football Center (osm/way/590016847): dark brick ground floor under an overhanging upper box. Best candidate for a hand build.
+- Open shelters: done. Eight of them are drawn as a roof on posts by src/build/canopies.js. Post positions are guessed, and so are the roof heights of the ones where the lidar fell through the roof or hit trees.
+- Football practice field: done. It is a deck over the Strathmore Place tunnel; pipeline/process.py raises the ground to it. The road stops at the deck's walls, as the tunnel itself is not drawn.

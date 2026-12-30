@@ -7,4 +7,5 @@ export const LOOKS = {
   'osm/way/422876532': {"style":"plain","wall":"#CDBFA8","roof":"#E4E2DB","tile":false,"note":"No photo found. Aerial: white flat roof; wall colour guessed from the neighbours."},
   'osm/way/422876533': {"style":"plain","wall":"#CDBFA8","roof":"#C6B48F","tile":false,"note":"Service canopy, no photo. Aerial: tan roof; walls guessed."},
   'osm/way/422876672': {"style":"plain","wall":"#C9BCA6","tile":false,"note":"Small, no search. Current look kept; colour matched to Parking 8."},
+  'osm/way/422876549': {"style":"plain","wall":"#CDBFA6","roof":"#A79C88","tile":false,"note":"No photo (search showed the Strathmore Building). Aerial: tan flat roof with equipment against Parking 8; walls guessed."},
 };

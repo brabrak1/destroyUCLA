@@ -75,4 +75,5 @@ export const LOOKS = {
   'osm/way/422876557': {"style":"plain","wall":"#B48D79","tile":false,"note":"Photos: red brick base, grey-tan metal louvres and stacks above; one mixed colour used."},
   'osm/way/422876652': {"style":"brickRibbon","wall":"#C09480","tile":false,"note":"Photos: orange-brown brick, long low front with window strips."},
   'osm/way/422876593': {"style":"collegiate","wall":"#BE8C78","tile":false,"note":"Photos: orange brick, pale stone bands and base, rows of square windows."},
+  'osm/way/422876601': {"style":"collegiate","wall":"#BE8C78","tile":false,"note":"Photos of the Gonda centre: orange-red brick, rows of square windows, glass corner. Flat roof."},
 };

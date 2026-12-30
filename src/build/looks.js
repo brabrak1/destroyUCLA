@@ -54,4 +54,5 @@ export const LOOKS = {
   'osm/way/230758451': {"style":"brickRibbon","wall":"#C99A80","tile":false,"note":"Photos: pink-orange brick, long window bands, pale entrance."},
   'osm/way/422876521': {"style":"collegiate","wall":"#B58874","tile":false,"note":"Search photos appear to show a red-brick front with trees; not confirmed as this building."},
   'osm/way/422876589': {"style":"medical","wall":"#C3B9AA","tile":false,"note":"Photos: tan board-marked concrete with window strips. Aerial: white roof."},
+  'osm/way/44669498': {"style":"brickRibbon","wall":"#C79F88","tile":false,"note":"No clear photo. Colour guessed to match Center for Health Sciences."},
 };

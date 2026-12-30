@@ -11,6 +11,7 @@ import { createBounds } from './sim/bounds.js';
 import { createPaths } from './sim/paths.js';
 import { createFires } from './sim/fire.js';
 import { createRepairs } from './sim/repair.js';
+import { createScaffolds } from './sim/scaffolds.js';
 import { createTools } from './sim/tools.js';
 import { createStats } from './sim/stats.js';
 import { createNpcs } from './sim/npc.js';
@@ -26,6 +27,7 @@ import { createLabels } from './render/labels.js';
 import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
 import { createCrewShow } from './render/crew.js';
+import { createScaffoldShow } from './render/scaffolds.js';
 import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
@@ -48,21 +50,21 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, registry, repairs, events }), stats = createStats(events);
-  const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, repairs, fires, tools, collision, terrain, paths, inside, events });
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
+  const npcs = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events });
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
   const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), site = createSiteCamera(camera, collision, terrain, events);
+  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events });
 
   // The player
   const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, flying: false, onFlung() {} };
   player.mover.place(3, 34); const bodies = { usc: createFigure('usc', { tool: 'pickaxe' }), ucla: createFigure('ucla', { tool: 'wrench' }) }; let figure = bodies.usc; scene.add(figure.root);
-  for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, -20 + i * 12, 20 + (i % 3) * 14);
+  for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, (i < BUILDERS.team ? -25 : 45) + (i % BUILDERS.team) * 2, 28);
   for (let i = 0; i < RAIDERS.count; i++) npcs.add('usc', i, -60 + i * 40, 45);
   for (const [seed, n] of npcs.all.entries()) { n.figure = createFigure(n.actor.team, { npc: true, seed, tool: n.actor.team === 'ucla' ? 'wrench' : 'pickaxe' }); scene.add(n.figure.root); }
   destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false); npcs.players.push(player);
@@ -152,7 +154,7 @@ async function start() {
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt);
+    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); if (towers.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
     const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen)); hud.update(dt, player.actor);
@@ -180,7 +182,7 @@ async function start() {
   function loop(now) {
     const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
     if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
-    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
+    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); towers.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
     if (n % 2 === 0) prepare();
     requestAnimationFrame(loop);
   }
@@ -188,7 +190,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, fires, repairs, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

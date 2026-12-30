@@ -12,7 +12,7 @@ export function createSituation({ destruction, fires, npcs, events, stats }) {
     const all = new Map(), at = (s) => { if (!all.has(s)) all.set(s, { structure: s, attackers: new Set(), coming: 0, bruins: 0 }); return all.get(s); };
     for (const s of destruction.damaged) at(s);
     for (const [s, by] of hits) for (const [id, when] of by) if (stats.clock - when < FRESH) at(s).attackers.add(id);
-    for (const n of npcs.all) if (n.active && n.target && (n.state === 'work' || n.state === 'walk')) {
+    for (const n of npcs.all) if (n.active && n.target && (n.state === 'work' || n.state === 'walk' || n.state === 'climb')) {
       if (n.actor.team === 'ucla') at(n.target).bruins++; else if (n.state === 'work') at(n.target).attackers.add(n.actor.id); else if (!at(n.target).attackers.has(n.actor.id)) at(n.target).coming++;
     }
     return [...all.values()].map(({ structure, attackers, coming, bruins }) => {

@@ -26,6 +26,7 @@ export function createStats(events) {
   events.on('fire', ({ structure, actor }) => say(`fire/${structure.id}/${clock}`, () => `${structure.name} is on fire`, actor.team));
   events.on('doused', ({ structure, actor }) => say(`doused/${structure.id}/${clock}`, () => `${actor.name} put out the fire at ${structure.name}`, 'ucla'));
   events.on('burnt', ({ structure }) => say(`burnt/${structure.id}/${clock}`, () => `${structure.name} has burnt ${structure.cells.missing > structure.cells.total * 0.6 ? 'down' : 'out'}`, 'usc'));
+  events.on('toppled', ({ scaffold, actor }) => { if (actor) say(`toppled/${actor.id}/${clock}`, () => `${actor.name} knocked down ${scaffold.riders.size ? 'a scaffold with Bruins on it' : 'a scaffold'}`, actor.team); });
   events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.kind === 'player' ? 'you' : target.name} across campus`, actor.team));
   return {
     ledger, feed, row, tick(dt) { clock += dt; }, get clock() { return clock; },

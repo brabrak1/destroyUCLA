@@ -1,7 +1,7 @@
 // Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
 import { TOOLS, KICK } from '../config.js';
 
-export function createTools({ collision, destruction, registry, repairs, events }) {
+export function createTools({ collision, destruction, registry, repairs, scaffolds, events }) {
   const rockets = [], strikes = [];
   const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
   let now = 0;
@@ -16,12 +16,13 @@ export function createTools({ collision, destruction, registry, repairs, events 
     if (tool === 'pickaxe') {
       ready.set(key(actor, tool), now + t.swing);
       events.emit('swing', { actor, tool });
-      const h = collision.raycast(eye, dir, 14);
+      const h = collision.raycast(eye, dir, 14), w = scaffolds?.raycast(eye, dir, h?.t ?? 14);
+      if (w && Math.hypot(w.point.x - from.x, w.point.y - from.y - 1, w.point.z - from.z) <= t.reach) { events.emit('hit', { point: w.point, structure: null }); scaffolds.hit(w.scaffold, actor); return 0; }
       if (!h || Math.hypot(h.point.x - from.x, h.point.y - from.y - 1, h.point.z - from.z) > t.reach) return null;
       events.emit('hit', { point: h.point, structure: h.structure });
       return h.structure ? destruction.blast({ x: h.point.x + dir.x * 0.3, y: h.point.y + dir.y * 0.3, z: h.point.z + dir.z * 0.3 }, t.radius, t.damage, actor, 'pickaxe') : 0;
     }
-    const h = collision.raycast(eye, dir, t.reach);
+    const h = [collision.raycast(eye, dir, t.reach), tool === 'rpg' && scaffolds?.raycast(eye, dir, t.reach)].filter(Boolean).sort((a, b) => a.t - b.t)[0];
     const goal = h ? h.point : { x: eye.x + dir.x * t.reach, y: eye.y + dir.y * t.reach, z: eye.z + dir.z * t.reach };
     if (tool === 'rpg') {
       const d = { x: goal.x - muzzle.x, y: goal.y - muzzle.y, z: goal.z - muzzle.z }, l = Math.hypot(d.x, d.y, d.z) || 1;
@@ -63,16 +64,16 @@ export function createTools({ collision, destruction, registry, repairs, events 
   function update(dt) {
     now += dt;
     for (let i = rockets.length - 1; i >= 0; i--) {
-      const r = rockets[i], step = TOOLS.rpg.speed * dt, h = collision.raycast(r, { x: r.dx, y: r.dy, z: r.dz }, step + 0.1);
+      const r = rockets[i], step = TOOLS.rpg.speed * dt, d = { x: r.dx, y: r.dy, z: r.dz }, h = scaffolds?.raycast(r, d, step + 0.1) ?? collision.raycast(r, d, step + 0.1);
       if (h) {
-        rockets.splice(i, 1); events.emit('explosion', { at: h.point, radius: TOOLS.rpg.radius });
+        rockets.splice(i, 1); events.emit('explosion', { at: h.point, radius: TOOLS.rpg.radius, actor: r.actor });
         destruction.blast(h.point, TOOLS.rpg.radius, TOOLS.rpg.damage, r.actor, 'rpg'); continue;
       }
       r.x += r.dx * step; r.y += r.dy * step; r.z += r.dz * step; r.left -= step;
       if (r.left < 0) rockets.splice(i, 1);
     }
     for (let i = strikes.length - 1; i >= 0; i--) if (now >= strikes[i].due) {
-      const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: TOOLS.missile.radius });
+      const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: TOOLS.missile.radius, actor: s.actor });
       destruction.blast(s.at, TOOLS.missile.radius, TOOLS.missile.damage, s.actor, 'missile'); events.emit('landed', { at: s.at, actor: s.actor });
     }
   }

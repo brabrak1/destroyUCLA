@@ -14,6 +14,15 @@ const TRACK = `
         g = mix(g, blue * .93, ends); g = mix(g, mix(blue, vec3(.72, .75, .76), line * max(oval, straight) * clamp(.09 / max(px, .09), 0., 1.) * .85), max(oval, straight));
       }`;
 
+// The three courts in Straus Stadium, from the same photo: blue, with white lines and a green surround. cp: metres from the middle court's centre
+const COURTS = `
+      vec2 cp = vG.xz - vec2(-560.2, 223.7); if (cp.x > -29.8 && cp.x < 27.2 && abs(cp.y) < 18.6) {
+        cp.x -= clamp(floor(cp.x / 19.4 + .5), -1., 1.) * 19.4; vec2 ca = abs(cp); float wide = .05 + max(px, .02), fade = clamp(.1 / max(px, .1), 0., 1.) * .85;
+        float outer = max(ca.x - 5.485, ca.y - 11.885), edges = min(abs(outer), max(abs(ca.x - 4.115), ca.y - 11.885)), service = min(max(abs(ca.y - 6.4), ca.x - 4.115), max(ca.x, ca.y - 6.4));
+        g = mix(vec3(.075, .19, .11), vec3(.045, .13, .36), 1. - smoothstep(-px, px, outer)) * (1. + (fine - .5) * .12 * near);
+        g = mix(g, vec3(.75), (1. - smoothstep(.03, wide, min(edges, service))) * fade); g = mix(g, vec3(.09), (1. - smoothstep(.06, .06 + wide, ca.y)) * step(ca.x, 6.4) * .8);
+      }`;
+
 const TILE = 128, LEVELS = [[1, 150], [2, 330], [4, 800], [8, Infinity]]; // [metres between points, up to this distance]
 
 export function createGround(terrain, data, { weights, aerial }) {
@@ -52,6 +61,7 @@ export function createGround(terrain, data, { weights, aerial }) {
       float curb = smoothstep(.5 - e - .16, .5 - e, w.r) * (1. - smoothstep(.5 + e, .5 + e + .1, w.r)); g = mix(g, vec3(.5, .48, .44), curb * .7 * near);
       g *= mix(1., clamp(.55 + lum * 2.2, .7, 1.25), .5);
       ${TRACK}
+      ${COURTS}
       vec2 ev = (vG.xz - earthBox.xy) / earthBox.zw; float dug = step(0., min(min(ev.x, ev.y), min(1. - ev.x, 1. - ev.y))) * smoothstep(.4, .6, texture2D(earth, ev).r);
       g = mix(g, vec3(.147, .082, .040) * (1. + (mid - .5) * .3 + (fine - .5) * .35 * near), dug); // #6B5138
       vec2 edge = min(vG.xz - extent.xy, extent.xy + extent.zw - vG.xz); if (min(edge.x, edge.y) < 0.) g = vec3(.2, .2, .15);

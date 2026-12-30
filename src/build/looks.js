@@ -137,4 +137,5 @@ export const LOOKS = {
   'osm/way/188532291': {"style":"plain","wall":"#CDC2AE","roof":"#B8B5A5","tile":false,"note":"No photo (search blocked). Aerial: concrete stands on three sides of the courts. Colour from the aerial, walls guessed."},
   'osm/way/422876520': {"style":"collegiate","wall":"#B48B78","roof":"#B7A690","tile":false,"note":"No photo (search blocked). Aerial: tan-brown flat roof with equipment. Brick guessed from the athletics neighbours."},
   'osm/way/422876710': {"style":"plain","wall":"#CFC2AD","roof":"#A87666","tile":true,"note":"Unnamed, no search. Aerial: red-brown roof; walls guessed."},
+  'osm/way/590011366': {"style":"glassy","wall":"#CFC1AE","roof":"#EBEEEA","tile":false,"note":"No photo (search blocked). Aerial: white roof in long strips. Glass and pale panels guessed, matched to the football centre."},
 };

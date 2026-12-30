@@ -162,7 +162,7 @@
   {"order":161,"tier":3,"id":"osm/way/422876586","slug":"way-422876586","name":"Krieger C","area":359,"status":"pending","rounds":0},
   {"order":162,"tier":3,"id":"osm/way/422876715","slug":"way-422876715","name":"Krieger C","area":351,"status":"pending","rounds":0},
   {"order":163,"tier":3,"id":"osm/way/422876651","slug":"way-422876651","name":"UCLA Lab School","area":344,"status":"pending","rounds":0},
-  {"order":164,"tier":3,"id":"osm/way/590016591","slug":"way-590016591","name":"Saxon Commons","area":324,"status":"pending","rounds":0},
+  {"order":164,"tier":3,"id":"osm/way/590016591","slug":"way-590016591","name":"Saxon Commons","area":324,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":165,"tier":3,"id":"osm/way/422876587","slug":"way-422876587","name":"Krieger D","area":310,"status":"pending","rounds":0},
   {"order":166,"tier":3,"id":"osm/way/1081958241","slug":"way-1081958241","name":"La Kretz Garden Pavillion","area":275,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":167,"tier":3,"id":"osm/way/422876573","slug":"way-422876573","name":"Hitch Residential Suites","area":254,"status":"pending","rounds":0},

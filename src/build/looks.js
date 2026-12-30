@@ -103,4 +103,5 @@ export const LOOKS = {
   'osm/way/422876641': {"style":"plain","wall":"#C9BDA8","roof":"#B3B4AA","tile":false,"note":"No photo (search blocked). Aerial: flat grey roof. Windowless storage look and wall colour guessed."},
   'osm/way/422876635': {"style":"stucco","wall":"#958D80","roof":"#D3D8CD","tile":false,"note":"Photos: grey-brown horizontal siding, small dark windows, no brick. Roof from the aerial."},
   'osm/way/422876633': {"style":"stucco","wall":"#958D80","roof":"#D3D8CD","tile":false,"note":"Photos: grey-brown horizontal siding, small dark windows, no brick. Roof from the aerial."},
+  'osm/way/590016591': {"style":"plain","wall":"#8E7064","roof":"#DCE2DB","tile":false,"note":"Photos: rust-red metal panels with a big glazed end; taken to be the Commons, not confirmed. Roof from the aerial."},
 };

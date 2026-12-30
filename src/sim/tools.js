@@ -1,18 +1,18 @@
 // Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
 import { TOOLS, KICK } from '../config.js';
 
-export function createTools({ collision, destruction, registry, events }) {
+export function createTools({ collision, destruction, registry, repairs, events }) {
   const rockets = [], strikes = [];
   const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
   let now = 0;
   const key = (actor, tool) => `${actor.id}/${tool}`;
   const wait = (actor, tool) => Math.max(0, (ready.get(key(actor, tool)) ?? 0) - now);
 
-  // eye: where the ray starts; dir: unit direction; held: seconds since the last frame (wrench)
-  function use(actor, tool, eye, dir, held, muzzle = eye, from = muzzle) {
+  // eye: where the ray starts; dir: unit direction
+  function use(actor, tool, eye, dir, muzzle = eye, from = muzzle) {
     const t = TOOLS[tool];
     if (!t || t.team !== actor.team || wait(actor, tool) > 0) return null;
-    if (tool === 'wrench') return wrench(actor, eye, dir, held, from);
+    if (tool === 'wrench') return wrench(actor, eye, dir, from);
     if (tool === 'pickaxe') {
       ready.set(key(actor, tool), now + t.swing);
       events.emit('swing', { actor, tool });
@@ -29,23 +29,19 @@ export function createTools({ collision, destruction, registry, events }) {
       events.emit('launch', { actor, tool });
     } else if (tool === 'missile') {
       if (!h) return null; // nothing to call it down on
-      strikes.push({ actor, at: h.point, due: now + t.delay });
-      events.emit('strike', { actor, at: h.point, delay: t.delay });
+      strike(actor, h.point);
     }
     ready.set(key(actor, tool), now + t.cooldown);
     return 0;
   }
 
-  let owed = 0;
-  function wrench(actor, eye, dir, held, from) {
-    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 12, true);
-    if (!h?.structure || Math.hypot(h.point.x - from.x, h.point.y - from.y, h.point.z - from.z) > t.reach) return null;
-    owed = Math.min(4, owed + held * t.rate);
-    if (owed < 1) return 0;
-    const n = Math.floor(owed); owed -= n;
-    const list = destruction.nextRepairs(h.structure, h.point, t.radius, n);
-    if (list.length) events.emit('fix', { point: h.point, actor });
-    return destruction.rebuild(h.structure, list, actor);
+  function strike(actor, at) { const { delay } = TOOLS.missile; strikes.push({ actor, at, due: now + delay }); events.emit('strike', { actor, at, delay }); }
+
+  // Points at a building and joins its crew. Returns the structure if there is something to repair, false if it is whole, null if nothing is in reach
+  function wrench(actor, eye, dir, from) {
+    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 80, true), s = h?.structure; // how far you are from the building's edge counts, not how deep a hole you look into
+    if (!s || Math.hypot(registry.distanceTo(s, from.x, from.z), Math.max(0, from.y - s.box.y1, s.box.y0 - from.y)) > t.reach) return null;
+    return repairs.join(s, actor, from) ? s : false;
   }
 
   // Flings rivals in front of the kicker. No damage: there is no health to lose.
@@ -77,8 +73,8 @@ export function createTools({ collision, destruction, registry, events }) {
     }
     for (let i = strikes.length - 1; i >= 0; i--) if (now >= strikes[i].due) {
       const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: TOOLS.missile.radius });
-      destruction.blast(s.at, TOOLS.missile.radius, TOOLS.missile.damage, s.actor, 'missile');
+      destruction.blast(s.at, TOOLS.missile.radius, TOOLS.missile.damage, s.actor, 'missile'); events.emit('landed', { at: s.at, actor: s.actor });
     }
   }
-  return { use, kick, update, wait, rockets, strikes, get now() { return now; } };
+  return { use, strike, kick, update, wait, rockets, strikes, get now() { return now; } };
 }

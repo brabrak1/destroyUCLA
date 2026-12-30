@@ -1,6 +1,6 @@
 // Loads the campus, wires the simulation to the drawing, and runs the frame loop.
 import * as THREE from 'three';
-import { PLAYER, JETPACK, LOADOUT, BUILDERS, RAIDERS } from './config.js';
+import { PLAYER, JETPACK, LOADOUT, BUILDERS, RAIDERS, TOOLS } from './config.js';
 import { decodeTerrain } from './sim/terrain.js';
 import { createEvents } from './sim/events.js';
 import { createRegistry } from './sim/structures.js';
@@ -9,6 +9,8 @@ import { createCollision } from './sim/collision.js';
 import { createMover } from './sim/mover.js';
 import { createBounds } from './sim/bounds.js';
 import { createPaths } from './sim/paths.js';
+import { createFires } from './sim/fire.js';
+import { createRepairs } from './sim/repair.js';
 import { createTools } from './sim/tools.js';
 import { createStats } from './sim/stats.js';
 import { createNpcs } from './sim/npc.js';
@@ -23,6 +25,8 @@ import { createExposed, createDebris, createGhosts } from './render/rubble.js';
 import { createLabels } from './render/labels.js';
 import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
+import { createCrewShow } from './render/crew.js';
+import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createSettings } from './ui/settings.js';
@@ -43,15 +47,15 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), tools = createTools({ collision, destruction, registry, events }), stats = createStats(events);
-  const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, collision, terrain, paths, inside, events });
+  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, registry, repairs, events }), stats = createStats(events);
+  const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, repairs, fires, tools, collision, terrain, paths, inside, events });
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
   const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools);
+  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events });
 
   // The player
@@ -60,14 +64,26 @@ async function start() {
   for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, -20 + i * 12, 20 + (i % 3) * 14);
   for (let i = 0; i < RAIDERS.count; i++) npcs.add('usc', i, -60 + i * 40, 45);
   for (const [seed, n] of npcs.all.entries()) { n.figure = createFigure(n.actor.team, { npc: true, seed, tool: n.actor.team === 'ucla' ? 'wrench' : 'pickaxe' }); scene.add(n.figure.root); }
-  destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false);
+  destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false); npcs.players.push(player);
+  player.onFlung = () => { player.using = false; hud.say(job ? 'You got kicked off the repair' : 'You got kicked'); if (job) player.mover.state.flung = 1.8; leaveJob(0.3); };
   events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
   for (const e of ['launch', 'strike']) events.on(e, ({ actor }) => { if (actor === player.actor) figure.fire(); });
 
+  events.on('fire', ({ structure }) => hud.say(`${structure.name} is on fire`));
+
   function setTeam(team) {
+    leaveJob();
     player.actor = { id: `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
     scene.remove(figure.root); figure = bodies[team]; figure.hold(player.tool); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
     npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
+  }
+  // Repairing: hold the wrench on any part of a building. It stays on that building while the view is pulled back, until you let go or it is whole
+  let job = null, rest = 0;
+  function leaveJob(seconds) { job = null; site.stop(seconds); }
+  function work(dt) {
+    if (!job) return; const more = repairs.join(job, player.actor, player.mover.state);
+    if (!player.using || !playing) { leaveJob(); return; }
+    if (more) rest = 2; else site.finish(); if (!more && (rest -= dt) <= 0) { player.using = false; leaveJob(); } // a moment to look at the finished building
   }
   function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
   function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); }
@@ -83,7 +99,7 @@ async function start() {
   function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
-    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
     join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
     deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
@@ -93,7 +109,7 @@ async function start() {
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
-  addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2)) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
+  addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2) || site.out) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
   canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -111,33 +127,35 @@ async function start() {
 
   // One frame
   const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
-  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); destruction.update(dt); stats.tick(dt); }
+  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); stats.tick(dt); }
   function frame(dt) {
     const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
-    const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && keys.has('Space'),
-      fly: player.flying, lift: playing ? ((keys.has('Space') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0)) * (run ? JETPACK.fastLift : JETPACK.lift) : 0 };
+    const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && keys.has('Space'),
+      fly: player.flying, lift: playing && !still ? ((keys.has('Space') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0)) * (run ? JETPACK.fastLift : JETPACK.lift) : 0 };
     player.mover.step(dt, intent);
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
     if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
-    world(dt); if (!free) sound.update(dt, s, player.yaw);
+    work(dt); world(dt); if (!free) sound.update(dt, s, player.yaw);
 
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
     camera.position.copy(pivot).addScaledVector(dir, -camDist); camera.rotation.set(player.pitch, player.yaw, 0); eye.copy(pivot);
-    if (player.using && playing) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, dt, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s); }
+    if (player.using && playing && !job && !s.flung) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); const did = tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s);
+      if (player.tool === 'wrench' && !site.out) { if (did) { job = did; rest = 2; site.start(did, s); } else { hud.say(did === false ? 'Nothing to repair here' : 'Get closer to a building'); player.using = false; } } }
     if ((aimSince += dt) > 0.08) {
       aimSince = 0; aim = collision.raycast(eye, dir, 260, player.actor.team === 'ucla'); near = registry.nearest(s.x, s.z, 14);
-      if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && aim.t < 34 ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
+      if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && !job && registry.distanceTo(aim.structure, s.x, s.z) < TOOLS.wrench.reach ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
-    figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); figure.root.visible = !free && camDist > 0.9;
+    figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); const pulled = free ? 0 : site.update(dt); figure.root.visible = !free && (camDist > 0.9 || pulled > 0.1);
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt);
+    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt);
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
-    const shown = hud.showTarget(aim?.structure ?? null, near); hud.update(dt, player.actor);
-    if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
+    const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
+    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen)); hud.update(dt, player.actor);
+    if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     return shown;
   }
 
@@ -161,7 +179,7 @@ async function start() {
   function loop(now) {
     const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
     if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
-    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
+    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
     if (n % 2 === 0) prepare();
     requestAnimationFrame(loop);
   }
@@ -169,7 +187,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

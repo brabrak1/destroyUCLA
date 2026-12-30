@@ -3,7 +3,7 @@ const FRESH = 20; // seconds a hit still counts as an attack
 const people = (n, who) => `${n ? n : 'no'} ${who}${n === 1 ? '' : 's'}`;
 export const standing = (s) => (s.cells.total ? Math.floor(100 * (1 - s.cells.missing / s.cells.total)) : 100);
 
-export function createSituation({ destruction, npcs, events, stats }) {
+export function createSituation({ destruction, fires, npcs, events, stats }) {
   const hits = new Map(); // structure -> actor id -> when
   events.on('damage', ({ structure, actor }) => { if (!hits.has(structure)) hits.set(structure, new Map()); hits.get(structure).set(actor.id, stats.clock); });
   events.on('restored', ({ structure }) => hits.delete(structure));
@@ -16,8 +16,8 @@ export function createSituation({ destruction, npcs, events, stats }) {
       if (n.actor.team === 'ucla') at(n.target).bruins++; else if (n.state === 'work') at(n.target).attackers.add(n.actor.id); else if (!at(n.target).attackers.has(n.actor.id)) at(n.target).coming++;
     }
     return [...all.values()].map(({ structure, attackers, coming, bruins }) => {
-      const n = attackers.size, kind = n || coming ? 'attack' : bruins ? 'rebuild' : 'damaged';
-      const note = n ? `${people(n, 'Trojan')} attacking, ${people(bruins, 'Bruin')} there` : coming ? `${people(coming, 'Trojan')} closing in` : bruins ? `${people(bruins, 'Bruin')} rebuilding` : 'No Bruins there yet';
+      const n = attackers.size, kind = n || coming || fires.on(structure) ? 'attack' : bruins ? 'rebuild' : 'damaged';
+      const note = n ? `${people(n, 'Trojan')} attacking, ${people(bruins, 'Bruin')} there` : coming ? `${people(coming, 'Trojan')} closing in` : fires.on(structure) ? `On fire, ${people(bruins, 'Bruin')} there` : bruins ? `${people(bruins, 'Bruin')} rebuilding` : 'No Bruins there yet';
       return { structure, kind, count: n || coming || bruins, note, left: standing(structure) };
     }).sort((a, b) => a.left - b.left || a.structure.name.localeCompare(b.structure.name));
   }

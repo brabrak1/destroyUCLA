@@ -6,4 +6,5 @@ pipeline/.venv
 __pycache__
 research/refs
 research/shots/*/review-*
+research/shots/batch/
 .claude/worktrees

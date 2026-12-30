@@ -3,6 +3,7 @@
 //   bay, storey: metres between windows / floors   win: [width, height] share of the bay / storey
 //   arch: round tops (0..1)   band: stone course at each floor   ribbon: windows run on without piers
 import * as THREE from 'three';
+import { LOOKS } from './looks.js';
 const c = (h) => new THREE.Color(h);
 export const STYLES = {
   romanesque: { bay: 3.4, storey: 4.6, win: [0.46, 0.62], arch: 1, band: 0.22, frame: 0.12, trim: c('#E2D3B6'), glass: c('#2E3A45'), brick: 1, walls: ['#B5735B', '#BC7D63', '#AE6C57'] },
@@ -26,6 +27,7 @@ const RULES = [
   [/Cogen|Services|Safety|Stadium|Aquatics|Recreation|Library Facility|Plant|Police|Tennis|Intramural|Building by|Kiosk|Units|Locker/i, 'plain'],
 ];
 export function styleFor(def) {
+  const own = LOOKS[def.id]?.style; if (own) { if (!STYLES[own]) throw new Error(`no style ${own}`); return own; }
   for (const [re, name] of RULES) if (re.test(def.name)) return name;
   return 'collegiate';
 }

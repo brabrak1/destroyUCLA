@@ -1,5 +1,6 @@
 // Development only: repeatable screenshots and test blasts for the building upgrades. Not in the production build.
 //   await campus.shot('royce/front', [x, y, z], [x, y, z], { fov, labels })   saves research/shots/royce/front.jpg
+//   await campus.sheet('batch/1', [ids])   two views and a blast for each building, all in one picture
 //   campus.fire([from], [to], 'rpg')    one RPG hit where that line meets a building, collapse finished
 //   campus.heal(id)                     puts a structure back
 //   campus.cost(id)                     triangles, cells, and milliseconds to draw the current view
@@ -18,6 +19,19 @@ export function addDevTools(c) {
     const player = c.player.mover.state, back = { ...player }; // stay out of the picture, but nearby
     const done = draw(at, to, fov, labels), url = c.renderer.domElement.toDataURL('image/jpeg', 0.86); done(); Object.assign(player, back);
     const r = await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: url }); if (!r.ok) throw new Error(await r.text()); return r.text();
+  };
+  // One picture for a whole batch: a row per building, seen from the south-east, from the north-west, and with a hole blown in it
+  c.sheet = async (name, ids) => {
+    const w = 640, h = 400, sheet = Object.assign(document.createElement('canvas'), { width: w * 3, height: h * ids.length }), x = sheet.getContext('2d'), out = [], player = c.player.mover.state, back = { ...player }; x.font = '22px sans-serif';
+    c.forest.group.visible = false; // trees hide too much from up here
+    for (const [row, id] of ids.entries()) {
+      const s = find(id), B = s.box, m = [(B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2], R = Math.hypot(B.x1 - B.x0, B.z1 - B.z0) / 2, from = (a, b, far, up) => [m[0] + a * far, B.y1 + up, m[2] + b * far];
+      const view = (col, at, to, fov) => { const done = draw(at, to, fov, false); x.drawImage(c.renderer.domElement, col * w, row * h, w, h); done(); };
+      view(0, from(0.7, 0.7, R * 1.35 + 14, R * 0.45 + 5), m, 55); view(1, from(-0.7, -0.7, R * 1.35 + 14, R * 0.45 + 5), m, 55);
+      let hit = null; for (const [a, b] of [[0.7, 0.7], [0, 1], [1, 0], [-0.7, -0.7], [0, -1], [-1, 0]]) { const p = [m[0] + a * (R + 12), Math.min(B.y1 + 3, m[1] + 8), m[2] + b * (R + 12)], r = c.fire(p, m); if (r?.hit === s.name) { hit = r; const q = [hit.at.x + a * 13, hit.at.y + 4, hit.at.z + b * 13]; view(2, q, [hit.at.x, hit.at.y, hit.at.z], 60); break; } if (r?.hit) c.heal(r.hit); }
+      c.heal(s.id); x.fillStyle = '#000a'; x.fillRect(0, row * h, w, 32); x.fillStyle = '#fff'; x.fillText(`${row + 1}. ${s.name}`, 10, row * h + 23); out.push(`${s.name}: ${hit ? `${hit.blocks} blocks` : 'no clear shot'}, missing ${s.cells.missing}`);
+    }
+    c.forest.group.visible = true; Object.assign(player, back); const r = await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: sheet.toDataURL('image/jpeg', 0.82) }); if (!r.ok) throw new Error(await r.text()); return out;
   };
   c.settle = () => { for (let i = 0; i < 4000 && !c.destruction.settled(); i++) c.destruction.update(0.05); for (let i = 0; i < 9; i++) c.debris.update(1); };
   c.fire = (from, to, tool = 'rpg') => {

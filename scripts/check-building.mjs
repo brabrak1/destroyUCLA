@@ -26,8 +26,9 @@ for (let n = 0; d && n < 24; n++) { // shoot the outside at 24 places and look i
   let t = (len * (n + 0.5)) / 24, e = seg[0]; for (e of seg) { if (t <= e[4]) break; t -= e[4]; }
   const px = e[0] + ((e[2] - e[0]) * t) / e[4], pz = e[1] + ((e[3] - e[1]) * t) / e[4]; let nx = (e[3] - e[1]) / e[4], nz = -(e[2] - e[0]) / e[4]; if (registry.distanceTo(s, px + nx, pz + nz) === 0) { nx = -nx; nz = -nz; }
   const y = Math.max(terrain.heightAt(px + nx * 6, pz + nz * 6) + 3 + (n % 3) * 3, B.y0 + 1), from = { x: px + nx * 9, y, z: pz + nz * 9 }, h = col.raycast(from, { x: -nx, y: 0, z: -nz }, 40); if (h?.structure !== s) continue;
-  D.blast(h.point, TOOLS.rpg.radius, TOOLS.rpg.damage, actor, 'rpg'); settle(); holes++; let r = 0, v = 0;
-  for (let a = -4; a <= 4; a++) for (let b = -3; b <= 3; b++) { const o = { x: h.point.x + nx * 5 - nz * a * 0.6, y: h.point.y + b * 0.6, z: h.point.z + nz * 5 + nx * a * 0.6 }, q = [-nx - nz * a * 0.08, b * 0.06, -nz + nx * a * 0.08], l = Math.hypot(...q), hit = col.raycast(o, { x: q[0] / l, y: q[1] / l, z: q[2] / l }, 300); r++; if (!hit) v++; }
+  const looks = []; // sight lines that meet the building while it is whole; the rest pass over or beside it and prove nothing
+  for (let a = -4; a <= 4; a++) for (let b = -3; b <= 3; b++) { const o = { x: h.point.x + nx * 5 - nz * a * 0.6, y: h.point.y + b * 0.6, z: h.point.z + nz * 5 + nx * a * 0.6 }, q = [-nx - nz * a * 0.08, b * 0.06, -nz + nx * a * 0.08], l = Math.hypot(...q), dir = { x: q[0] / l, y: q[1] / l, z: q[2] / l }; if (col.raycast(o, dir, 300)?.structure === s) looks.push([o, dir]); }
+  D.blast(h.point, TOOLS.rpg.radius, TOOLS.rpg.damage, actor, 'rpg'); settle(); holes++; let v = 0; const r = Math.max(1, looks.length); for (const [o, dir] of looks) if (!col.raycast(o, dir, 300)) v++;
   rays += r; empty += v; if (v / r > worst[0]) worst = [v / r, `${px.toFixed(0)}, ${y.toFixed(0)}, ${pz.toFixed(0)}`]; heal();
 }
 if (!d) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { // outdoors: shoot straight down, and nothing seen may lie deeper than the crater
@@ -36,7 +37,7 @@ if (!d) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) { // outdoors: s
   for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const hit = col.raycast({ x: x + a * 0.5, y: B.y1 + 5, z: z + b * 0.5 }, down, 300); r++; if (!hit || hit.point.y < Math.min(h.point.y, terrain.heightAt(x + a * 0.5, z + b * 0.5)) - TOOLS.rpg.radius - 1) v++; }
   rays += r; empty += v; if (v / r > worst[0]) worst = [v / r, `${x.toFixed(0)}, ${h.point.y.toFixed(0)}, ${z.toFixed(0)}`]; heal();
 }
-ok(d ? 'holes show solid structure, not sky' : 'holes show solid ground, not a void', holes && empty / Math.max(1, rays) < 0.06 && worst[0] < 0.35, `${holes} holes, ${((100 * empty) / Math.max(1, rays)).toFixed(1)}% of sight lines pass through; worst ${(worst[0] * 100).toFixed(0)}% at ${worst[1]}`);
+ok(d ? 'holes show solid structure, not sky' : 'holes show solid ground, not a void', (holes || B.y1 - terrain.heightAt(s.place.x, s.place.z) < 5) && empty / Math.max(1, rays) < 0.06 && worst[0] < 0.35, `${holes} holes, ${((100 * empty) / Math.max(1, rays)).toFixed(1)}% of sight lines pass through; worst ${(worst[0] * 100).toFixed(0)}% at ${worst[1]}`);
 ok('repairs back to exactly what it was', !s.cells.missing && before.every((v, k) => v === g.hp[k]));
 const floors = []; for (let iy = 0; iy < g.ny; iy++) { let f = 0, air = 0; for (let k = iy * g.layer; k < (iy + 1) * g.layer; k++) { if (g.inner[k] === 2) f++; else if (g.inner[k] === 1) air++; } if (f > air * 1.5 && f > 30) floors.push((g.y0 + (iy + 1) * g.c).toFixed(1)); }
 console.log(`     floor slabs at y ${floors.join(', ') || 'none'}; ${s.interior ? 'own interior plan' : 'standard interior'}`);

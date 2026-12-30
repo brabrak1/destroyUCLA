@@ -1,7 +1,25 @@
 # Building upgrade pipeline
 
-One building at a time, in `buildings-queue.json` order: Researcher, Builder, Approver. `<slug>` is the queue's slug.
+Order and status are in `buildings-queue.json`. `<slug>` is the queue's slug.
 Status: `node scripts/queue.mjs set <id> researching|building|review|approved|needs-human [note]`.
+
+## How much care each building gets
+
+| Lane | Buildings | Work | Review |
+|---|---|---|---|
+| Landmark | Tier 1 | Researcher, Builder, Approver, as below | full, two revision rounds at most |
+| Major | Tier 2 | one agent looks at two or three photos and builds; about 25 minutes | one short review: five screenshots, both checks, two blasts; one round of fixes at most |
+| Ordinary | Tiers 3 and 4 | batches of about ten; one line of settings each; about 15 minutes a batch | the lead looks once at the picture sheet |
+
+**Do not nitpick.** Send a building back only for something a player would plainly notice while playing: wrong overall shape or colour, a hollow or see-through building, a path or door that blocks the player, a missing or wrong name, a failed check, or a slow frame. Slivers, small gaps, stray trim, slight colour or size differences and guessed sides are written down in one line and left. A fix is checked by looking at that fix, not by reviewing the whole building again.
+
+### Ordinary buildings, step by step
+
+1. `node scripts/queue.mjs batch 10` lists the next ones, neighbours together.
+2. One look at a photo of each named building (a search result is enough). No photo quickly found: judge from the aerial and the neighbours, and say so in `note`. Unnamed ones: no search beyond the map.
+3. Write `{ "<id>": { "style", "wall", "roof", "tile", "note" } }` to a JSON file and run `node scripts/look.mjs <file>`. Styles are in `src/build/styles.js`. Shape and height are already surveyed.
+4. `node scripts/check-batch.mjs <ids>` and, in the game page, `await campus.sheet('batch/<n>', [ids])`: one picture for the whole batch.
+5. A building that needs more than a line (an odd shape, a famous front) is named to the lead, not built by hand on the spot.
 
 ## Rules for everyone
 

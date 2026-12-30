@@ -70,4 +70,5 @@ export const LOOKS = {
   'osm/way/422876624': {"style":"medical","wall":"#CFC9BC","tile":false,"note":"No captioned photo; search showed a likely match with pale concrete bands and dark window strips. Aerial: white roof."},
   'osm/way/422876614': {"style":"parking","wall":"#C9C2B4","tile":false,"note":"Photo, probably this one: pale concrete parapets with open decks."},
   'osm/way/422876623': {"style":"medical","wall":"#CDB3A5","tile":false,"note":"Photos: pink stone and white frames with blue-grey glass."},
+  'osm/way/422876595': {"style":"waffle","wall":"#D2C0B1","tile":false,"note":"Photos: pinkish grey-beige panels with a regular grid of windows. Aerial: white roof."},
 };

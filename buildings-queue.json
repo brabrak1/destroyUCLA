@@ -59,7 +59,7 @@
   {"order":58,"tier":3,"id":"osm/way/422876580","slug":"way-422876580","name":"Kaufman Hall","area":2992,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":59,"tier":3,"id":"osm/relation/6287590","slug":"relation-6287590","name":"Perloff Hall","area":2986,"status":"pending","rounds":0},
   {"order":60,"tier":3,"id":"osm/way/422876520","slug":"way-422876520","name":"Acosta Center","area":2978,"status":"pending","rounds":0},
-  {"order":61,"tier":3,"id":"osm/way/422876579","slug":"way-422876579","name":"Jules Stein Eye Institute","area":2955,"status":"pending","rounds":0},
+  {"order":61,"tier":3,"id":"osm/way/422876579","slug":"way-422876579","name":"Jules Stein Eye Institute","area":2955,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":62,"tier":3,"id":"osm/way/422876526","slug":"way-422876526","name":"Bradley International Hall","area":2679,"status":"pending","rounds":0},
   {"order":63,"tier":3,"id":"osm/way/422876577","slug":"way-422876577","name":"JD Morgan Center","area":2679,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":64,"tier":3,"id":"osm/way/422876619","slug":"way-422876619","name":"Parking DD","area":2604,"status":"pending","rounds":0},

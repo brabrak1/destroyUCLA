@@ -58,4 +58,5 @@ export const LOOKS = {
   'osm/way/179088301': {"style":"brickRibbon","wall":"#C79F88","tile":false,"note":"No search, a wing of the same block. Colour guessed to match Center for Health Sciences."},
   'osm/way/44669501': {"style":"brickRibbon","wall":"#CBA288","tile":false,"note":"Photos: tan-orange brick, long ribbon windows. Aerial: no clay tile, roof terraces and courts."},
   'osm/way/422876545': {"style":"medical","wall":"#DAD5CA","tile":false,"note":"Photos: pale stone and concrete panels, window bands, glass entrance side. Aerial: white roof."},
+  'osm/way/422876579': {"style":"collegiate","wall":"#BE9580","tile":false,"note":"Photos: orange-tan brick behind tall cream columns. Aerial: white roof, low terrace is paving, not tiles."},
 };

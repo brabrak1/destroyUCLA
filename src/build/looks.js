@@ -131,4 +131,5 @@ export const LOOKS = {
   'osm/way/422876538': {"style":"collegiate","wall":"#CFC4A9","roof":"#A3B8AF","tile":false,"note":"Photo: beige curved front with large dark windows. Aerial: pale green metal roof."},
   'osm/way/422876544': {"style":"waffle","wall":"#DCD4BF","roof":"#CDD1C6","tile":false,"note":"Photos: cream concrete balcony grid, blue glass strip in the middle, red end panel (neither modelled). Roof from the aerial."},
   'osm/way/422876619': {"style":"parking","wall":"#C8BDAA","roof":"#BBBFB1","tile":false,"note":"No photo (search blocked). Aerial: pale concrete deck. Wall colour guessed."},
+  'osm/way/422876517': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
 };

@@ -122,4 +122,5 @@ export const LOOKS = {
   'osm/way/422876661': {"style":"waffle","wall":"#D8D1C1","roof":"#D0CDB8","tile":false,"note":"No clear photo of its own; matched to the photos of Rieber and Hedrick, its 1960s twins. Roof from the aerial."},
   'osm/way/422876603': {"style":"collegiate","wall":"#D0C5B0","roof":"#ACAB9B","tile":false,"note":"No photo; pale walls guessed, matched to Sproul Hall. Roof from the aerial."},
   'osm/way/422876642': {"style":"hall","wall":"#C2A594","roof":"#D0D4CA","tile":false,"note":"One night photo, taken to be these towers: plain rose-tan walls, rows of windows; colour approximate. Roof from the aerial."},
+  'osm/way/422876628': {"style":"waffle","wall":"#D8D1C1","roof":"#D3D5C8","tile":false,"note":"Photos: pale concrete grid of deep-set windows. Roof from the aerial."},
 };

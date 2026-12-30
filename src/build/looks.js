@@ -45,4 +45,5 @@ export const LOOKS = {
   'osm/way/1026506167': {"style":"blank","wall":"#B97A64","note":"Photos: red terracotta strips, nearly blank, slanted walls. Aerial: white roof."},
   'osm/way/422876611': {"style":"blankBrick","wall":"#AB7563","roof":"#E4E6E0","tile":false,"note":"Photos: red brick, glazed lobby behind tall white pillars. Aerial: white roof."},
   'osm/relation/6287585': {"style":"plain","wall":"#CDBDA2","roof":"#A79F90","tile":false,"note":"Photo: low timber clubhouse, white posts, tan brick. Aerial: grey-tan roof."},
+  'osm/way/422876649': {"style":"plain","wall":"#DDD3BD","roof":"#8C695E","note":"Photos: low cream-painted walls, dark roof edge. Aerial: red-brown roofs."},
 };

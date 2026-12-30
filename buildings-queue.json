@@ -219,5 +219,5 @@
   {"order":218,"tier":4,"id":"osm/way/1019348613","slug":"way-1019348613","name":"Building by Franz Hall","area":15,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":219,"tier":4,"id":"osm/way/422876718","slug":"way-422876718","name":"Building by Krieger D","area":15,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":220,"tier":4,"id":"osm/way/422876689","slug":"way-422876689","name":"Building by Southern Regional Library Facility","area":15,"status":"pending","rounds":0},
-  {"order":221,"tier":4,"id":"osm/way/422876681","slug":"way-422876681","name":"Building by Krieger C","area":13,"status":"pending","rounds":0}
+  {"order":221,"tier":4,"id":"osm/way/422876681","slug":"way-422876681","name":"Building by Krieger C","area":13,"status":"approved","rounds":0,"note":"Batch look"}
 ]

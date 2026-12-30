@@ -12,4 +12,5 @@ export const LOOKS = {
   'osm/way/590016847': {"style":"glassy","wall":"#D9D0C1","roof":"#E9EAE5","tile":false,"note":"Photos: pale beige frame around full-height glass to the field, dark brick ground floor, upper floors overhang, centre terrace. Aerial: white roof."},
   'osm/way/422876644': {"style":"collegiate","wall":"#AF7F6C","roof":"#A06E5E","tile":true,"note":"Photos: red-brown brick, cream bands, paired square windows, arched gabled end and arcade. Aerial: clay tile roof."},
   'osm/way/792359253': {"style":"plain","wall":"#CFC6B6","tile":false,"note":"Small kiosk, no search. Current look kept; surveyed roof is dark grey."},
+  'osm/way/422876569': {"style":"collegiate","wall":"#B07A66","tile":false,"note":"Photos: orange-red brick, rows of small windows with pale bands, pale striped base, glazed bay at one end. Roof grey as surveyed."},
 };

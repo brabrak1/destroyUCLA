@@ -174,7 +174,7 @@
   {"order":173,"tier":3,"id":"osm/way/1081958234","slug":"way-1081958234","name":"UCLA Botanical Garden Shadehouse South","area":89,"status":"pending","rounds":0},
   {"order":174,"tier":3,"id":"osm/way/1560056342","slug":"way-1560056342","name":"Intramural Field","area":89,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":175,"tier":3,"id":"osm/way/422876685","slug":"way-422876685","name":"Sunset Canyon Recreation Center","area":80,"status":"pending","rounds":0},
-  {"order":176,"tier":3,"id":"osm/way/1081958233","slug":"way-1081958233","name":"UCLA Botanical Garden Shadehouse North","area":77,"status":"pending","rounds":0},
+  {"order":176,"tier":3,"id":"osm/way/1081958233","slug":"way-1081958233","name":"UCLA Botanical Garden Shadehouse North","area":77,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":177,"tier":3,"id":"osm/way/422876711","slug":"way-422876711","name":"Sunset Canyon Recreation Center","area":71,"status":"pending","rounds":0},
   {"order":178,"tier":3,"id":"osm/way/422876684","slug":"way-422876684","name":"Wallis Annenberg Stadium","area":59,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":179,"tier":3,"id":"osm/way/422876692","slug":"way-422876692","name":"Wallis Annenberg Stadium","area":58,"status":"approved","rounds":0,"note":"Batch look"},

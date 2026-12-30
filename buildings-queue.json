@@ -124,7 +124,7 @@
   {"order":123,"tier":3,"id":"osm/way/422876603","slug":"way-422876603","name":"Northwest Campus Auditorium","area":1100,"status":"pending","rounds":0},
   {"order":124,"tier":3,"id":"osm/way/422876643","slug":"way-422876643","name":"Sproul Landing","area":1068,"status":"pending","rounds":0},
   {"order":125,"tier":3,"id":"osm/way/422876563","slug":"way-422876563","name":"Firgrove Residential Building","area":1066,"status":"pending","rounds":0},
-  {"order":126,"tier":3,"id":"osm/way/179088301","slug":"way-179088301","name":"Brain Research Institute","area":1046,"status":"pending","rounds":0},
+  {"order":126,"tier":3,"id":"osm/way/179088301","slug":"way-179088301","name":"Brain Research Institute","area":1046,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":127,"tier":3,"id":"osm/way/422876517","slug":"way-422876517","name":"Acacia Residential Building","area":1001,"status":"pending","rounds":0},
   {"order":128,"tier":3,"id":"osm/way/422876522","slug":"way-422876522","name":"Ashe Student Health Center","area":1000,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":129,"tier":3,"id":"osm/way/854806689","slug":"way-854806689","name":"Rosenfeld Library","area":990,"status":"pending","rounds":0},

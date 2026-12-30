@@ -34,4 +34,5 @@ export const LOOKS = {
   'osm/way/422876660': {"style":"collegiate","wall":"#A87868","roof":"#D3D6CE","tile":false,"note":"Photos: red-brown brick, rows of small square windows, glass entrance corner. Aerial: white roof."},
   'osm/way/422876594': {"style":"collegiate","wall":"#B98370","roof":"#D8DCD7","tile":false,"note":"Photos: orange-red brick, long window rows, white concrete frames. Aerial: white roof."},
   'osm/way/422876576': {"style":"plain","wall":"#E0DDD5","note":"Photos: white stucco with few large windows; its brick garden walls are not modelled. Aerial: white roof."},
+  'osm/way/422876582': {"style":"blankBrick","wall":"#AE7966","roof":"#E2E4DF","tile":false,"note":"Photo, probably this one: blank red brick behind white pillars. Aerial: white roof."},
 };

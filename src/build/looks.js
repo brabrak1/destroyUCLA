@@ -98,4 +98,5 @@ export const LOOKS = {
   'osm/way/1081958233': {"style":"plain","wall":"#6F736B","tile":false,"note":"Shade house, no search. Dark mesh colour from the aerial."},
   'osm/way/1081958234': {"style":"plain","wall":"#6F736B","tile":false,"note":"Shade house, no search. Dark mesh colour from the aerial."},
   'osm/relation/13007994': {"style":"brickRibbon","wall":"#BC9080","tile":false,"note":"Photos: brown-red brick with long glazed and louvred strips."},
+  'osm/way/422876618': {"style":"parking","wall":"#C6BDAD","tile":false,"note":"Photos show only the inside: pale concrete. Outside colour guessed."},
 };

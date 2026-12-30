@@ -13,4 +13,4 @@ const shots = { name: 'shots', apply: 'serve', configureServer(server) {
     });
   });
 } };
-export default defineConfig({ base: './', plugins: [shots], server: { watch: { ignored: ['**/.claude/**', '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });
+export default defineConfig({ base: './', plugins: [shots], server: { watch: { ignored: [`${resolve('.claude')}/**`, '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });

@@ -9,14 +9,14 @@ import { rectangle } from '../kit.js';
 
 const FOOT = -8.66, STOREY = 4.47, G = -0.07; // G: the floor behind the west portal; every storey counts from there
 const WEST = 13.34, MID = 8.6, EAST = 11.9, LINK = 8.2;
-const DOOR = { u: -53, v: 23, half: 3.4 }, STEP = { n: 19, s: 27, rise: 0.169, run: 0.4 };
+const DOOR = { u: -53, v: 23, half: 3.4 }, STEP = { n: 19, s: 27, rise: 0.169, run: 0.5, rest: 2 }; // the risers at both ends of the landing stand on lines of the 1 m cells, or a gap opens there
 const COLORS = {
   portal: ['stone', '#D9CDB6'], panel: ['stone', '#CDBFA6'], spandrel: ['stone', '#D3C7B1'], pave: ['stone', '#BDB3A2'], tread: ['stone', '#CFC7B8'], flat: ['gravel', '#B9B2A4'], lowTile: ['tile', '#A9796A'],
   pane: ['glass', '#33424D'], door: ['glass', '#4A5350'], bronzeBar: ['plain', '#6E6455'], letter: ['plain', '#3E362E'], lamp: ['plain', '#EDE6D2'], shrub: ['plain', '#56743F'], plant: ['stone', '#C9CBC8'],
 };
 const GLYPHS = { M: ['#   #', '## ##', '# # #', '#   #', '#   #'], U: ['#  #', '#  #', '#  #', '#  #', '####'], R: ['### ', '#  #', '### ', '# # ', '#  #'], P: ['####', '#  #', '####', '#   ', '#   '], H: ['#  #', '#  #', '####', '#  #', '#  #'], Y: ['# #', '# #', ' # ', ' # ', ' # '], A: [' ## ', '#  #', '####', '#  #', '#  #'], L: ['#  ', '#  ', '#  ', '#  ', '###'] };
 const tread = (u) => { // height of the west steps: two flights of five with a landing between
-  const top = -55.4, a = top - 5 * STEP.run, b = a - 3;
+  const top = -55.4, a = top - 5 * STEP.run, b = a - STEP.rest;
   return u >= top ? G : u >= a ? G - Math.ceil((top - u) / STEP.run) * STEP.rise : u >= b ? G - 5 * STEP.rise : G - (5 + Math.ceil((b - u) / STEP.run)) * STEP.rise;
 };
 
@@ -108,7 +108,7 @@ export function buildMurphy(mesh, d) {
   // its steps, between low walls with planters
   b.box('tread', -55.4, U, FOOT, G, STEP.n, STEP.s, { skip: 'right' });
   const flight = (from, y) => { for (let i = 0; i < 5; i++) b.box('tread', from - (i + 1) * STEP.run, from - i * STEP.run, FOOT, y - (i + 1) * STEP.rise, STEP.n, STEP.s, { skip: 'right' }); return from - 5 * STEP.run; };
-  const a = flight(-55.4, G), y = G - 5 * STEP.rise; b.box('tread', a - 3, a, FOOT, y, STEP.n, STEP.s, { skip: 'right' }); const end = flight(a - 3, y);
+  const a = flight(-55.4, G), y = G - 5 * STEP.rise; b.box('tread', a - STEP.rest, a, FOOT, y, STEP.n, STEP.s, { skip: 'right' }); const end = flight(a - STEP.rest, y);
   for (const [v0, v1] of [[STEP.n - 1.1, STEP.n], [STEP.s, STEP.s + 1.1]]) {
     b.box('panel', a, U, FOOT, G + 0.55, v0, v1, { skip: 'right' }); b.box('panel', end + 0.3, a, FOOT, y + 0.35, v0, v1, { skip: 'right' });
     for (const [u, h] of [[-56.7, G + 0.55], [-61.3, y + 0.35]]) { b.box('portal', u - 0.6, u + 0.6, h, h + 0.8, v0 + 0.02, v1 - 0.02); b.box('shrub', u - 0.75, u + 0.75, h + 0.8, h + 1.6, v0 - 0.1, v1 + 0.1, { bottom: true }); }

@@ -37,6 +37,10 @@ Trim standing in the same row of cells as its wall cuts those wall blocks short,
 
 Pauley found the same with square-edged slabs and fins: splay their edges wider than they are deep, and fire at every kind of wall, not only where `check-building.mjs` aims.
 
+## Lettering
+
+`b.sign` records its text but nothing draws it, so names made with it do not show (Bunche's passage). Draw letters as small strokes, as murphy.js does.
+
 ## Left for later (ordinary buildings)
 
 - Open shelters and canopies (posts and a roof, no walls) are drawn as closed boxes: Campus Services canopy (osm/way/422876533), shelter by Mo Ostin (osm/way/1560039651). A canopy type would fix all of them at once.

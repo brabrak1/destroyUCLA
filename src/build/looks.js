@@ -184,4 +184,5 @@ export const LOOKS = {
   'osm/relation/6287589': {"style":"collegiate","wall":"#CDAE88","tile":false,"note":"Photos: ochre-tan brick between tall cream concrete columns. Roof grey-tan as surveyed."},
   'osm/way/422876598': {"style":"collegiate","wall":"#CDAE88","tile":false,"note":"No photo of the building found. Guessed: tan brick like Macgowan Hall next door."},
   'osm/relation/12967372': {"style":"medical","wall":"#E6E4DD","tile":false,"note":"Photos: white panels, long window rows behind horizontal brown louvres; the low wing (brick arcade) differs. White roof."},
+  'osm/way/422876673': {"style":"plain","wall":"#CDBFA8","tile":false,"note":"Garden shed under trees, no search. Guessed."},
 };

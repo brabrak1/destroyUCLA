@@ -142,4 +142,5 @@ export const LOOKS = {
   'osm/way/422876534': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
   'osm/way/422876719': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photo shows an open tan link; matched to Cedar and Dogwood. Roof from the aerial."},
   'osm/way/422876542': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
+  'osm/way/422876643': {"style":"hall","wall":"#C2A594","roof":"#D0D4CA","tile":false,"note":"One night photo, taken to be these towers: plain rose-tan walls, rows of windows; colour approximate. Roof from the aerial."},
 };

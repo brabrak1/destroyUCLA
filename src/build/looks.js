@@ -186,4 +186,5 @@ export const LOOKS = {
   'osm/relation/12967372': {"style":"medical","wall":"#E6E4DD","tile":false,"note":"Photos: white panels, long window rows behind horizontal brown louvres; the low wing (brick arcade) differs. White roof."},
   'osm/way/422876673': {"style":"plain","wall":"#CDBFA8","tile":false,"note":"Garden shed under trees, no search. Guessed."},
   'osm/way/422876653': {"style":"hall","wall":"#C2987F","roof":"#9A6656","tile":true,"note":"Photo: orange-brown brick, two storeys, small plain windows, stone doorway. Aerial: dark red-brown tile."},
+  'osm/way/422876726': {"style":"plain","wall":"#CDBFA8","tile":false,"note":"No search. Aerial: brown flat roof; walls guessed."},
 };

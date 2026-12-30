@@ -195,7 +195,7 @@
   {"order":194,"tier":4,"id":"osm/way/422876725","slug":"way-422876725","name":"Building by Edwin W. Pauley Pavilion","area":237,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":195,"tier":4,"id":"osm/way/422876710","slug":"way-422876710","name":"Building by Acosta Center","area":211,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":196,"tier":4,"id":"osm/way/422876694","slug":"way-422876694","name":"Building by Krieger C","area":187,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":197,"tier":4,"id":"osm/way/422876726","slug":"way-422876726","name":"Building by Fernald Center","area":148,"status":"pending","rounds":0},
+  {"order":197,"tier":4,"id":"osm/way/422876726","slug":"way-422876726","name":"Building by Fernald Center","area":148,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":198,"tier":4,"id":"osm/way/422876666","slug":"way-422876666","name":"Building by Upper Picnic Area Modular Units","area":108,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":199,"tier":4,"id":"osm/way/422876708","slug":"way-422876708","name":"Building by Dykstra Hall","area":83,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":200,"tier":4,"id":"osm/way/422876659","slug":"way-422876659","name":"Building by Wooden West","area":67,"status":"approved","rounds":0,"note":"Batch look"},

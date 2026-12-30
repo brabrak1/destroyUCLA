@@ -114,4 +114,5 @@ export const LOOKS = {
   'osm/way/422876711': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
   'osm/way/422876613': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
   'osm/way/422876693': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
+  'osm/way/422876671': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
 };

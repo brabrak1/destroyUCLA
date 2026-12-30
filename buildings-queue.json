@@ -28,7 +28,7 @@
   {"order":27,"tier":3,"id":"osm/way/422876618","slug":"way-422876618","name":"Parking 9","area":7985,"status":"pending","rounds":0},
   {"order":28,"tier":3,"id":"osm/way/422876641","slug":"way-422876641","name":"Southern Regional Library Facility","area":7528,"status":"pending","rounds":0},
   {"order":29,"tier":3,"id":"osm/way/422876557","slug":"way-422876557","name":"UCLA South Campus Cogen Project","area":7342,"status":"pending","rounds":0},
-  {"order":30,"tier":3,"id":"osm/way/422876611","slug":"way-422876611","name":"Schoenberg Music Building","area":5799,"status":"pending","rounds":0},
+  {"order":30,"tier":3,"id":"osm/way/422876611","slug":"way-422876611","name":"Schoenberg Music Building","area":5799,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":31,"tier":3,"id":"osm/way/30724960","slug":"way-30724960","name":"Parking 5","area":5434,"status":"pending","rounds":0},
   {"order":32,"tier":3,"id":"osm/relation/6287589","slug":"relation-6287589","name":"MacGowan Hall","area":4914,"status":"pending","rounds":0},
   {"order":33,"tier":3,"id":"osm/relation/12967372","slug":"relation-12967372","name":"Broad Art Center","area":4899,"status":"pending","rounds":0},

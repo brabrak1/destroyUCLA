@@ -4,6 +4,7 @@ import { StructureMesh, KIND } from './mesh.js';
 import * as THREE from 'three';
 import { buildGeneric } from './buildings.js';
 import { styleFor } from './styles.js';
+import { CANOPIES } from './canopies.js';
 import { buildRoyce } from './landmarks/royce.js';
 import { buildPowell } from './landmarks/powell.js';
 import { buildKerckhoff } from './landmarks/kerckhoff.js';
@@ -19,6 +20,7 @@ import { buildKaplan } from './landmarks/kaplan.js';
 import { buildBoelter } from './landmarks/boelter.js';
 import { buildLuskin } from './landmarks/luskin.js';
 import { buildFowler } from './landmarks/fowler.js';
+import { buildWasserman } from './landmarks/wasserman.js';
 import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js';
 
 // Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
@@ -39,6 +41,7 @@ export const LANDMARKS = {
   'osm/relation/6287582': buildBoelter,
   'osm/way/407528998': buildLuskin,
   'osm/relation/6287586': buildFowler,
+  'osm/way/590016847': buildWasserman,
 };
 
 // The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below
@@ -62,10 +65,10 @@ export function buildCampus(data, terrain, registry) {
     const m = new StructureMesh(); draw(m);
     const tris = { position: Float32Array.from(m.position), normal: Float32Array.from(m.normal), color: Float32Array.from(m.color) };
     const { center, base, angle, walls, draw: _, grade: _g, stairs: _s, ...rest } = d;
-    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, landmark: !!d.landmark || d.id in LANDMARKS, interior: LANDMARKS[d.id]?.interior?.(d) ?? d.interior ?? null, place: { x: center[0], y: base, z: center[1], angle } }, tris);
+    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, landmark: !!d.landmark || d.id in LANDMARKS, interior: LANDMARKS[d.id]?.interior?.(d) ?? d.interior ?? null, ...(d.canopy && { parts: [], top: d.canopy.top }), place: { x: center[0], y: base, z: center[1], angle } }, tris);
     meshes.push({ structure: s, tris, face: Float32Array.from(m.face), kind: Uint8Array.from(m.kind) });
   };
-  for (const d of data.structures) add(d, (m) => (LANDMARKS[d.id] ?? buildGeneric)(m, d));
+  for (const d of data.structures) add(d, (m) => (LANDMARKS[d.id] ?? CANOPIES[d.id] ?? buildGeneric)(m, d));
   for (const d of places) add(d, (m) => d.draw(m, terrain));
   return meshes;
 }

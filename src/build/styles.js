@@ -31,6 +31,9 @@ export const STYLES = {
   luskinHall: { bay: 3.6, storey: 4.8, win: [0.56, 0.58], arch: 0, band: 0, frame: 0.2, trim: c('#D3C5A7'), glass: c('#34424E'), brick: 1, walls: ['#BA8B73'] }, // its big windows on the lower floors
   luskinMetal: { bay: 4.05, storey: 2.7, win: [0.4, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#7E8484'), glass: c('#3A5468'), brick: 0, walls: ['#A3A8A8'] }, // its metal top floor
   luskinGlass: { bay: 1.6, storey: 4.5, win: [0.94, 0.96], arch: 0, band: 0, frame: 0, trim: c('#4A4D4F'), glass: c('#3E5668'), brick: 0, walls: ['#4A5156'] }, // its lobby glass in dark bars
+  wassermanGlass: { bay: 1.7, storey: 5, win: [0.94, 0.94], arch: 0, band: 0, frame: 0, trim: c('#C9CDCE'), glass: c('#36506A'), brick: 0, walls: ['#9AA2A8'] }, // Wasserman Football Center: tall glass in thin pale bars
+  wassermanFins: { bay: 1.5, storey: 5, win: [0.72, 0.96], arch: 0, band: 0, frame: 0, trim: c('#DDDCD6'), glass: c('#2E4256'), brick: 0, walls: ['#D5D4CF'] }, // its glass behind broad pale uprights
+  wassermanBase: { bay: 2.4, storey: 1.7, win: [0.95, 0.94], arch: 0, band: 0, frame: 0, trim: c('#5A5E60'), glass: c('#2F3B42'), brick: 0, walls: ['#4B5052'] }, // its ground floor glass in dark bars
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

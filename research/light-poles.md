@@ -1,0 +1,7 @@
+# "Palms" that are really light poles
+
+Thin tall trees in `trees.bin` near sports fields. Position (x, z), height, reason.
+
+West side of the field west of Wilson Plaza, five in a straight line, all 28 m tall and about 2 m across:
+(-366.2, -51.2), (-366.2, -14.2), (-365.8, 30.8), (-365.8, 49.2), (-365.2, 85.8).
+Why: same height, same x. `refs/place-janss-steps/ucladowntownla.jpg` shows floodlight masts beside this field and no palms.

@@ -1,7 +1,76 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "campus", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5188", "--strictPort"], "port": 5188 },
-    { "name": "campus-build", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview", "--", "--port", "5189", "--strictPort"], "port": 5189 }
+    {
+      "name": "campus",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5188",
+        "--strictPort"
+      ],
+      "port": 5188
+    },
+    {
+      "name": "campus-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5189",
+        "--strictPort"
+      ],
+      "port": 5189
+    },
+    {
+      "name": "campus-royce",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        ".claude/worktrees/royce",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "campus-kerckhoff",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        ".claude/worktrees/kerckhoff",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
+    },
+    {
+      "name": "campus-grounds",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        ".claude/worktrees/grounds",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5192",
+        "--strictPort"
+      ],
+      "port": 5192
+    }
   ]
 }

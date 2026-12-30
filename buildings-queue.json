@@ -146,7 +146,7 @@
   {"order":145,"tier":3,"id":"osm/way/422876597","slug":"way-422876597","name":"Melnitz East","area":824,"status":"pending","rounds":0},
   {"order":146,"tier":3,"id":"osm/relation/6287588","slug":"relation-6287588","name":"LuValle Commons","area":824,"status":"pending","rounds":0},
   {"order":147,"tier":3,"id":"osm/way/422876588","slug":"way-422876588","name":"La Kretz Hall","area":819,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":148,"tier":3,"id":"osm/way/422876636","slug":"way-422876636","name":"Hitch Residential Suites","area":815,"status":"pending","rounds":0},
+  {"order":148,"tier":3,"id":"osm/way/422876636","slug":"way-422876636","name":"Hitch Residential Suites","area":815,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":149,"tier":3,"id":"osm/way/422876524","slug":"way-422876524","name":"La Kretz Botany Building","area":815,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":150,"tier":3,"id":"osm/way/391131941","slug":"way-391131941","name":"Spieker Aquatics Center","area":754,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":151,"tier":3,"id":"osm/way/422876521","slug":"way-422876521","name":"Ahmanson-Lovelace Brain Mapping Center","area":752,"status":"approved","rounds":0,"note":"Batch look"},

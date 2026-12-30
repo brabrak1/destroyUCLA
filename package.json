@@ -1,5 +1,5 @@
 {
-  "name": "campus-chaos",
+  "name": "destroy-ucla",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -11,6 +11,11 @@
     "map": "node scripts/progress-map.mjs",
     "data": "cd pipeline && .venv/bin/python process.py"
   },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "vite": "^8.4.0" }
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  }
 }

@@ -144,7 +144,7 @@
   {"order":143,"tier":3,"id":"osm/way/422876549","slug":"way-422876549","name":"Environment, Health & Safety","area":855,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":144,"tier":3,"id":"osm/way/422876649","slug":"way-422876649","name":"UCLA Lab School","area":838,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":145,"tier":3,"id":"osm/way/422876597","slug":"way-422876597","name":"Melnitz East","area":824,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":146,"tier":3,"id":"osm/relation/6287588","slug":"relation-6287588","name":"LuValle Commons","area":824,"status":"pending","rounds":0},
+  {"order":146,"tier":3,"id":"osm/relation/6287588","slug":"relation-6287588","name":"LuValle Commons","area":824,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":147,"tier":3,"id":"osm/way/422876588","slug":"way-422876588","name":"La Kretz Hall","area":819,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":148,"tier":3,"id":"osm/way/422876636","slug":"way-422876636","name":"Hitch Residential Suites","area":815,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":149,"tier":3,"id":"osm/way/422876524","slug":"way-422876524","name":"La Kretz Botany Building","area":815,"status":"approved","rounds":0,"note":"Batch look"},

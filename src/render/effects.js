@@ -1,7 +1,7 @@
 // Rockets in flight, the missile's target ring and its fall, and wrench sparks.
 import * as THREE from 'three';
 export function createEffects(scene, events, tools) {
-  const rocket = () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.8, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4d5a3c' })), b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb84d' })); b.position.z = -0.5; g.add(a, b); return g; };
+  const rocket = () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.8, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#4d5a3c' })), b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb84d' })); b.position.z = -0.5; const c = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#b3101c' })); c.position.z = 0.55; g.add(a, b, c); return g; };
   const pool = [], strikes = new Map(), v = new THREE.Vector3();
   const ring = new THREE.RingGeometry(0.88, 1, 48).rotateX(-Math.PI / 2), red = new THREE.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false });
   const sparks = [], points = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: '#8fd4ff' }), 80); points.frustumCulled = false; points.count = 0; scene.add(points); const m = new THREE.Matrix4();

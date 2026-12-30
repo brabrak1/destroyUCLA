@@ -54,16 +54,17 @@ async function start() {
 
   // The player
   const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, flying: false, onFlung() {} };
-  player.mover.place(3, 34); let figure = createFigure('usc', { tool: 'pickaxe' }); scene.add(figure.root);
+  player.mover.place(3, 34); const bodies = { usc: createFigure('usc', { tool: 'pickaxe' }), ucla: createFigure('ucla', { tool: 'wrench' }) }; let figure = bodies.usc; scene.add(figure.root);
   for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, -20 + i * 12, 20 + (i % 3) * 14);
   for (let i = 0; i < RAIDERS.count; i++) npcs.add('usc', i, -60 + i * 40, 45);
-  for (const n of npcs.all) { n.figure = createFigure(n.actor.team, n.actor.team === 'ucla' ? { hat: '#FFD100', tool: 'wrench' } : { tool: 'pickaxe' }); scene.add(n.figure.root); }
+  for (const [seed, n] of npcs.all.entries()) { n.figure = createFigure(n.actor.team, { npc: true, seed, tool: n.actor.team === 'ucla' ? 'wrench' : 'pickaxe' }); scene.add(n.figure.root); }
   destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false);
   events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
+  for (const e of ['launch', 'strike']) events.on(e, ({ actor }) => { if (actor === player.actor) figure.fire(); });
 
   function setTeam(team) {
     player.actor = { id: `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
-    scene.remove(figure.root); figure = createFigure(team, { tool: player.tool }); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
+    scene.remove(figure.root); figure = bodies[team]; figure.hold(player.tool); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
     npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
   }
   function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
@@ -114,19 +115,20 @@ async function start() {
       fly: player.flying, lift: playing ? ((keys.has('Space') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0)) * (run ? JETPACK.fastLift : JETPACK.lift) : 0 };
     player.mover.step(dt, intent);
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
-    if (player.using || !intent.speed) player.heading = player.using || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
+    const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
+    if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
     world(dt);
 
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
     camera.position.copy(pivot).addScaledVector(dir, -camDist); camera.rotation.set(player.pitch, player.yaw, 0); eye.copy(pivot);
-    if (player.using && playing) { const muzzle = v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, dt, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s); }
+    if (player.using && playing) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, dt, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s); }
     if ((aimSince += dt) > 0.08) {
       aimSince = 0; aim = collision.raycast(eye, dir, 260, player.actor.team === 'ucla'); near = registry.nearest(s.x, s.z, 14);
       if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && aim.t < 34 ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
-    figure.update(dt, s, player.heading, player.using && player.tool === 'wrench'); figure.root.visible = !free && camDist > 0.9;
-    for (const n of npcs.all) { const show = !free && n.active && Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z) < 260; n.figure.root.visible = show; if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
+    figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); figure.root.visible = !free && camDist > 0.9;
+    for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
     if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt);

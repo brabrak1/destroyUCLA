@@ -32,6 +32,7 @@ import { buildCogen } from './landmarks/cogen.js';
 import { buildSac } from './landmarks/sac.js';
 import { buildWooden } from './landmarks/wooden.js';
 import { buildHedrick } from './landmarks/hedrick.js';
+import { buildStraus } from './landmarks/straus.js';
 
 // Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
 export const LANDMARKS = {
@@ -62,6 +63,7 @@ export const LANDMARKS = {
   'osm/way/422876645': buildSac,
   'osm/way/422876578': buildWooden,
   'osm/way/422876571': buildHedrick,
+  'osm/way/188532291': buildStraus,
 };
 
 // The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below

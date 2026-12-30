@@ -214,6 +214,8 @@ def build(r):
                 w = m & ok; hh = H[w] if w.sum() > 3 else np.array([levels[k]])
                 parts.append(dict(g=s, top=float(np.median(hh)), hh=hh, m=m))
     if not parts: return None
+    if r["id"] == "osm/way/188532291": # Straus Stadium: trees hang over its corners, nothing stands above the walk behind the top row
+        for p in parts: p["top"] = min(p["top"], -9.65); p["hh"] = np.minimum(p["hh"], -9.65)
     if r["id"] == "osm/way/422876618": # Parking 9: the survey saw the nanosystems institute's court walkways above its east deck, which is flat
         for p in parts:
             if p["g"].centroid.x > 74: p["top"] = -8.32; p["hh"] = np.array([-8.32])
@@ -350,8 +352,8 @@ def main():
     x, z, top, rad = X0 + (i[keep] + .5) / 2, Z0 + (j[keep] + .5) / 2, top[keep], np.clip(rad[keep], 1.0, 9)
     kind = np.where((top > 11) & (rad < 2.3), 2, np.where(top > 17, 1, 0)) # 3 and 4 floodlight masts (below), 2 palm, 1 tall evergreen, 0 broadleaf
     # Thin and tall, but no palms (research/light-poles.md): floodlight masts become kind 3 (lamps facing west) or 4 (east); two that drake.js draws itself and Royce's tower edge go
-    MASTS = {3: [(-366.25, -51.25), (-366.25, -14.25), (-365.75, 30.75), (-365.75, 49.25), (-365.25, 85.75), (-511.25, 117.75), (-263.25, -67.75), (-258.75, 44.25)],
-             4: [(-508.25, -50.75), (-507.75, -14.75), (-507.75, 31.25), (-507.75, 45.25), (-507.25, 86.25), (-507.25, 122.25), (-353.75, -66.75), (-351.25, 6.75), (-479.25, 286.75)]}
+    MASTS = {3: [(-366.25, -51.25), (-366.25, -14.25), (-365.75, 30.75), (-365.75, 49.25), (-365.25, 85.75), (-511.25, 117.75), (-263.25, -67.75), (-258.75, 44.25), (-551.25, 206.25), (-551.25, 239.75), (-557.75, 271.75)],
+             4: [(-508.25, -50.75), (-507.75, -14.75), (-507.75, 31.25), (-507.75, 45.25), (-507.25, 86.25), (-507.25, 122.25), (-353.75, -66.75), (-351.25, 6.75), (-479.25, 286.75), (-592.25, 206.25), (-569.75, 206.75), (-569.75, 239.25), (-575.75, 271.75), (-592.25, 239.75)]}
     NOT_TREES = [(-616.25, -40.75), (-615.75, 123.75), (14.75, -14.25)]
     at = lambda q: (np.hypot(x - q[0], z - q[1]) < .5)
     for way, places in MASTS.items():

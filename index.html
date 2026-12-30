@@ -9,9 +9,10 @@
   <canvas id="view"></canvas>
   <div id="hud" hidden>
     <div id="cross"></div>
+    <div id="war" aria-label="Blocks destroyed against blocks repaired"><i></i><span class="usc"><b>0</b> destroyed</span><span class="ucla"><b>0</b> repaired</span></div>
     <div id="target" aria-live="off"><b></b><span></span><i><i></i></i></div>
-    <section id="stats"><div class="usc"><h2>Trojans</h2><p><b>0</b> blocks destroyed</p><ol></ol></div><div class="ucla"><h2>Bruins</h2><p><b>0</b> buildings restored</p><ol></ol></div></section>
-    <ul id="feed" aria-label="Events"></ul>
+    <section id="stats"><div class="usc"><h2>Trojans</h2><p><b>0</b> blocks destroyed</p><ol></ol></div><div class="ucla"><h2>Bruins</h2><p><b>0</b> blocks repaired</p><ol></ol></div></section>
+    <div id="log"><ul id="feed" aria-label="Events"></ul><p><kbd>H</kbd> <span></span></p></div>
     <div id="tools"></div>
     <p id="hints"><kbd>F</kbd> Kick <kbd>J</kbd> Jetpack <kbd>M</kbd> Deploy map <kbd>Esc</kbd> Pause</p>
     <p id="jet" hidden><b>Jetpack</b> <kbd>Space</kbd> Up <kbd>C</kbd> Down <kbd>Shift</kbd> Fast <kbd>J</kbd> Off</p>
@@ -53,7 +54,7 @@
 
   <div id="pause" class="page" hidden><div class="panel">
     <h1>Paused</h1>
-    <p class="score"><span class="usc"><b>0</b> blocks destroyed</span><span class="ucla"><b>0</b> buildings restored</span></p>
+    <p class="score"><span class="usc"><b>0</b> blocks destroyed</span><span class="ucla"><b>0</b> blocks repaired</span></p>
     <button id="resume" class="main">Resume</button><button id="redeploy">Deploy map</button><button id="swap">Change sides</button><button data-open="settings">Controls and settings</button><button data-open="credits">Credits</button><button id="quit">Title screen</button>
   </div></div>
 
@@ -69,6 +70,7 @@
       <label>Mouse speed<input type="range" name="mouse" min="1" max="10" step="1"></label>
       <label>Field of view<input type="range" name="fov" min="50" max="90" step="1"></label>
       <label class="tick"><input type="checkbox" name="names">Show building names</label>
+      <label class="tick"><input type="checkbox" name="feed">Show events</label>
       <label>Volume<input type="range" name="volume" min="0" max="10" step="1"></label>
       <label class="tick"><input type="checkbox" name="sound">Sound</label></section>
     <button class="main" autofocus>Done</button></div>

@@ -22,7 +22,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   $('#start').onclick = () => open('choose'); $('#unchoose').onclick = () => open(back.choose);
   for (const b of pages.choose.querySelectorAll('[data-team]')) b.onclick = () => { if (b.dataset.team !== team()) picked = false; join(b.dataset.team); open('film'); films.play(b.dataset.team, () => open('deploy')); };
   $('#resume').onclick = () => open('play'); $('#redeploy').onclick = () => open('deploy'); $('#swap').onclick = () => open('choose'); $('#quit').onclick = () => open('welcome');
-  function tally() { set($('#pause .usc b'), stats.total('destroyed').toLocaleString()); set($('#pause .ucla b'), stats.total('structuresRestored').toLocaleString()); }
+  function tally() { set($('#pause .usc b'), stats.total('destroyed').toLocaleString()); set($('#pause .ucla b'), stats.total('restored').toLocaleString()); }
 
   // ---- deploy: a live map to click, and the same places as a list
   const page = pages.deploy, canvas = $('canvas', page), ctx = canvas.getContext('2d'), input = $('input', page), lists = $('#lists'), marks = $('#marks'), [x0, z0, x1, z1] = data.extent;

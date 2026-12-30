@@ -5,7 +5,7 @@ const plural = (n) => (n === 1 ? '1 block' : `${n.toLocaleString()} blocks`);
 export function createStats(events) {
   const ledger = new Map(), feed = [];
   let clock = 0, serial = 0;
-  const row = (a) => { if (!ledger.has(a.id)) ledger.set(a.id, { actor: a, destroyed: 0, restored: 0, structuresRestored: 0, byStructure: new Map() }); return ledger.get(a.id); };
+  const row = (a) => { if (!ledger.has(a.id)) ledger.set(a.id, { actor: a, destroyed: 0, restored: 0, byStructure: new Map() }); return ledger.get(a.id); };
   // Repeated actions on one building become one growing line
   function say(key, text, team) {
     const last = feed.find((f) => f.key === key && clock - f.at < 12);
@@ -22,7 +22,7 @@ export function createStats(events) {
   events.on('damage', tally('destroyed', 'destroyed'));
   events.on('repair', tally('restored', 'rebuilt'));
   events.on('level', ({ structure, level, actor }) => say(`level/${structure.id}/${level}`, () => (level >= 90 ? `${structure.name} has been flattened` : `${structure.name} is ${level}% destroyed`), actor.team));
-  events.on('restored', ({ structure, actor }) => { row(actor).structuresRestored++; say(`restored/${structure.id}/${clock}`, () => `${structure.name} is fully restored`, 'ucla'); });
+  events.on('restored', ({ structure }) => say(`restored/${structure.id}/${clock}`, () => `${structure.name} is fully restored`, 'ucla'));
   events.on('fire', ({ structure, actor }) => say(`fire/${structure.id}/${clock}`, () => `${structure.name} is on fire`, actor.team));
   events.on('doused', ({ structure, actor }) => say(`doused/${structure.id}/${clock}`, () => `${actor.name} put out the fire at ${structure.name}`, 'ucla'));
   events.on('burnt', ({ structure }) => say(`burnt/${structure.id}/${clock}`, () => `${structure.name} has burnt ${structure.cells.missing > structure.cells.total * 0.6 ? 'down' : 'out'}`, 'usc'));

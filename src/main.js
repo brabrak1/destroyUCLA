@@ -95,7 +95,7 @@ async function start() {
     if (more) rest = 2; else site.finish(); if (!more && (rest -= dt) <= 0) { player.using = false; leaveJob(); } // a moment to look at the finished building
   }
   function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
-  function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); }
+  function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); if (!id) { player.using = false; if (job) leaveJob(); ghosts.show(null, []); } } // null: empty-handed
   function goTo(s) { // stand on open ground beside it, looking at it
     let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
     if (!best) best = paths.free(s.place.x, s.place.z, 80); if (!best) return;
@@ -105,7 +105,7 @@ async function start() {
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
   const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits();
-  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
     data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
@@ -119,19 +119,20 @@ async function start() {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
   addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2) || site.out) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
-  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
+  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0 && player.tool) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('keydown', (e) => {
-    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys.add(e.code);
+    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); /* Tab would move to the browser's own buttons, let go of the mouse and so pause */ if (e.repeat) return; keys.add(e.code);
     if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
+    else if (e.code === 'KeyH') settings.set({ feed: !settings.value.feed });
     else if (e.code === 'KeyN') { settings.set({ sound: !settings.value.sound }); hud.say(settings.value.sound ? 'Sound on' : 'Sound off'); }
     else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
     else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
     else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
     else if (e.code === 'KeyJ') setFlying(!player.flying);
-    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id); }
+    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id === player.tool ? null : id); }
   });
 
   // One frame

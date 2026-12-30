@@ -109,7 +109,7 @@
   {"order":108,"tier":3,"id":"osm/way/422876637","slug":"way-422876637","name":"Hitch Residential Suites","area":1284,"status":"pending","rounds":0},
   {"order":109,"tier":3,"id":"osm/way/422876544","slug":"way-422876544","name":"Dykstra Hall","area":1272,"status":"pending","rounds":0},
   {"order":110,"tier":3,"id":"osm/way/184480980","slug":"way-184480980","name":"Factor Health Sciences Building","area":1255,"status":"pending","rounds":0},
-  {"order":111,"tier":3,"id":"osm/way/422876652","slug":"way-422876652","name":"UCLA Police Department","area":1255,"status":"pending","rounds":0},
+  {"order":111,"tier":3,"id":"osm/way/422876652","slug":"way-422876652","name":"UCLA Police Department","area":1255,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":112,"tier":3,"id":"osm/way/422876574","slug":"way-422876574","name":"Holly Residential Building","area":1236,"status":"pending","rounds":0},
   {"order":113,"tier":3,"id":"osm/way/422876568","slug":"way-422876568","name":"Gardenia Residential Building","area":1212,"status":"pending","rounds":0},
   {"order":114,"tier":3,"id":"osm/way/422876648","slug":"way-422876648","name":"UCLA Guest House","area":1182,"status":"pending","rounds":0},

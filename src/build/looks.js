@@ -96,4 +96,5 @@ export const LOOKS = {
   'osm/relation/6287587': {"style":"plain","wall":"#EFE8DA","roof":"#A9705C","tile":true,"note":"Photos: cream stucco, two storeys, clay tile roofs, arcaded court."},
   'osm/way/422876680': {"style":"glassy","wall":"#DCE3E3","tile":false,"note":"Photos: greenhouse with glass walls and roof on a low concrete base."},
   'osm/way/1081958233': {"style":"plain","wall":"#6F736B","tile":false,"note":"Shade house, no search. Dark mesh colour from the aerial."},
+  'osm/way/1081958234': {"style":"plain","wall":"#6F736B","tile":false,"note":"Shade house, no search. Dark mesh colour from the aerial."},
 };

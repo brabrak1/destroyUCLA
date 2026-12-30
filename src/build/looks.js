@@ -85,4 +85,5 @@ export const LOOKS = {
   'osm/way/422876524': {"style":"medical","wall":"#E4DFD5","tile":false,"note":"Photos: white walls with window strips and red brick end panels. Aerial: white roof."},
   'osm/way/422876610': {"style":"collegiate","wall":"#C59682","tile":false,"note":"Photos: pink-red brick with cream stripes, rounded glazed corner."},
   'osm/relation/6287595/molecular-sciences': {"style":"waffle","wall":"#BFB3A0","tile":false,"note":"Photos: tan-grey stone blocks with tall green-grey window strips."},
+  'osm/way/422876525': {"style":"waffle","wall":"#E0D9C8","tile":false,"note":"Photos: cream concrete towers with recessed windows. Aerial: cream roof."},
 };

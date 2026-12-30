@@ -55,7 +55,7 @@ export function createTools({ collision, destruction, registry, repairs, events 
       const dx = o.mover.state.x - at.x, dz = o.mover.state.z - at.z, d = Math.hypot(dx, dz);
       if (d > KICK.reach || Math.abs(o.mover.state.y - at.y) > 2 || (d > 0.4 && (dx * facing.x + dz * facing.z) / d < 0.3)) continue;
       o.mover.fling(facing.x, facing.z, KICK.push, KICK.lift); o.onFlung?.(); n++;
-      events.emit('kick', { actor, target: o.actor });
+      events.emit('kick', { actor, target: o.actor, at: o.mover.state });
     }
     return n;
   }

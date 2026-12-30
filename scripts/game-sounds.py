@@ -1,4 +1,5 @@
-"""Every sound in public/sounds, made entirely from code: cartoony, crisp, and free of anyone else's recordings.
+"""Every sound in public/sounds but one, made entirely from code: cartoony, crisp, and free of anyone else's recordings.
+The exception is scream.m4a, the Wilhelm scream: a public-domain recording (CC0), commons.wikimedia.org/wiki/File:Wilhelm_Scream.ogg
 python scripts/game-sounds.py [wav folder to keep]     needs numpy, scipy, soundfile, and ffmpeg on the path"""
 import sys,os,subprocess,tempfile,importlib.util,numpy as np,soundfile as sf
 from scipy.signal import bilinear_zpk,zpk2sos,sosfilt
@@ -68,15 +69,58 @@ def block(rng): # one lump landing: a hollow tok that bounces once or twice
 def settle(rng): # the last bits rolling to a stop, and dust
     s=1.7; t=T(s); return peak(crumbs(rng,s,46,260,1500,1.6))+.45*peak(crumbs(rng,s,40,1500,4200,1.4))+.22*peak(band(noise(rng,t),700,5000)*curve(t,(0,0),(.12,1),(s,0)))
 
-SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3)]
-LOOPS={'motor','rumble'}
+# ---- repair: blocks fly in, pop into place, and a chime when the building is whole
+def fly(rng): return whoosh(rng,.42,.2,520*rng.uniform(.9,1.1),1900,1.2,1.6)
+def snap(rng): # a cork-like pop with a crisp edge; the player raises its pitch as the building fills up
+    t=T(.2); p=rng.uniform(.95,1.05); pop=tone(p*curve(t,(0,330),(.028,640),(.2,660)))*exp(-t/.03)*np.minimum(1,t/.0015); tok=modes(t,[(880*p,1),(1490*p,.5),(2380*p,.25)],.022)
+    return peak(pop)+.55*peak(tok)+.3*peak(high(noise(rng,t),2800)*exp(-t/.0025))
+def done(rng): # four rising bells, the last one held
+    x=np.zeros(int(1.7*SR))
+    for at,f,g,d in ((0,523.25,.7,.16),(.1,659.26,.75,.16),(.2,783.99,.8,.18),(.32,1046.5,1.,.5),(.32,659.26,.45,.45),(.32,783.99,.45,.45)): u=T(1.3); put(x,(np.sin(S.TAU*f*u)+.35*np.sin(S.TAU*2*f*u)*exp(-u/.12)+.16*np.sin(S.TAU*4*f*u)*exp(-u/.05))*exp(-u/d)*np.minimum(1,u/.002),at,g)
+    return x
+
+# ---- people
+def step(rng,kind): # one footfall
+    t=T(.16); p=rng.uniform(.9,1.1)
+    if kind=='path': return peak(modes(t,[(235*p,1),(410*p,.5),(980*p,.22)],.018))+.5*peak(band(noise(rng,t),1300,5200)*exp(-t/.007))+.12*peak(band(noise(rng,t),900,3500)*curve(t,(0,0),(.02,0),(.045,1),(.11,0),(.16,0)))
+    x=.45*peak(modes(t,[(150*p,1),(260*p,.4)],.025)) # grass: a soft pat and a double brush
+    return x+peak(band(noise(rng,t),700*p,3600*p)*(curve(t,(0,0),(.008,1),(.05,.1),(.16,0))+.55*curve(t,(0,0),(.045,0),(.07,1),(.14,0),(.16,0))))
+def land(rng): # both feet down
+    t=T(.32); p=rng.uniform(.93,1.07); return peak(tone(p*curve(t,(0,250),(.05,120),(.32,95)))*exp(-t/.045))+.5*peak(band(noise(rng,t),500,3200)*exp(-t/.03))+.12*peak(crumbs(rng,.32,10,900,3000))
+def punt(rng): # a boot connecting: a crisp slap and a rubbery boing
+    t=T(.38); p=rng.uniform(.94,1.06); slap=peak(band(noise(rng,t),900,6000)*exp(-t/.009)); boing=tone(p*curve(t,(0,520),(.035,230),(.14,390),(.38,560)))*exp(-t/.085)*np.minimum(1,t/.002)
+    return .85*slap+.8*boing+.3*peak(modes(t,[(330*p,1),(690*p,.5)],.03))
+
+# ---- fire and water
+def crackle(rng,s,n,strong=1.): # burning wood: dry snaps in uneven clusters, a few of them bigger pops
+    x=np.zeros(int(s*SR)); hot=rng.random(max(3,int(s*2.2)))*s
+    for _ in range(n):
+        at=(rng.choice(hot)+rng.normal(0,.07) if rng.random()<.6 else rng.random()*s)%(s-.06); u=T(rng.uniform(.004,.016)); put(x,band(noise(rng,u),1500,11000)*exp(-u/(len(u)/SR/4)),at,rng.uniform(.12,1)**2)
+    for at in rng.random(int(n/14)+1)*(s-.08): u=T(.05); f=rng.uniform(620,1500); put(x,(.8*band(noise(rng,u),700,6000)*exp(-u/.004)+1.1*np.sin(S.TAU*f*u)*exp(-u/.006)),at,strong*rng.uniform(.8,1.4))
+    return x
+def lick(rng,n): return np.clip(.55+.5*slow(rng,n,11)+.3*slow(rng,n,23),.08,1.4) # flames flutter fast and unevenly
+def ignite(rng): # fwoof: a soft burst of flame, all air and no note, then it takes hold
+    s=1.5; t=T(s); n=len(t); air=noise(rng,t); return .8*peak(band(air,350,4200)*curve(t,(0,0),(.025,1),(.14,.5),(.5,.16),(s,0))*(.7+.3*lick(rng,n)))+.75*peak(crackle(rng,s,85)*curve(t,(0,.2),(.12,1),(.8,.7),(s,0)))
+def flames(rng): # a burning building, a loop whose level follows the fire: mostly crackle, over a light flutter of air
+    s=7.25; t=T(s); n=len(t); return loop(.2*peak(band(noise(rng,t),380,1900)*lick(rng,n))+.1*peak(high(noise(rng,t),3500)*lick(rng,n))+peak(crackle(rng,s,330)))
+def hose(rng): # water on its way, a loop: a steady rush with drops in it
+    s=2.75; t=T(s); n=len(t); x=peak(band(noise(rng,t),900,5200)*(1+.15*slow(rng,n,6)))*.6+.25*peak(band(noise(rng,t),300,900)); k=np.zeros(n)
+    for at in rng.random(48)*(s-.1): u=T(rng.uniform(.025,.055)); f=rng.uniform(480,1300); put(k,tone(f*(1+.9*u/u[-1]))*np.clip(np.sin(np.pi*u/u[-1]),0,1)**.7*exp(-u/.02),at,rng.uniform(.3,1))
+    return loop(x+.4*peak(k))
+def steam(rng): # water on a hot wall
+    s=1.1; t=T(s); return peak(swept(noise(rng,t),curve(t,(0,5200),(.25,3600),(s,2200)),.8)*curve(t,(0,0),(.02,1),(.2,.55),(s,0)))+.2*peak(crumbs(rng,s,26,1800,5200,1.6))
+
+SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),
+     ('fly',fly,3),('snap',snap,5),('done',done,1),('ignite',ignite,2),('flames',flames,1),('hose',hose,1),('steam',steam,3),
+     ('step-grass',lambda r:step(r,'grass'),5),('step-path',lambda r:step(r,'path'),5),('land',land,2),('punt',punt,3)]
+LOOPS={'motor','rumble','flames','hose'}
 def heard(x): # how loud the loudest 50 ms sound to an ear (A-weighted), in dB
     z,p,k=bilinear_zpk([0]*4,-S.TAU*np.array([20.6,20.6,107.7,737.9,12194,12194]),7.39705e9,SR); a=sosfilt(zpk2sos(z,p,k),x)**2; w=int(.05*SR); return 10*np.log10(np.convolve(a,np.ones(w)/w).max())
 def level(x,to=-15.): # every take equally loud, so that only the player's mix decides; peaks that stick out are rounded off
     x=x*10**((to-heard(x))/20); return np.where(np.abs(x)>.7,np.sign(x)*(.7+.25*np.tanh((np.abs(x)-.7)/.25)),x)
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True); keep=sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp(); os.makedirs(keep,exist_ok=True); jobs=[]
-    def save(name,x): sf.write(f'{keep}/{name}.wav',x,SR); jobs.append(subprocess.Popen(['ffmpeg','-v','error','-y','-i',f'{keep}/{name}.wav','-c:a','aac','-b:a','160k' if x.ndim>1 else '96k',f'{OUT}/{name}.m4a']))
+    def save(name,x): assert np.isfinite(x).all(),name; sf.write(f'{keep}/{name}.wav',x,SR); jobs.append(subprocess.Popen(['ffmpeg','-v','error','-y','-i',f'{keep}/{name}.wav','-c:a','aac','-b:a','160k' if x.ndim>1 else '96k',f'{OUT}/{name}.m4a']))
     for name,fn,n in SET:
         for i in range(n):
             x=level(fn(np.random.default_rng(1000*sum(map(ord,name))+i)),-11. if name in ('boom','blast') else -15.)

@@ -1,14 +1,16 @@
 // Plays the game's sounds: listens to the simulation's events and places each sound around the player.
-// The files in public/sounds are made by scripts/game-sounds.py. The fight songs are recordings, kept apart in songs.js.
+// The files in public/sounds are made by scripts/game-sounds.py, but for the Wilhelm scream (CC0). The fight songs are recordings, kept apart in songs.js.
 import { TOOLS } from '../config.js';
 import { cellCenter } from '../sim/voxels.js';
 import { SONGS } from './songs.js';
 
-const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, 'film-usc': 1, 'film-ucla': 1 };
+const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, fly: 3, snap: 5, done: 1, ignite: 2, flames: 1, hose: 1, steam: 3, 'step-grass': 5, 'step-path': 5, land: 2, punt: 3, scream: 1, 'film-usc': 1, 'film-ucla': 1 };
 // gain; near: metres within which it is at full level; gap: least seconds between two of them
 const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, launch: { gain: 0.7, near: 12 }, motor: { gain: 0.4, near: 10 }, boom: { gain: 0.95, near: 38 }, blast: { gain: 1.25, near: 90 }, call: { gain: 0.4 }, whistle: { gain: 0.8, near: 55 },
-  crack: { gain: 1.1, near: 28, gap: 0.12 }, rumble: { gain: 1.7, near: 34 }, block: { gain: 0.8, near: 18, gap: 0.05 }, settle: { gain: 0.75, near: 26, gap: 0.15 } };
-const VOICES = 26, RUMBLES = 4;
+  crack: { gain: 1.1, near: 28, gap: 0.12 }, rumble: { gain: 1.7, near: 34 }, block: { gain: 0.8, near: 18, gap: 0.05 }, settle: { gain: 0.75, near: 26, gap: 0.15 },
+  fly: { gain: 0.22, near: 40, gap: 0.16 }, snap: { gain: 0.5, near: 40, gap: 0.075 }, done: { gain: 0.6, near: 55, gap: 0.5 }, ignite: { gain: 0.9, near: 45 }, flames: { gain: 1.4, near: 26 }, hose: { gain: 0.32, near: 30 }, steam: { gain: 0.3, near: 30, gap: 0.3 },
+  step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 }, punt: { gain: 0.75, near: 12 }, scream: { gain: 0.8, near: 18 } };
+const VOICES = 26, RUMBLES = 4, FIRES = 3;
 
 // What a cell is made of, from its colour (red wins: brick and tile; dark or blue: glass; the rest: stone, concrete, plaster)
 export function material(grid, k) {
@@ -16,8 +18,8 @@ export function material(grid, k) {
   return r > 1.35 * g && r > 1.6 * b && r > 0.09 ? 'brick' : r + g + b < 0.24 || b > r * 1.15 ? 'glass' : 'stone';
 }
 
-export function createSound({ events, tools }) {
-  const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
+export function createSound({ events, tools, fires, surface }) {
+  const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), burning = new Map(), hoses = new Map(), holes = new Map(), feet = new WeakMap(), screams = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
   let ctx = null, master = null, bus = null, level = 0.8, on = false, film = null;
 
   // Files are fetched and decoded before anyone may hear them; the audio itself starts with the first click or key, as browsers ask
@@ -65,8 +67,8 @@ export function createSound({ events, tools }) {
   events.on('launch', ({ actor }) => start('launch', { rate: vary(0.04), must: actor.kind === 'player' }));
   events.on('strike', ({ actor }) => { if (actor.kind === 'player') start('call'); });
   events.on('explosion', ({ at, radius }) => start(radius >= TOOLS.missile.radius ? 'blast' : 'boom', { at, rate: vary(0.05), must: true }));
-  events.on('cells', ({ structure: s, broken, hurt, cause }) => {
-    if (!on || cause === 'repair') return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
+  events.on('cells', ({ structure: s, broken, rebuilt, hurt, cause }) => {
+    if (cause === 'repair') return void mended(s, rebuilt); if (broken.length) holes.delete(s); if (!on) return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
     if (cause === 'pickaxe') return void start(`pick-${material(g, list[0])}`, { at: cellCenter(g, list[0]), rate: vary() });
     if (cause !== 'collapse') { if (broken.length > 25) start('settle', { at: mid, delay: 0.45, rate: vary(0.12), gain: Math.min(1, broken.length / 250) }); return; }
     if (!broken.length) return; let f = falls.get(s);
@@ -74,10 +76,46 @@ export function createSound({ events, tools }) {
     f.fresh += broken.length; f.idle = 0; f.at = mid;
   });
 
+  // Whoever is kicked goes off with a Wilhelm scream, which flies along with them
+  events.on('kick', ({ at }) => { start('punt', { at, rate: vary(), must: true }); const h = start('scream', { at, delay: 0.06, rate: screams.size ? vary(0.09) : 1, must: true }); if (h) screams.set(h, at); });
+  // One body's feet, once a frame: a step each time a foot comes down in its walk, and a thud after a jump, a fall or a kick
+  function walk(st, phase) {
+    let f = feet.get(st); const n = Math.floor(phase / Math.PI - 0.5); if (!f) feet.set(st, f = { n, fall: 0 }); // a foot is furthest forward every half turn
+    if (!st.grounded) f.fall = Math.min(0, st.vy);
+    else if (f.fall) { const hard = -f.fall; f.fall = 0; f.n = n; if (hard > 3) start('land', { at: st, gain: Math.min(1.6, hard / 8), rate: vary(0.05) }); }
+    else if (n !== f.n && st.moved) start(`step-${surface(st)}`, { at: st, rate: vary(0.08), gain: 0.8 + Math.random() * 0.4 });
+    f.n = n;
+  }
+
+  // Repairs: blocks fly in and pop into place, higher and higher until the building is whole
+  function mended(s, rebuilt) {
+    if (!rebuilt.length) return; const left = s.cells.missing, most = Math.max(holes.get(s) ?? 0, left + rebuilt.length); holes.set(s, most);
+    if (left && Math.random() < 0.3) return; // an uneven patter, not a drill
+    start('snap', { at: cellCenter(s.grid, rebuilt[0]), rate: (0.82 + 0.6 * (1 - left / most)) * vary(0.03), gain: Math.min(1, 0.7 + rebuilt.length / 30) });
+  }
+  events.on('placing', ({ structure: s, cells }) => start('fly', { at: cellCenter(s.grid, cells[0]), rate: vary(0.12) }));
+  events.on('restored', ({ structure: s }) => { holes.delete(s); start('done', { at: s.place, must: true }); });
+
+  // Fires crackle as loudly as they are big; the crew's water rushes and hisses until they are out
+  events.on('fire', ({ structure: s }) => start('ignite', { at: flame(s) ?? s.place, rate: vary(0.05), must: true }));
+  events.on('spray', ({ structure: s, point }) => { const h = hoses.get(s); if (h) { h.at = point; h.idle = 0; } else hoses.set(s, { at: point, idle: 0, sound: null }); });
+  events.on('doused', ({ structure: s }) => { const at = hoses.get(s)?.at ?? s.place; for (const [delay, rate] of [[0, 0.8], [0.32, 0.65]]) start('steam', { at, rate, gain: 1.8, delay, must: true, mix: { ...MIX.steam, gap: 0 } }); });
+  function flame(s) { // the nearest flames of a burning building
+    let best = null, d = Infinity; for (const b of fires.all.get(s)?.burning.values() ?? []) if (b.spots.length) { const c = cellCenter(s.grid, b.spots[0]), e = Math.hypot(c.x - ear.x, c.y - ear.y, c.z - ear.z); if (e < d) { d = e; best = { ...c, d }; } } return best;
+  }
+  function blaze(dt) {
+    for (const [s, f] of burning) if (!fires.on(s)) { f.sound?.stop(0.9); burning.delete(s); }
+    for (const [s, f] of fires.all) { let b = burning.get(s); if (!b) burning.set(s, b = { at: null, look: 0, sound: null, size: 0 }); b.size = Math.min(1, 0.45 + f.burning.size / 40); if ((b.look -= dt) <= 0) { b.look = 0.3; b.at = flame(s) ?? b.at; } }
+    const near = [...burning.values()].filter((b) => b.at).sort((a, b) => a.at.d - b.at.d); // only the nearest few are heard
+    near.forEach((b, i) => { if (i >= FIRES) { b.sound?.stop(0.6); b.sound = null; return; } b.sound ??= start('flames', { at: b.at, loop: true, rate: vary(0.08), offset: Math.random() * 3 }); b.sound?.set(b.at, b.size); });
+    for (const [s, h] of hoses) { if ((h.idle += dt) > 0.25) { h.sound?.stop(0.3); hoses.delete(s); continue; } h.sound ??= start('hose', { at: h.at, loop: true, rate: vary(0.05), offset: Math.random() * 2 }); h.sound?.set(h.at); if (Math.random() < dt * 1.6) start('steam', { at: h.at, rate: vary(0.2), gain: 0.7 }); }
+  }
+
   function update(dt, at, yaw) {
     ear.x = at.x; ear.y = at.y + 1.6; ear.z = at.z; ear.yaw = yaw; if (!on || ctx?.state !== 'running') return;
     follow(motors, tools.rockets, (r) => start('motor', { at: r, loop: true }), (h, r) => h.set(r));
     follow(whistles, tools.strikes, (s) => { const len = buffers.get('whistle')?.duration, left = s.due - tools.now; return len && left > 0.1 ? start('whistle', { at: s.at, rate: len / TOOLS.missile.delay, offset: Math.max(0, len * (1 - left / TOOLS.missile.delay)), must: true }) : null; });
+    blaze(dt); for (const [h, to] of screams) if (world.has(h)) h.set(to); else screams.delete(h);
     for (const [s, f] of falls) { // a fall rumbles as loudly as blocks come down, knocks while it lasts, and ends with the last bits settling
       f.rate += (f.fresh / Math.max(dt, 0.001) - f.rate) * Math.min(1, dt * 9); f.fresh = 0; f.idle += dt; const g = Math.min(1, Math.log10(1 + f.rate) / 3.6);
       if (f.size > 0.3 && !f.rumble && [...falls.values()].filter((o) => o.rumble).length < RUMBLES) f.rumble = start('rumble', { at: f.at, loop: true, rate: 1.25 - 0.55 * f.size, offset: Math.random() * 2, must: true });
@@ -90,12 +128,12 @@ export function createSound({ events, tools }) {
     for (const it of list) { let h = map.get(it); if (!h && (h = make(it))) map.set(it, h); if (h) move?.(h, it); }
     for (const [it, h] of map) if (!list.includes(it)) { h.stop(0.04); map.delete(it); }
   }
-  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); }
+  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); }
 
   // ---- the film of the side you picked: its effects, and the fight song when there is one
   function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; f.amp.gain.setTargetAtTime(0, t, fade / 3); for (const s of f.list) s.stop(t + fade * 1.6); }
   return {
-    update, filmEnd,
+    update, walk, filmEnd,
     level(v) { // a ramp with an end time: a browser may not run an open-ended fade while all is silent, and the next sound would slip through a mute
       level = v; if (!ctx) return; const g = master.gain, t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(loud(), t + 0.05);
     },
@@ -105,6 +143,6 @@ export function createSound({ events, tools }) {
       for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }); s.connect(amp); s.start(0, from); list.push(s); }
       film = { amp, list };
     },
-    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, film: !!film, level }; }, get context() { return ctx; }, get out() { return master; },
+    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, level }; }, get context() { return ctx; }, get out() { return master; },
   };
 }

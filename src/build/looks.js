@@ -107,4 +107,5 @@ export const LOOKS = {
   'osm/way/422876638': {"style":"stucco","wall":"#958D80","roof":"#D3D8CD","tile":false,"note":"Photos: grey-brown horizontal siding, small dark windows, no brick. Roof from the aerial."},
   'osm/way/422876630': {"style":"hall","wall":"#C8A590","roof":"#A9B0A5","tile":false,"note":"No clear photo of its own; rose-tan brick still guessed. Roof from the aerial."},
   'osm/way/422876629': {"style":"hall","wall":"#C8A590","roof":"#A9B0A5","tile":false,"note":"No clear photo of its own; rose-tan brick still guessed. Roof from the aerial."},
+  'osm/way/422876571': {"style":"waffle","wall":"#D8D1C1","roof":"#D3D5C8","tile":false,"note":"Photos: pale concrete grid of deep-set windows. Roof from the aerial."},
 };

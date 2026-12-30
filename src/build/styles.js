@@ -34,6 +34,30 @@ export const STYLES = {
   wassermanGlass: { bay: 1.7, storey: 5, win: [0.94, 0.94], arch: 0, band: 0, frame: 0, trim: c('#C9CDCE'), glass: c('#36506A'), brick: 0, walls: ['#9AA2A8'] }, // Wasserman Football Center: tall glass in thin pale bars
   wassermanFins: { bay: 1.5, storey: 5, win: [0.72, 0.96], arch: 0, band: 0, frame: 0, trim: c('#DDDCD6'), glass: c('#2E4256'), brick: 0, walls: ['#D5D4CF'] }, // its glass behind broad pale uprights
   wassermanBase: { bay: 2.4, storey: 1.7, win: [0.95, 0.94], arch: 0, band: 0, frame: 0, trim: c('#5A5E60'), glass: c('#2F3B42'), brick: 0, walls: ['#4B5052'] }, // its ground floor glass in dark bars
+  yrlGlass: { bay: 1.6, storey: 3.9, win: [0.95, 0.93], arch: 0, band: 0, frame: 0, trim: c('#4A4F52'), glass: c('#222B33'), brick: 0, walls: ['#3C4144'] }, // Young Research Library: dark glass set back under the lattice
+  broad: { bay: 2.7, storey: 3.45, win: [0.8, 0.66], arch: 0, band: 0, frame: 0.06, trim: c('#8E9699'), glass: c('#34444F'), brick: 0, walls: ['#E2E1DB'] }, // Broad Art Center: grey-framed windows behind the louvres
+  broadGlass: { bay: 1.5, storey: 4.2, win: [0.95, 0.94], arch: 0, band: 0, frame: 0, trim: c('#6A7276'), glass: c('#334049'), brick: 0, walls: ['#5B6266'] }, // its lobby and storefront glass
+  broadNorth: { bay: 1.6, storey: 2.8, win: [0.96, 0.94], arch: 0, band: 0, frame: 0, trim: c('#A9B6B8'), glass: c('#5F8490'), brick: 0, walls: ['#A9B6B8'] }, // its blue-green window bands on the north side
+  law: { bay: 3.5, storey: 4, win: [0.4, 0.5], arch: 0, band: 0.24, frame: 0.13, trim: c('#DCCFB4'), glass: c('#34424E'), brick: 1, walls: ['#AC7C6A'] }, // School of Law: stone-framed windows and cream courses in brick
+  reaganPanel: { bay: 1.6, storey: 1.6, win: [-0.125, 1.2], arch: 0, band: 0.09, frame: 0.135, trim: c('#8B8A86'), glass: c('#5F6B70'), brick: 0, walls: ['#E3DCCE'] }, // Ronald Reagan UCLA Medical Center: stone panels, dark joints, no windows (a window of negative width leaves only its frame, the upright joint)
+  reaganWindow: { bay: 2.4, storey: 4.8, win: [1, 0.42], arch: 0, band: 0.09, frame: 0.09, trim: c('#8B8A86'), glass: c('#33505C'), brick: 0, walls: ['#E3DCCE'] }, // its square windows
+  reaganGrid: { bay: 1.15, storey: 1.3, win: [0.9, 0.9], arch: 0, band: 0, frame: 0, trim: c('#85898A'), glass: c('#23292D'), brick: 0, walls: ['#3B4143'] }, // its big dark window grids
+  reaganGlass: { bay: 1.6, storey: 2.4, win: [0.95, 0.93], arch: 0, band: 0, frame: 0, trim: c('#A9B6B5'), glass: c('#4E7580'), brick: 0, walls: ['#5F8A92'] }, // its glass walls between the towers
+  reaganPlant: { bay: 3, storey: 1.2, win: [0, 0], arch: 0, band: 0.05, frame: 0, trim: c('#8F9392'), glass: c('#8F9392'), brick: 0, walls: ['#A9ADAC'] }, // the metal walls round its roof plant
+  cnsiMetal: { bay: 3.4, storey: 1.25, win: [-0.06, 1.2], arch: 0, band: 0.03, frame: 0.115, trim: c('#A7A8A5'), glass: c('#5E7378'), brick: 0, walls: ['#D3D2CC'] }, // California NanoSystems Institute: white metal panels with fine joints, no windows
+  cnsiGlass: { bay: 1.5, storey: 2.6, win: [0.95, 0.97], arch: 0, band: 0, frame: 0, trim: c('#8E9594'), glass: c('#3F5A62'), brick: 0, walls: ['#5E7378'] }, // its window ribbons
+  cnsiBrick: { bay: 2.6, storey: 6, win: [-0.08, 1.2], arch: 0, band: 0.14, frame: 0.16, trim: c('#8A6A5E'), glass: c('#5E7378'), brick: 1, walls: ['#B08372'] }, // its brick piers with their joints
+  cnsiClay: { bay: 3, storey: 1.3, win: [-0.07, 1.2], arch: 0, band: 0.05, frame: 0.125, trim: c('#D9B49C'), glass: c('#5E7378'), brick: 0, walls: ['#BC6B48'] }, // its terracotta entrance wall
+  cnsiGarage: { bay: 6, storey: 4, win: [0.92, 1], arch: 0, band: 0, frame: 0, trim: c('#8E8B84'), glass: c('#1F1F1E'), brick: 0, walls: ['#C2BDB0'] }, // the parking floors under it
+  factorBands: { bay: 1.5, storey: 4.4, win: [0.95, 0.42], arch: 0, band: 0, frame: 0, trim: c('#2A303B'), glass: c('#66737C'), brick: 0, walls: ['#3A4252'] }, // Factor Building: pale window rows between dark blue glass bands
+  factorGlass: { bay: 1.3, storey: 1.47, win: [0.94, 0.94], arch: 0, band: 0, frame: 0, trim: c('#27303B'), glass: c('#2F5478'), brick: 0, walls: ['#27303B'] }, // its narrow blue glass walls
+  factorShaft: { bay: 1.6, storey: 2.2, win: [-0.05, 1.2], arch: 0, band: 0.05, frame: 0.07, trim: c('#33312F'), glass: c('#4E4C4D'), brick: 0, walls: ['#4E4C4D'] }, // its bronze shafts: panels only
+  cogenLouvre: { bay: 8, storey: 0.62, win: [1, 0.36], arch: 0, band: 0, frame: 0, trim: c('#5A5044'), glass: c('#5A5044'), brick: 0, walls: ['#B5A48A'] }, // UCLA cogeneration plant: tan louvres
+  cogenDark: { bay: 2.4, storey: 1.1, win: [-0.05, 1.2], arch: 0, band: 0.05, frame: 0.08, trim: c('#36393C'), glass: c('#4C5054'), brick: 0, walls: ['#4C5054'] }, // its dark metal hall: panels only
+  cogenRibs: { bay: 1.25, storey: 2.4, win: [-0.12, 1.2], arch: 0, band: 0.12, frame: 0.16, trim: c('#93866E'), glass: c('#CDBFA2'), brick: 0, walls: ['#CDBFA2'] }, // its boilers and cooling towers: ribbed plate
+  sacStripe: { bay: 9, storey: 0.95, win: [-1, -1], arch: 0, band: 0.36, frame: 0, trim: c('#DCCBAE'), glass: c('#34424E'), brick: 1, walls: ['#B58673'] }, // Student Activities Center: brick striped with cream stone, no windows
+  sacBay: { bay: 3.1, storey: 4.1, win: [0.44, 0.56], arch: 0, band: 0, frame: 0.06, trim: c('#CDBFA4'), glass: c('#38444E'), brick: 0, walls: ['#DBCDB3'] }, // its cream wing walls
+  sacAnnex: { bay: 4.4, storey: 3.5, win: [0.52, 0.72], arch: 0, band: 0, frame: 0.05, trim: c('#CDBFA4'), glass: c('#38444E'), brick: 0, walls: ['#DBCDB3'] }, // the low wing by its pool
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

@@ -214,6 +214,9 @@ def build(r):
                 w = m & ok; hh = H[w] if w.sum() > 3 else np.array([levels[k]])
                 parts.append(dict(g=s, top=float(np.median(hh)), hh=hh, m=m))
     if not parts: return None
+    if r["id"] == "osm/way/422876618": # Parking 9: the survey saw the nanosystems institute's court walkways above its east deck, which is flat
+        for p in parts:
+            if p["g"].centroid.x > 74: p["top"] = -8.32; p["hh"] = np.array([-8.32])
     if L.area < 60 and len(parts) == 1 and parts[0]["top"] - base > 6 and MUL[J, I][inn].sum() > .5 * max(1, CNT[J, I][inn].sum()): parts[0]["top"] = base + 3.2; parts[0]["hh"] = np.array([base + 3.2]) # a shed wholly under a tree
     # keep a minimum height, so flush garage decks are still there
     for p in parts: p["top"] = max(p["top"], high + .35 if med < 1.2 else base + 1.5)
@@ -354,6 +357,13 @@ def main():
     for way, places in MASTS.items():
         for q in places: assert at(q).sum() == 1, q; kind[at(q)] = way
     real = ~np.any([at(q) for q in NOT_TREES], axis=0)
+    # A high roof edge leaning past the mapped outline also reads as a tall tree: against a wall, as high as that roof, and not green
+    roofs = [Polygon(np.array(f).reshape(-1, 2)).buffer(0) for b in S for f in b["footprint"]]; owner = [b for b in S for _ in b["footprint"]]; index = shapely.STRtree(roofs)
+    for k in np.where(real & (kind < 3) & (top > 14))[0]:
+        a, b = int((z[k] - Z0) * 2), int((x[k] - X0) * 2); tip = top[k] + ground(np.array([x[k]]), np.array([z[k]]))[0]
+        if np.median(nv[max(0, a - 3):a + 4, max(0, b - 3):b + 4]) >= .05: continue
+        for q in index.query(Point(x[k], z[k]), predicate="dwithin", distance=2.5):
+            if any(abs(p["top"] - tip) < 3 for p in owner[q]["parts"]): real[k] = False
     a = np.round(np.c_[x * 20, z * 20, top * 20, rad * 20, kind][real]).astype("<i2")
     (OUT / "trees.bin").write_bytes(gzip.compress(a.T.tobytes(), 9))
     # -------- terrain

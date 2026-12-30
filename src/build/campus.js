@@ -22,6 +22,16 @@ import { buildLuskin } from './landmarks/luskin.js';
 import { buildFowler } from './landmarks/fowler.js';
 import { buildWasserman } from './landmarks/wasserman.js';
 import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js';
+import { buildBroad } from './landmarks/broad.js';
+import { buildLaw } from './landmarks/law.js';
+import { buildYrl } from './landmarks/yrl.js';
+import { buildReagan } from './landmarks/reagan.js';
+import { buildCnsi } from './landmarks/cnsi.js';
+import { buildFactor } from './landmarks/factor.js';
+import { buildCogen } from './landmarks/cogen.js';
+import { buildSac } from './landmarks/sac.js';
+import { buildWooden } from './landmarks/wooden.js';
+import { buildHedrick } from './landmarks/hedrick.js';
 
 // Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
 export const LANDMARKS = {
@@ -42,6 +52,16 @@ export const LANDMARKS = {
   'osm/way/407528998': buildLuskin,
   'osm/relation/6287586': buildFowler,
   'osm/way/590016847': buildWasserman,
+  'osm/way/422876535': buildYrl,
+  'osm/relation/12967372': buildBroad,
+  'osm/way/422876640': buildLaw,
+  'osm/relation/2389785': buildReagan,
+  'osm/relation/13007994': buildCnsi,
+  'osm/way/184480980': buildFactor,
+  'osm/way/422876557': buildCogen,
+  'osm/way/422876645': buildSac,
+  'osm/way/422876578': buildWooden,
+  'osm/way/422876571': buildHedrick,
 };
 
 // The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below

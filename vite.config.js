@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 // Lets src/dev.js save screenshots into research/shots/ while developing
@@ -13,4 +13,11 @@ const shots = { name: 'shots', apply: 'serve', configureServer(server) {
     });
   });
 } };
-export default defineConfig({ base: './', plugins: [shots], server: { watch: { ignored: [`${resolve('.claude')}/**`, '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });
+// The fight songs are recordings we may not publish: the dev server plays them from local-audio/ (not in git), and a build never contains them
+const songs = { name: 'songs', apply: 'serve', configureServer(server) {
+  server.middlewares.use('/__song', (req, res) => {
+    const file = resolve('local-audio', `song-${/^\/(usc|ucla)\.m4a$/.exec(req.url)?.[1]}.m4a`); if (!existsSync(file)) { res.statusCode = 204; return res.end(); }
+    res.setHeader('Content-Type', 'audio/mp4'); res.end(readFileSync(file));
+  });
+} };
+export default defineConfig({ base: './', plugins: [shots, songs], server: { watch: { ignored: [`${resolve('.claude')}/**`, '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });

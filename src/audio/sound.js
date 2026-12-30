@@ -1,0 +1,108 @@
+// Plays the game's sounds: listens to the simulation's events and places each sound around the player.
+// The files in public/sounds are made by scripts/game-sounds.py. The fight songs are only there while developing (see vite.config.js).
+import { TOOLS } from '../config.js';
+import { cellCenter } from '../sim/voxels.js';
+
+const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, 'film-usc': 1, 'film-ucla': 1 };
+// gain; near: metres within which it is at full level; gap: least seconds between two of them
+const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, launch: { gain: 0.7, near: 12 }, motor: { gain: 0.4, near: 10 }, boom: { gain: 0.95, near: 38 }, blast: { gain: 1.25, near: 90 }, call: { gain: 0.4 }, whistle: { gain: 0.8, near: 55 },
+  crack: { gain: 1.1, near: 28, gap: 0.12 }, rumble: { gain: 1.7, near: 34 }, block: { gain: 0.8, near: 18, gap: 0.05 }, settle: { gain: 0.75, near: 26, gap: 0.15 } };
+const VOICES = 26, RUMBLES = 4;
+
+// What a cell is made of, from its colour (red wins: brick and tile; dark or blue: glass; the rest: stone, concrete, plaster)
+export function material(grid, k) {
+  const c = grid.color[k], r = ((c >> 11) & 31) / 31, g = ((c >> 5) & 63) / 63, b = (c & 31) / 31;
+  return r > 1.35 * g && r > 1.6 * b && r > 0.09 ? 'brick' : r + g + b < 0.24 || b > r * 1.15 ? 'glass' : 'stone';
+}
+
+export function createSound({ events, tools }) {
+  const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
+  let ctx = null, master = null, bus = null, level = 0.8, on = false, film = null;
+
+  // Files are fetched and decoded before anyone may hear them; the audio itself starts with the first click or key, as browsers ask
+  const decoder = globalThis.OfflineAudioContext && new OfflineAudioContext(1, 1, 48000);
+  async function load(name, url) { try { const r = await fetch(url); if (r.status === 200) buffers.set(name, await decoder.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(`No sound ${name}: ${e.message}`); } }
+  if (decoder) {
+    for (const [name, n] of Object.entries(COUNT)) for (let i = 1; i <= n; i++) { const f = n > 1 ? `${name}-${i}` : name; load(f, `${import.meta.env.BASE_URL}sounds/${f}.m4a`); }
+    if (import.meta.env.DEV) for (const t of ['usc', 'ucla']) load(`song-${t}`, `/__song/${t}.m4a`);
+    for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, true);
+    document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  }
+  function wake() {
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
+    ctx = new AudioContext(); const limit = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.18 });
+    master = new GainNode(ctx, { gain: loud() }); bus = new GainNode(ctx, { gain: 1 }); bus.connect(master); master.connect(limit); limit.connect(ctx.destination);
+  }
+  const loud = () => level ** 1.6;
+
+  const pickOne = (name) => { const n = COUNT[name]; if (n === 1) return buffers.get(name); let i = 1 + Math.floor(Math.random() * n); if (i === last.get(name)) i = (i % n) + 1; last.set(name, i); return buffers.get(`${name}-${i}`); }; // never the same take twice running
+  // Level, side, dullness and lateness of something at a point. Without a point it is simply where you are.
+  function place(at, near) {
+    if (!at) return { gain: 1, pan: 0, tone: 20000, late: 0 };
+    const dx = at.x - ear.x, dy = at.y - ear.y, dz = at.z - ear.z, d = Math.hypot(dx, dy, dz), side = d > 0.5 ? (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d : 0;
+    return { gain: d <= near ? 1 : (near / d) ** 1.25, pan: side * 0.75 * Math.min(1, d / 6), tone: Math.max(500, 20000 / (1 + (Math.max(0, d - near * 0.5) / 45) ** 1.3)), late: Math.min(0.9, d / 343) };
+  }
+  // Starts a sound; returns a handle that can move, change level and stop, or null when it would not be heard
+  function start(name, { at = null, mix = MIX[name.split('-')[0]], gain = 1, rate = 1, loop = false, offset = 0, delay = 0, must = false } = {}) {
+    const buffer = on && ctx?.state === 'running' && pickOne(name); if (!buffer) return null;
+    const key = name.split('-')[0], now = ctx.currentTime, p = place(at, mix.near); if (mix.gap && now - (last.get(`t/${key}`) ?? -9) < mix.gap) return null;
+    if (!loop && (p.gain * gain * mix.gain < 0.004 || (world.size >= VOICES && !must))) return null; if (mix.gap) last.set(`t/${key}`, now);
+    const src = new AudioBufferSourceNode(ctx, { buffer, loop, playbackRate: rate }), low = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: p.tone, Q: 0.3 }), amp = new GainNode(ctx, { gain: loop ? 0 : p.gain * gain * mix.gain }), pan = new StereoPannerNode(ctx, { pan: p.pan });
+    src.connect(low).connect(amp).connect(pan).connect(bus); src.start(now + p.late + delay, offset);
+    const h = {
+      set(to, g = 1) { const q = place(to, mix.near), t = ctx.currentTime; amp.gain.setTargetAtTime(q.gain * g * mix.gain, t, 0.05); pan.pan.setTargetAtTime(q.pan, t, 0.05); low.frequency.setTargetAtTime(q.tone, t, 0.05); },
+      stop(fade = 0.05) { const t = ctx.currentTime; amp.gain.cancelScheduledValues(t); amp.gain.setTargetAtTime(0, t, fade / 3); src.stop(t + fade * 1.6); world.delete(h); },
+    };
+    world.add(h); src.onended = () => { world.delete(h); pan.disconnect(); }; return h;
+  }
+  const vary = (n = 0.06) => 1 + (Math.random() * 2 - 1) * n;
+
+  // ---- what happens in the game
+  events.on('swing', ({ actor, tool }) => { if (actor.kind === 'player') start('swish', { rate: tool === 'kick' ? 0.75 : vary() }); });
+  events.on('hit', ({ point, structure }) => { if (!structure) start('pick-dirt', { at: point, rate: vary() }); });
+  events.on('launch', ({ actor }) => start('launch', { rate: vary(0.04), must: actor.kind === 'player' }));
+  events.on('strike', ({ actor }) => { if (actor.kind === 'player') start('call'); });
+  events.on('explosion', ({ at, radius }) => start(radius >= TOOLS.missile.radius ? 'blast' : 'boom', { at, rate: vary(0.05), must: true }));
+  events.on('cells', ({ structure: s, broken, hurt, cause }) => {
+    if (!on || cause === 'repair') return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
+    if (cause === 'pickaxe') return void start(`pick-${material(g, list[0])}`, { at: cellCenter(g, list[0]), rate: vary() });
+    if (cause !== 'collapse') { if (broken.length > 25) start('settle', { at: mid, delay: 0.45, rate: vary(0.12), gain: Math.min(1, broken.length / 250) }); return; }
+    if (!broken.length) return; let f = falls.get(s);
+    if (!f) { const size = Math.min(1, Math.log10(broken.length + s.cells.falling) / 4); falls.set(s, f = { at: mid, size, fresh: 0, rate: 0, idle: 0, rumble: null }); if (size > 0.27) start('crack', { at: mid, rate: 1.2 - 0.45 * size, gain: 0.5 + 0.5 * size, must: size > 0.5 }); }
+    f.fresh += broken.length; f.idle = 0; f.at = mid;
+  });
+
+  function update(dt, at, yaw) {
+    ear.x = at.x; ear.y = at.y + 1.6; ear.z = at.z; ear.yaw = yaw; if (!on || ctx?.state !== 'running') return;
+    follow(motors, tools.rockets, (r) => start('motor', { at: r, loop: true }), (h, r) => h.set(r));
+    follow(whistles, tools.strikes, (s) => { const len = buffers.get('whistle')?.duration, left = s.due - tools.now; return len && left > 0.1 ? start('whistle', { at: s.at, rate: len / TOOLS.missile.delay, offset: Math.max(0, len * (1 - left / TOOLS.missile.delay)), must: true }) : null; });
+    for (const [s, f] of falls) { // a fall rumbles as loudly as blocks come down, knocks while it lasts, and ends with the last bits settling
+      f.rate += (f.fresh / Math.max(dt, 0.001) - f.rate) * Math.min(1, dt * 9); f.fresh = 0; f.idle += dt; const g = Math.min(1, Math.log10(1 + f.rate) / 3.6);
+      if (f.size > 0.3 && !f.rumble && [...falls.values()].filter((o) => o.rumble).length < RUMBLES) f.rumble = start('rumble', { at: f.at, loop: true, rate: 1.25 - 0.55 * f.size, offset: Math.random() * 2, must: true });
+      f.rumble?.set(f.at, g ** 1.3 * (0.35 + 0.65 * f.size));
+      if (Math.random() < dt * (3 + 14 * g)) start('block', { at: f.at, rate: (1.35 - 0.6 * f.size) * vary(0.18), gain: 0.4 + 0.6 * g });
+      if (f.idle > 0.2) { f.rumble?.stop(0.4 + 0.9 * f.size); if (f.size > 0.35) start('settle', { at: f.at, rate: (1.25 - 0.45 * f.size) * vary(0.08), gain: 0.3 + 0.7 * f.size }); falls.delete(s); }
+    }
+  }
+  function follow(map, list, make, move) { // one sound for as long as its thing exists
+    for (const it of list) { let h = map.get(it); if (!h && (h = make(it))) map.set(it, h); if (h) move?.(h, it); }
+    for (const [it, h] of map) if (!list.includes(it)) { h.stop(0.04); map.delete(it); }
+  }
+  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); }
+
+  // ---- the film of the side you picked: its effects, and the fight song when there is one
+  function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; f.amp.gain.setTargetAtTime(0, t, fade / 3); for (const s of f.list) s.stop(t + fade * 1.6); }
+  return {
+    update, filmEnd,
+    level(v) { // a ramp with an end time: a browser may not run an open-ended fade while all is silent, and the next sound would slip through a mute
+      level = v; if (!ctx) return; const g = master.gain, t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(loud(), t + 0.05);
+    },
+    playing(yes) { if (on && !yes) quiet(); on = yes; if (yes) filmEnd(0.8); }, // the game stands still, or carries on behind the map: either way its sounds stop
+    film(team, from = 0) {
+      filmEnd(0.05); if (!ctx) return; const amp = new GainNode(ctx, { gain: 1 }), list = []; amp.connect(master);
+      for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }); s.connect(amp); s.start(0, from); list.push(s); }
+      film = { amp, list };
+    },
+    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, film: !!film, level }; }, get context() { return ctx; }, get out() { return master; },
+  };
+}

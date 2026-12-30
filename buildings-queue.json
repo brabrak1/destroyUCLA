@@ -93,7 +93,7 @@
   {"order":92,"tier":3,"id":"osm/way/185081403","slug":"way-185081403","name":"Entrepreneurs Hall","area":1701,"status":"pending","rounds":0},
   {"order":93,"tier":3,"id":"osm/way/422876638","slug":"way-422876638","name":"Saxon Residential Suites","area":1691,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":94,"tier":3,"id":"osm/way/964842613","slug":"way-964842613","name":"Centennial Hall","area":1680,"status":"pending","rounds":0},
-  {"order":95,"tier":3,"id":"osm/way/1083630084","slug":"way-1083630084","name":"Sproul Hall","area":1679,"status":"pending","rounds":0},
+  {"order":95,"tier":3,"id":"osm/way/1083630084","slug":"way-1083630084","name":"Sproul Hall","area":1679,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":96,"tier":3,"id":"osm/way/422876532","slug":"way-422876532","name":"Campus Services Building 1","area":1676,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":97,"tier":3,"id":"osm/way/422876656","slug":"way-422876656","name":"Wooden West","area":1592,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":98,"tier":3,"id":"osm/way/422876602","slug":"way-422876602","name":"North Campus Student Center","area":1576,"status":"pending","rounds":0},

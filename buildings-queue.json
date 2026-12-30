@@ -103,7 +103,7 @@
   {"order":102,"tier":3,"id":"osm/way/422876630","slug":"way-422876630","name":"Rieber Vista","area":1490,"status":"pending","rounds":0},
   {"order":103,"tier":3,"id":"osm/way/230758451","slug":"way-230758451","name":"School of Public Health","area":1469,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":104,"tier":3,"id":"osm/way/964822668","slug":"way-964822668","name":"Clinical Research","area":1432,"status":"pending","rounds":0},
-  {"order":105,"tier":3,"id":"osm/way/230758455","slug":"way-230758455","name":"UCLA School of Dentistry","area":1396,"status":"pending","rounds":0},
+  {"order":105,"tier":3,"id":"osm/way/230758455","slug":"way-230758455","name":"UCLA School of Dentistry","area":1396,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":106,"tier":3,"id":"osm/way/422876620","slug":"way-422876620","name":"Parking E","area":1357,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":107,"tier":3,"id":"osm/way/422876552","slug":"way-422876552","name":"Evergreen Residential Building","area":1312,"status":"pending","rounds":0},
   {"order":108,"tier":3,"id":"osm/way/422876637","slug":"way-422876637","name":"Hitch Residential Suites","area":1284,"status":"pending","rounds":0},

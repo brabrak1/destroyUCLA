@@ -27,4 +27,5 @@ export const LOOKS = {
   'osm/way/422876698': {"style":"romanesque","wall":"#B98F7C","note":"Small corner pavilion, not parking. Aerial: red roof edge; walls guessed to match the Student Activities Center."},
   'osm/way/422876645': {"style":"romanesque","wall":"#B98F7C","note":"Photos: brick striped with cream stone, tall pillared porch, clay tile roof."},
   'osm/way/422876695': {"style":"romanesque","wall":"#B98F7C","note":"Small corner pavilion. Aerial: red roof edge; walls guessed to match the Student Activities Center."},
+  'osm/way/422876522': {"style":"blank","wall":"#DDD6C9","note":"Photos: off-white concrete, mostly blank, open stair tower with pink stripes. Roof grey as surveyed."},
 };

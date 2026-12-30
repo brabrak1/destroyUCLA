@@ -156,4 +156,5 @@ export const LOOKS = {
   'osm/way/422876665': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
   'osm/way/232683311': {"style":"plain","wall":"#CBBBA4","roof":"#B4B8B0","tile":false,"note":"No photo (search blocked). Aerial: grey stands around home plate. Walls guessed."},
   'osm/way/422876720': {"style":"plain","wall":"#CBBBA4","roof":"#7C8E86","tile":false,"note":"No photo (search blocked). Aerial: grey-green metal roof. Walls guessed, matched to the stands."},
+  'osm/way/422876694': {"style":"plain","wall":"#B9AC97","tile":false,"note":"Unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
 };

@@ -44,7 +44,7 @@
   {"order":43,"tier":3,"id":"osm/way/422876661","slug":"way-422876661","name":"Sproul Hall","area":4087,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":44,"tier":3,"id":"osm/relation/6287595/young-hall","slug":"relation-6287595-young-hall","name":"Young Hall","area":3981,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":45,"tier":3,"id":"osm/way/422876623","slug":"way-422876623","name":"Peter Morton Medical Building","area":3855,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":46,"tier":3,"id":"osm/way/188532291","slug":"way-188532291","name":"Straus Stadium","area":3445,"status":"approved","rounds":0,"note":"Batch look"},
+  {"order":46,"tier":3,"id":"osm/way/188532291","slug":"way-188532291","name":"Straus Stadium","area":3445,"status":"approved","rounds":0,"note":"hand-built"},
   {"order":47,"tier":3,"id":"osm/way/422876590","slug":"way-422876590","name":"Life Sciences Building","area":3437,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":48,"tier":3,"id":"osm/way/422876598","slug":"way-422876598","name":"Melnitz Hall","area":3347,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":49,"tier":3,"id":"osm/relation/6287583","slug":"relation-6287583","name":"Canyon Point","area":3273,"status":"approved","rounds":0,"note":"Batch look"},

@@ -190,4 +190,5 @@ export const LOOKS = {
   'osm/relation/6287591': {"style":"plain","wall":"#DCD3BE","tile":false,"note":"Photo: low cream block walls, deep flat canopy. Roof grey as surveyed."},
   'osm/way/422876651': {"style":"plain","wall":"#DCD3BE","tile":false,"note":"Matches the photographed Lab School building: cream block walls, flat roof."},
   'osm/way/854806689': {"style":"collegiate","wall":"#B98974","tile":false,"note":"Photos of the Anderson complex: red-brown brick with cream bands, square windows. Roof tan-grey as surveyed."},
+  'osm/way/184488678': {"style":"collegiate","wall":"#B98974","tile":false,"note":"Photos of the Anderson complex: red-brown brick with cream bands, square windows. Roof flat in the aerial."},
 };

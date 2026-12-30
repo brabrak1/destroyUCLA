@@ -4,4 +4,5 @@
 //   wall    wall colour in daylight     roof   roof colour     tile   true / false: clay tiles or a flat roof surface
 export const LOOKS = {
   'osm/way/422876617': {"style":"parking","wall":"#CDBFA6","roof":"#A9B4B8","tile":false,"note":"Photo of the top deck: buff concrete parapets. Aerial: blue-grey deck. Side openings not seen."},
+  'osm/way/422876532': {"style":"plain","wall":"#CDBFA8","roof":"#E4E2DB","tile":false,"note":"No photo found. Aerial: white flat roof; wall colour guessed from the neighbours."},
 };

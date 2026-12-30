@@ -172,4 +172,5 @@ export const LOOKS = {
   'osm/way/422876637': {"style":"stucco","wall":"#A3947F","roof":"#CCD2C7","tile":false,"note":"Photos: weathered grey-brown shingles and siding, small windows, no brick. Roof from the aerial."},
   'osm/way/964842613': {"style":"hall","wall":"#C49A85","roof":"#D2D7CE","tile":false,"note":"No photo (search blocked). Aerial: near-white flat roofs. Rose brick guessed; Centennial and Olympic matched."},
   'osm/way/964842615': {"style":"hall","wall":"#C49A85","roof":"#D2D7CE","tile":false,"note":"No photo (search blocked). Aerial: near-white flat roofs. Rose brick guessed; Centennial and Olympic matched."},
+  'osm/way/422876634': {"style":"stucco","wall":"#A3947F","roof":"#A3AAA0","tile":false,"note":"Photos: weathered grey-brown shingles and siding, small windows, no brick. Roof from the aerial."},
 };

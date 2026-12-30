@@ -152,7 +152,7 @@
   {"order":151,"tier":3,"id":"osm/way/422876521","slug":"way-422876521","name":"Ahmanson-Lovelace Brain Mapping Center","area":752,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":152,"tier":3,"id":"osm/way/422876539","slug":"way-422876539","name":"Delta Terrace","area":678,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":153,"tier":3,"id":"osm/way/422876653","slug":"way-422876653","name":"University Residence","area":669,"status":"pending","rounds":0},
-  {"order":154,"tier":3,"id":"osm/way/422876634","slug":"way-422876634","name":"Hitch Residential Suites","area":543,"status":"pending","rounds":0},
+  {"order":154,"tier":3,"id":"osm/way/422876634","slug":"way-422876634","name":"Hitch Residential Suites","area":543,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":155,"tier":3,"id":"osm/relation/6287591","slug":"relation-6287591","name":"UCLA Lab School","area":494,"status":"pending","rounds":0},
   {"order":156,"tier":3,"id":"osm/way/1026506158","slug":"way-1026506158","name":"Ostin Music Center B","area":476,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":157,"tier":3,"id":"osm/way/422876613","slug":"way-422876613","name":"Park Pool Locker Rooms","area":448,"status":"approved","rounds":0,"note":"Batch look"},

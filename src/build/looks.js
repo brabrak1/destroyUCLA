@@ -77,4 +77,5 @@ export const LOOKS = {
   'osm/way/422876593': {"style":"collegiate","wall":"#BE8C78","tile":false,"note":"Photos: orange brick, pale stone bands and base, rows of square windows."},
   'osm/way/422876601': {"style":"collegiate","wall":"#BE8C78","tile":false,"note":"Photos of the Gonda centre: orange-red brick, rows of square windows, glass corner. Flat roof."},
   'osm/way/422876588': {"style":"collegiate","wall":"#B58674","tile":false,"note":"Photos: red brick with pale panels and glass. Aerial: white roof."},
+  'osm/way/422876590': {"style":"collegiate","wall":"#BF9A88","tile":false,"note":"Photos: pale concrete frame and bands with red-brown brick panels."},
 };

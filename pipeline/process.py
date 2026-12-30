@@ -72,7 +72,7 @@ for r in raw:
     if inside: r["name"], r["src"] = inside[0], "osm-point"
     elif wiki or "labschool" in t.get("website", ""): r["name"], r["src"] = wiki or "UCLA Lab School", "osm-wikipedia"
     elif around: r["name"], r["src"] = around[0][1], "osm-area"
-MANUAL = {"osm/way/232480959": "Drake Stadium"}  # the grandstand along Marshall Field
+MANUAL = {"osm/way/232480959": "Drake Stadium", "osm/way/422876698": "Pavilion by Student Activities Center (SAC)"}  # the grandstand along Marshall Field
 for r in raw:
     if r["id"] in MANUAL: r["name"], r["src"] = MANUAL[r["id"]], "manual"
 known = [r for r in raw if "name" in r and r["src"] == "osm"]
@@ -88,6 +88,7 @@ for i, r in enumerate(raw):
     over = [raw[j]["p"] for j in tree.query(r["p"], predicate="intersects") if j < i]
     r["q"] = r["p"].difference(unary_union(over).buffer(.05)).buffer(-.2).buffer(.2, join_style=2) if over else r["p"]
 
+HAND_BUILT = {"osm/way/422876626", "osm/way/422876632", "osm/way/422876581"} # Powell, Royce, Kerckhoff: modelled on their measured parts, so those must not move
 # ---------------------------------------------------------------- measured roof levels -> parts and walls
 def main_angle(p):
     acc = 0j
@@ -175,6 +176,23 @@ def build(r):
                 if s < small:
                     m = c == i; ring = nd.binary_dilation(m) & ~m
                     if ring.any(): lab[m] = np.bincount(lab[ring]).argmax()
+    # A tree over the roof reads as a tall thin tower. Leaves send back several echoes and are green from the air, roofs do neither: such spots take the level beside them
+    if r["id"] not in HAND_BUILT:
+        many, all_ = (np.where(inn, g[J, I], 0).reshape(nv, 2, nu, 2).sum((1, 3)).astype(float) for g in (MUL, CNT))
+        px4 = AIR[np.clip(((gz - Z0) / AS).astype(int), 0, AIR.shape[0] - 1), np.clip(((gx - X0) / AS).astype(int), 0, AIR.shape[1] - 1)].astype(float); green = (px4[..., 3] - px4[..., 0]) / np.maximum(1, px4[..., 3] + px4[..., 0])
+        within = shapely.contains_xy(L, gu, gv) # the grid runs past the outline
+        for _ in range(4):
+            changed = False
+            for k in np.argsort(levels)[::-1]:
+                c, n = nd.label(lab == k)
+                for i in range(1, n + 1):
+                    m = c == i; ring = nd.binary_dilation(m) & ~m & within; mi = m & within
+                    if mi.sum() > 150 or not mi.any() or not ring.any(): continue
+                    low = np.bincount(lab[ring], minlength=len(levels)); low[[q for q in range(len(levels)) if levels[q] > levels[k] - 2.5]] = 0
+                    if low.sum() < .3 * ring.sum(): continue
+                    leaf = many[m].sum() / max(1, all_[m].sum()); g_ = np.median(green[mi])
+                    if (leaf > .4 and g_ > .03) or (leaf > .6 and mi.sum() < 60): lab[m] = low.argmax(); changed = True
+            if not changed: break
     for k in range(len(levels)):
         c, n = nd.label(lab == k)
         for i in range(1, n + 1):
@@ -186,6 +204,7 @@ def build(r):
                 w = m & ok; hh = H[w] if w.sum() > 3 else np.array([levels[k]])
                 parts.append(dict(g=s, top=float(np.median(hh)), hh=hh, m=m))
     if not parts: return None
+    if L.area < 60 and len(parts) == 1 and parts[0]["top"] - base > 6 and MUL[J, I][inn].sum() > .5 * max(1, CNT[J, I][inn].sum()): parts[0]["top"] = base + 3.2; parts[0]["hh"] = np.array([base + 3.2]) # a shed wholly under a tree
     # keep a minimum height, so flush garage decks are still there
     for p in parts: p["top"] = max(p["top"], high + .35 if med < 1.2 else base + 1.5)
     out = []

@@ -3,6 +3,7 @@
 //   bay, storey: metres between windows / floors   win: [width, height] share of the bay / storey
 //   arch: round tops (0..1)   band: stone course at each floor   ribbon: windows run on without piers
 import * as THREE from 'three';
+import { LOOKS } from './looks.js';
 const c = (h) => new THREE.Color(h);
 export const STYLES = {
   romanesque: { bay: 3.4, storey: 4.6, win: [0.46, 0.62], arch: 1, band: 0.22, frame: 0.12, trim: c('#E2D3B6'), glass: c('#2E3A45'), brick: 1, walls: ['#B5735B', '#BC7D63', '#AE6C57'] },
@@ -13,6 +14,23 @@ export const STYLES = {
   parking: { bay: 9, storey: 3.2, win: [0.94, 0.5], arch: 0, band: 0, frame: 0, trim: c('#BDB6AA'), glass: c('#1C1B1A'), brick: 0, walls: ['#C2B9AA', '#B9AF9F'] },
   hall: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0.16, frame: 0.08, trim: c('#E3D8C5'), glass: c('#37454F'), brick: 1, walls: ['#C08A6E', '#D3BFA0', '#B77A62'] },
   plain: { bay: 6, storey: 4.2, win: [0.28, 0.3], arch: 0, band: 0, frame: 0.05, trim: c('#CFC8BB'), glass: c('#39434B'), brick: 0, walls: ['#C8BFAF', '#BDB4A6', '#D2C6B2'] },
+  blank: { bay: 9, storey: 4.5, win: [0.2, 0.35], arch: 0, band: 0, frame: 0.05, trim: c('#DDD6C9'), glass: c('#39434B'), brick: 0, walls: ['#D8D0C2'] }, // nearly windowless: halls, gyms, stages
+  blankBrick: { bay: 9, storey: 4.5, win: [0.2, 0.35], arch: 0, band: 0, frame: 0.05, trim: c('#DDD6C9'), glass: c('#39434B'), brick: 1, walls: ['#AE7966'] },
+  stucco: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0, frame: 0.05, trim: c('#E3D8C5'), glass: c('#2E3A45'), brick: 0, walls: ['#D9CDB8'] },
+  brickRibbon: { bay: 5.5, storey: 4.2, win: [0.94, 0.4], arch: 0, band: 0, frame: 0.05, trim: c('#DDD2BE'), glass: c('#34424E'), brick: 1, walls: ['#B07A66'] },
+  fins: { bay: 1.6, storey: 4, win: [0.74, 0.9], arch: 0, band: 0, frame: 0, trim: c('#E8E5DD'), glass: c('#34424E'), brick: 0, walls: ['#E5E3DC'] }, // slim uprights in front of glass
+  gallery: { bay: 5.2, storey: 3.9, win: [0.97, 0.6], arch: 0, band: 0, frame: 0, trim: c('#BCA680'), glass: c('#2B3032'), brick: 0, walls: ['#6A5A50'] }, // open galleries: dark ribbons between brown parapets (Bunche's low wing)
+  murphy: { bay: 3.8, storey: 4.47, win: [0.4, 0.52], arch: 0, band: 0, frame: 0.16, trim: c('#D9CDB8'), glass: c('#35434E'), brick: 1, walls: ['#A97F73'] }, // Murphy Hall: stone-framed windows in red-brown brick
+  engviBrick: { bay: 5, storey: 4.6, win: [0.54, 0.62], arch: 0, band: 0, frame: 0.1, trim: c('#5A6465'), glass: c('#3F7276'), brick: 1, walls: ['#B57C66'] }, // Engineering VI: teal windows in dark frames
+  engviGlass: { bay: 1.5, storey: 4.6, win: [0.93, 0.88], arch: 0, band: 0, frame: 0, trim: c('#A7B5B3'), glass: c('#4A8385'), brick: 0, walls: ['#9FB0AE'] }, // its glass corners and bays
+  engviMetal: { bay: 3.9, storey: 4.6, win: [0.88, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#8F9593'), glass: c('#3D5A62'), brick: 0, walls: ['#A5A6A2'] }, // its metal panels with paired windows
+  engviLouvre: { bay: 1.3, storey: 4.6, win: [0.88, 0.5], arch: 0, band: 0, frame: 0, trim: c('#9DA39E'), glass: c('#3F7276'), brick: 0, walls: ['#B9B497'] }, // its corner tower: glass between louvred bands
+  boelter: { bay: 7.4, storey: 4.3, win: [0.97, 0.42], arch: 0, band: 0, frame: 0.05, trim: c('#D8D3C4'), glass: c('#34424E'), brick: 1, walls: ['#A76F62'] }, // Boelter Hall: window ribbons between red-brown brick spandrels
+  luskin: { bay: 2.7, storey: 3.05, win: [0.52, 0.55], arch: 0, band: 0, frame: 0.13, trim: c('#D3C5A7'), glass: c('#3A4A5A'), brick: 1, walls: ['#BA8B73'] }, // Luskin Conference Center: stone-framed hotel windows in brick
+  luskinStone: { bay: 2.7, storey: 3.05, win: [0.52, 0.55], arch: 0, band: 0, frame: 0.05, trim: c('#8E8672'), glass: c('#3A4A5A'), brick: 0, walls: ['#D3C5A7'] }, // the same in its buff stone
+  luskinHall: { bay: 3.6, storey: 4.8, win: [0.56, 0.58], arch: 0, band: 0, frame: 0.2, trim: c('#D3C5A7'), glass: c('#34424E'), brick: 1, walls: ['#BA8B73'] }, // its big windows on the lower floors
+  luskinMetal: { bay: 4.05, storey: 2.7, win: [0.4, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#7E8484'), glass: c('#3A5468'), brick: 0, walls: ['#A3A8A8'] }, // its metal top floor
+  luskinGlass: { bay: 1.6, storey: 4.5, win: [0.94, 0.96], arch: 0, band: 0, frame: 0, trim: c('#4A4D4F'), glass: c('#3E5668'), brick: 0, walls: ['#4A5156'] }, // its lobby glass in dark bars
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 
@@ -26,6 +44,7 @@ const RULES = [
   [/Cogen|Services|Safety|Stadium|Aquatics|Recreation|Library Facility|Plant|Police|Tennis|Intramural|Building by|Kiosk|Units|Locker/i, 'plain'],
 ];
 export function styleFor(def) {
+  const own = LOOKS[def.id]?.style; if (own) { if (!STYLES[own]) throw new Error(`no style ${own}`); return own; }
   for (const [re, name] of RULES) if (re.test(def.name)) return name;
   return 'collegiate';
 }

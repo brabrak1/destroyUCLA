@@ -90,5 +90,8 @@ export function createCollision(registry, terrain, trees = null) {
     }
     return best === Infinity ? null : { t: best, structure, cell, point: { x: o.x + d.x * best, y: o.y + d.y * best, z: o.z + d.z * best } };
   }
-  return { resolve, floorAt, ceilingAt, raycast };
+  // Where a body put down at x, z stands: on paving or steps laid over the ground, not sunk into them
+  const standAt = (x, z) => floorAt(x, z, terrain.heightAt(x, z) + 0.6);
+
+  return { resolve, floorAt, standAt, ceilingAt, raycast };
 }

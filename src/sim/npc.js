@@ -75,7 +75,7 @@ export function createNpcs({ registry, destruction, collision, terrain, paths, i
       const far = Math.hypot(s.x - focus.x, s.z - focus.z) > 150;
       if (far && npc.state !== 'flung') {
         const l = Math.hypot(intent.x, intent.z); s.moved = 0;
-        if (l) { const m = Math.min(l, intent.speed * dt); s.x += (intent.x / l) * m; s.z += (intent.z / l) * m; s.y = terrain.heightAt(s.x, s.z); s.moved = m; }
+        if (l) { const m = Math.min(l, intent.speed * dt); s.x += (intent.x / l) * m; s.z += (intent.z / l) * m; s.y = collision.standAt(s.x, s.z); s.moved = m; }
       } else npc.mover.step(dt, intent);
       if (npc.state === 'walk' && s.moved < intent.speed * dt * 0.2) { npc.still += dt; if (npc.still > 1.5) { if (npc.target && registry.distanceTo(npc.target, s.x, s.z) < 8) { npc.state = 'work'; npc.work = 0; } else { npc.path.shift(); npc.still = 1; if (!npc.path.length) { npc.state = 'scan'; npc.wait = 1; } } } } else npc.still = 0;
     }

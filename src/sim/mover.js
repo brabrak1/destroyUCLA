@@ -41,7 +41,7 @@ export function createMover(collision, terrain, inside = () => true) {
     s.moved = Math.hypot(s.x - x0, s.z - z0);
     return s;
   }
-  function place(x, z, y = 1e4) { Object.assign(s, { x, z, vx: 0, vz: 0, kx: 0, kz: 0, vy: 0, flung: 0, grounded: true }); s.y = y < 1e4 ? y : terrain.heightAt(x, z); }
+  function place(x, z, y = 1e4) { Object.assign(s, { x, z, vx: 0, vz: 0, kx: 0, kz: 0, vy: 0, flung: 0, grounded: true }); s.y = y < 1e4 ? y : collision.standAt(x, z); }
   function fling(dx, dz, push, lift) { const l = Math.hypot(dx, dz) || 1; s.kx = (dx / l) * push; s.kz = (dz / l) * push; s.vy = lift; s.grounded = false; s.flung = 1.1; }
   return { state: s, step, place, fling };
 }

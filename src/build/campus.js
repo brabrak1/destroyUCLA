@@ -7,29 +7,75 @@ import { styleFor } from './styles.js';
 import { buildRoyce } from './landmarks/royce.js';
 import { buildPowell } from './landmarks/powell.js';
 import { buildKerckhoff } from './landmarks/kerckhoff.js';
+import { buildBunche } from './landmarks/bunche.js';
+import { buildDrake } from './landmarks/drake.js';
+import { buildPauley } from './landmarks/pauley.js';
+import { buildAckerman, buildAckermanBridge } from './landmarks/ackerman.js';
+import { buildMurphy } from './landmarks/murphy.js';
+import { buildHaines } from './landmarks/haines.js';
+import { buildEngineeringVI } from './landmarks/engineering-vi.js';
+import { buildMoore } from './landmarks/moore.js';
+import { buildKaplan } from './landmarks/kaplan.js';
+import { buildBoelter } from './landmarks/boelter.js';
+import { buildLuskin } from './landmarks/luskin.js';
+import { buildFowler } from './landmarks/fowler.js';
 import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js';
 
-export const LANDMARKS = { 'osm/way/422876632': buildRoyce, 'osm/way/422876626': buildPowell, 'osm/way/422876581': buildKerckhoff };
+// Each hand-made building: (mesh, d) => draw it; a build function may carry .interior = (d) => plan (see readPlan in sim/voxels.js)
+export const LANDMARKS = {
+  'osm/way/422876632': buildRoyce,
+  'osm/way/422876626': buildPowell,
+  'osm/way/422876581': buildKerckhoff,
+  'osm/relation/12967374': buildBunche,
+  'osm/way/232480959': buildDrake,
+  'osm/way/422876622': buildPauley,
+  'osm/way/422876518': buildAckerman,
+  'osm/way/422876519': buildAckermanBridge,
+  'osm/way/422876600': buildMurphy,
+  'osm/way/422876570': buildHaines,
+  'osm/way/184444681': buildEngineeringVI,
+  'osm/way/422876599': buildMoore,
+  'osm/way/422876575': buildKaplan,
+  'osm/relation/6287582': buildBoelter,
+  'osm/way/407528998': buildLuskin,
+  'osm/relation/6287586': buildFowler,
+};
+
+// The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below
+export const sites = (data) => [janssSteps(data), bruinPlaza(), shapiroFountain()].filter(Boolean);
+
+// A landmark with its own outside steps carries .stairs = [mapped stair ids it replaces] and .grade = (u, v, h) => height,
+// which shapes the ground around it in its local metres. Runs first, so everything else sees the finished ground.
+function gradeGround(d, fn, terrain) {
+  const { heights, W, H, x0, z0 } = terrain, [cx, cz] = d.center, c = Math.cos(d.angle), s = Math.sin(d.angle), R = 100;
+  for (let j = Math.max(0, Math.ceil(cz - R - z0)); j <= Math.min(H - 1, cz + R - z0); j++) for (let i = Math.max(0, Math.ceil(cx - R - x0)); i <= Math.min(W - 1, cx + R - x0); i++) {
+    const dx = i + x0 - cx, dz = j + z0 - cz, k = j * W + i; heights[k] = fn(dx * c + dz * s, dz * c - dx * s, heights[k]);
+  }
+}
 
 export function buildCampus(data, terrain, registry) {
   const meshes = [];
+  const places = sites(data);
+  for (const d of data.structures) if (LANDMARKS[d.id]?.grade) gradeGround(d, LANDMARKS[d.id].grade, terrain);
+  for (const d of places) if (d.grade) gradeGround(d, d.grade, terrain);
   const add = (d, draw) => {
     const m = new StructureMesh(); draw(m);
     const tris = { position: Float32Array.from(m.position), normal: Float32Array.from(m.normal), color: Float32Array.from(m.color) };
-    const { center, base, angle, walls, draw: _, ...rest } = d;
-    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, landmark: !!d.landmark || d.id in LANDMARKS, place: { x: center[0], y: base, z: center[1], angle } }, tris);
+    const { center, base, angle, walls, draw: _, grade: _g, stairs: _s, ...rest } = d;
+    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, landmark: !!d.landmark || d.id in LANDMARKS, interior: LANDMARKS[d.id]?.interior?.(d) ?? d.interior ?? null, place: { x: center[0], y: base, z: center[1], angle } }, tris);
     meshes.push({ structure: s, tris, face: Float32Array.from(m.face), kind: Uint8Array.from(m.kind) });
   };
   for (const d of data.structures) add(d, (m) => (LANDMARKS[d.id] ?? buildGeneric)(m, d));
-  for (const d of [janssSteps(data), bruinPlaza(), shapiroFountain()]) if (d) add(d, (m) => d.draw(m, terrain));
+  for (const d of places) add(d, (m) => d.draw(m, terrain));
   return meshes;
 }
 
 // Every other mapped stairway: treads on the real slope. Scenery, not destructible.
 export function buildStairs(data, terrain) {
   const m = new StructureMesh(), top = new THREE.Color('#CFC6B6'), front = new THREE.Color('#A79E90');
+  const replaced = new Set([...Object.values(LANDMARKS), ...sites(data)].flatMap((b) => b.stairs ?? []));
   for (const s of data.stairs) {
-    if (s.name === 'Janss Steps') continue;
+    if (s.name === 'Janss Steps' || replaced.has(s.id)) continue;
     const p = []; for (let i = 0; i < s.line.length; i += 2) p.push([s.line[i], s.line[i + 1]]);
     let total = 0; for (let i = 1; i < p.length; i++) total += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
     const n = Math.max(2, Math.min(400, Math.round(Math.abs(s.y1 - s.y0) / 0.16))), up = s.y1 > s.y0;

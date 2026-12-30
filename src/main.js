@@ -107,11 +107,11 @@ async function start() {
       if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && aim.t < 34 ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
     figure.update(dt, s, player.heading, player.using && player.tool === 'wrench'); figure.root.visible = !free && camDist > 0.9;
-    for (const n of npcs.all) { const show = n.active && Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z) < 260; n.figure.root.visible = show; if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
+    for (const n of npcs.all) { const show = !free && n.active && Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z) < 260; n.figure.root.visible = show; if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
     if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt);
-    ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, innerWidth, innerHeight);
+    ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const shown = hud.showTarget(aim?.structure ?? null, near); hud.update(dt, player.actor);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     return shown;
@@ -124,7 +124,7 @@ async function start() {
   const prepare = () => {
     if (making >= 0) return; const s = player.mover.state; let best = null, d = 300;
     for (const t of registry.list) if (!t.grid) { const e = Math.hypot(Math.max(t.box.x0 - s.x, 0, s.x - t.box.x1), Math.max(t.box.z0 - s.z, 0, s.z - t.box.z1)); if (e < d) { d = e; best = t; } }
-    if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris } }); }
+    if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris, interior: best.interior } }); }
   };
   // Fewer pixels if the computer cannot keep up; put back if that did not help (the browser itself was the limit)
   let scale = Math.min(devicePixelRatio, 1.5), sum = 0, count = 0, before = 0; const full = scale;
@@ -142,6 +142,9 @@ async function start() {
   }
   ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); requestAnimationFrame(loop);
   await status(''); $('#sides').hidden = false;
-  if (import.meta.env.DEV) window.campus = { data, registry, destruction, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, goTo, play, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+  if (import.meta.env.DEV) {
+    window.campus = { data, registry, destruction, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, goTo, play, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    (await import('./dev.js')).addDevTools(window.campus);
+  }
 }
 start().catch((e) => { console.error(e); $('#status').textContent = `Could not load the campus: ${e.message}`; });

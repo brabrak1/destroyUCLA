@@ -3,14 +3,22 @@
 import * as THREE from 'three';
 import { KIND } from './mesh.js';
 import { Builder } from './kit.js';
+import { LOOKS } from './looks.js';
 import { STYLES, STYLE_NAMES, styleFor, hash } from './styles.js';
 
 export const localToWorld = (d) => { const c = Math.cos(d.angle), s = Math.sin(d.angle); return (u, v) => [d.center[0] + u * c - v * s, d.center[1] + u * s + v * c]; };
 export const builderFor = (mesh, d, y = 0) => new Builder(mesh.layers, { x: d.center[0], y, z: d.center[1], angle: -d.angle }, 0);
 
+function covers(d, p, x, z) { // is this spot under the roof part?
+  const c = Math.cos(d.angle), s = Math.sin(d.angle), dx = x - d.center[0], dz = z - d.center[1], u = dx * c + dz * s, v = dz * c - dx * s; let inside = false;
+  for (const r of p.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > v !== r[j + 1] > v && u < r[i] + ((v - r[i + 1]) * (r[j] - r[i])) / (r[j + 1] - r[i + 1])) inside = !inside;
+  return inside;
+}
+
 export function wallPieces(d) {
   const all = d.walls.map(([x0, z0, x1, z1, low, top, part, ccw]) => {
-    const l = Math.hypot(x1 - x0, z1 - z0) || 1, k = ccw ? 1 : -1;
+    const l = Math.hypot(x1 - x0, z1 - z0) || 1; let k = ccw ? 1 : -1;
+    const side = (o) => covers(d, d.parts[part], (x0 + x1) / 2 + ((z1 - z0) / l) * k * o, (z0 + z1) / 2 - ((x1 - x0) / l) * k * o); if (side(0.15) && !side(-0.15)) k = -k; // a wall faces away from its own roof, also around a courtyard
     return { x0, z0, x1, z1, l, outside: low === null, low: low ?? d.base, top, part, n: [((z1 - z0) / l) * k, 0, (-(x1 - x0) / l) * k] };
   });
   // Walls between roof levels come in 1 m pieces: join the ones in line, so they are wide enough for windows
@@ -53,11 +61,12 @@ export function drawWalls(mesh, d, style, color, skip = () => false) {
 }
 
 export function drawRoofs(mesh, d, skip = () => false) {
-  const world = localToWorld(d), b = builderFor(mesh, d);
+  const world = localToWorld(d), b = builderFor(mesh, d), look = LOOKS[d.id] ?? {};
   d.parts.forEach((p, i) => {
     if (skip(p, i)) return;
     const color = new THREE.Color().setRGB(p.color[0] / 255, p.color[1] / 255, p.color[2] / 255, THREE.SRGBColorSpace);
-    if (p.tile) color.lerp(new THREE.Color('#B4603F'), 0.45); else color.lerp(new THREE.Color('#A9A398'), 0.15);
+    const tile = look.tile ?? p.tile;
+    if (look.roof) color.set(look.roof).multiplyScalar(0.96 + 0.08 * hash(`${d.id}${i}`)); else if (tile) color.lerp(new THREE.Color('#B4603F'), 0.45); else color.lerp(new THREE.Color('#A9A398'), 0.15);
     if (p.hip) { // measured eaves and ridge
       const [u0, v0, u1, v1] = p.hip.box; mesh.layers.roof.color = color;
       b.hipRoof(u0, u1, v0, v1, p.top - 0.05, p.hip.ridge - p.top, { overhang: 0.5, soffit: 'castStone', fascia: 0.2 });
@@ -66,13 +75,13 @@ export function drawRoofs(mesh, d, skip = () => false) {
     const all = rings.flat();
     for (const f of THREE.ShapeUtils.triangulateShape(rings[0], rings.slice(1))) {
       const q = f.map((k) => { const [x, z] = world(all[k].x, all[k].y); return [x, p.top, z, all[k].x, all[k].y]; });
-      mesh.triangle(q[0], q[1], q[2], 0, 1, 0, p.tile ? KIND.tile : KIND.gravel, color);
+      mesh.triangle(q[0], q[1], q[2], 0, 1, 0, tile ? KIND.tile : KIND.gravel, color);
     }
   });
 }
 
 export function buildGeneric(mesh, d) {
   const style = styleFor(d), s = STYLES[style], h = hash(d.name);
-  const color = new THREE.Color(s.walls[Math.floor(h * s.walls.length)]).multiplyScalar(0.94 + 0.12 * hash(d.id));
+  const own = LOOKS[d.id]?.wall, color = own ? new THREE.Color(own) : new THREE.Color(s.walls[Math.floor(h * s.walls.length)]).multiplyScalar(0.94 + 0.12 * hash(d.id));
   drawWalls(mesh, d, style, color); drawRoofs(mesh, d);
 }

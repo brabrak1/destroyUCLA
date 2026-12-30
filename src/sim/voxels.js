@@ -28,7 +28,7 @@ export function buildGrid(s, terrain) {
   u0 -= 0.02 + c; v0 -= 0.02 + c; y0 -= 0.02;
   const nu = Math.ceil((u1 - u0) / c) + 1, nv = Math.ceil((v1 - v0) / c) + 1, ny = Math.ceil((y1 - y0) / c) + 1;
   const layer = nu * nv, n = layer * ny;
-  const hp = new Uint8Array(n), color = new Uint16Array(n), clip = new Uint8Array(n * 6).fill(255), reach = new Uint8Array(n);
+  const hp = new Uint8Array(n), color = new Uint16Array(n), clip = new Uint8Array(n * 6).fill(255), ext = new Uint8Array(n * 6).fill(255), skin = new Uint8Array(n), votes = new Float32Array(n), inmost = new Uint8Array(n * 6).fill(255); // 255 = nothing yet
 
   // 1. the shell: sample every triangle closely enough to touch every cell it crosses
   const step = c * 0.42;
@@ -38,33 +38,32 @@ export function buildGrid(s, terrain) {
     const a = L(0), b = L(3), d = L(6);
     const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
     const l = Math.max(Math.hypot(...e1), Math.hypot(...e2), Math.hypot(e1[0] - e2[0], e1[1] - e2[1], e1[2] - e2[2]));
-    const m = Math.max(1, Math.ceil(l / step)), col = pack(C[o], C[o + 1], C[o + 2]);
+    const area = Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]);
+    const m = Math.max(1, Math.ceil(l / step)), share = (area / ((m + 1) * (m + 2))) * (Math.abs(nyy) > 0.7 ? 0.25 : 1), col = pack(C[o], C[o + 1], C[o + 2]);
     const au = Math.abs(nu_), ay = Math.abs(nyy), av = Math.abs(nv_), axis = ay >= au && ay >= av ? 1 : au >= av ? 0 : 2;
     const positive = (axis === 0 ? nu_ : axis === 1 ? nyy : nv_) > 0;
     for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) {
       const f = i / m, g = j / m;
       const p = [a[0] + e1[0] * f + e2[0] * g, a[1] + e1[1] * f + e2[1] * g, a[2] + e1[2] * f + e2[2] * g];
+      const w0 = 1 / 3 - f, w1 = 1 / 3 - g, dx = e1[0] * w0 + e2[0] * w1, dy = e1[1] * w0 + e2[1] * w1, dz = e1[2] * w0 + e2[2] * w1, far = Math.hypot(dx, dy, dz);
+      if (far > 0.004) { p[0] += (dx / far) * 0.002; p[1] += (dy / far) * 0.002; p[2] += (dz / far) * 0.002; } // just inside its own edges, or an edge right on a cell line makes a cell with nothing in it
       const iu = Math.floor((p[0] - nu_ * PUSH - u0) / c), iy = Math.floor((p[1] - nyy * PUSH - y0) / c), iv = Math.floor((p[2] - nv_ * PUSH - v0) / c);
       if (iu < 0 || iv < 0 || iy < 0 || iu >= nu || iv >= nv || iy >= ny) continue;
       const k = iu + nu * iv + layer * iy;
-      if (!hp[k] || axis !== 1) color[k] = col;
+      if (color[k] === col) votes[k] += share; else if ((votes[k] -= share) < 0) { color[k] = col; votes[k] = -votes[k]; } // the material with the most surface names the block
       hp[k] = 255;
       // the cell only reaches as far as the surface that faces out of it
       const at = axis === 0 ? (p[0] - u0) / c - iu : axis === 1 ? (p[1] - y0) / c - iy : (p[2] - v0) / c - iv;
       const code = Math.max(0, Math.min(250, Math.round((at + 0.25) * 160))), q = k * 6 + axis * 2 + (positive ? 1 : 0);
-      if (axis !== 1) reach[k] = Math.max(reach[k], Math.min(HI, Math.round(((p[1] - y0) / c - iy + 0.25) * 160)));
+      for (let a = 0; a < 3; a++) { // how much of the cell the surface really fills
+        const w = Math.max(LO, Math.min(HI, Math.round(((a === 0 ? (p[0] - u0) / c - iu : a === 1 ? (p[1] - y0) / c - iy : (p[2] - v0) / c - iv) + 0.25) * 160))), e = k * 6 + a * 2;
+        if (ext[e] === 255) ext[e] = ext[e + 1] = w; else { if (w < ext[e]) ext[e] = w; if (w > ext[e + 1]) ext[e + 1] = w; }
+      }
+      if (inmost[q] === 255 || (positive ? code < inmost[q] : code > inmost[q])) inmost[q] = code;
       if (clip[q] === 255 || (positive ? code > clip[q] : code < clip[q])) clip[q] = code;
     }
   }
-  // a cell that only holds the top of a wall or a stair riser is no taller than that
-  for (let k = 0; k < n; k++) if (reach[k] && clip[k * 6 + 3] === 255 && !(k + layer < n && hp[k + layer])) clip[k * 6 + 3] = Math.max(LO + 8, reach[k]);
-  for (let k = 0; k < n; k++) for (let a = 0; a < 3; a++) {
-    const q = k * 6 + a * 2;
-    if (clip[q] === 255) clip[q] = LO;
-    if (clip[q + 1] === 255) clip[q + 1] = HI;
-    if (clip[q + 1] - clip[q] < 12) { const m = (clip[q] + clip[q + 1]) >> 1; clip[q] = Math.max(0, m - 8); clip[q + 1] = m + 8; } // thin things keep some thickness
-  }
-
+  for (let q = 0; q < n * 6; q++) if (inmost[q] !== 255) { const k = (q / 6) | 0; skin[k] = Math.max(skin[k], Math.abs(clip[q] - inmost[q])); } // how far windows are set back in this cell
   // 2. what is inside: everything the open air cannot reach from the sides or above
   const open = new Uint8Array(n), stack = new Int32Array(n);
   let top = 0;
@@ -91,7 +90,21 @@ export function buildGrid(s, terrain) {
     }
     for (let k = 0; k < n; k++) if (open[k] && y0 + (((k / layer) | 0) + 1) * c < roof[k % layer]) open[k] = 0;
   }
-  const storey = Math.round(STOREY / c), room = Math.round(ROOM / c), fc = pack(...FLOOR_COLOR), wc = pack(...WALL_COLOR);
+  // Towards open air a cell ends where its surface ends: a stair riser, the top of a wall, the side of a window frame
+  const next = [1, layer, nu];
+  for (let k = 0; k < n; k++) if (hp[k]) for (let a = 0; a < 3; a++) {
+    const q = k * 6 + a * 2, i = a === 0 ? k % nu : a === 1 ? (k / layer) | 0 : ((k % layer) / nu) | 0, m = a === 0 ? nu : a === 1 ? ny : nv;
+    if (clip[q] === 255 && i > 0 && a !== 1 && open[k - next[a]]) clip[q] = ext[q];
+    if (clip[q + 1] === 255 && (i === m - 1 || open[k + next[a]])) clip[q + 1] = ext[q + 1];
+  }
+  for (let k = 0; k < n; k++) for (let a = 0; a < 3; a++) {
+    const q = k * 6 + a * 2;
+    if (clip[q] === 255) clip[q] = LO;
+    if (clip[q + 1] === 255) clip[q + 1] = HI;
+    if (clip[q + 1] - clip[q] < 12) { const m = (clip[q] + clip[q + 1]) >> 1; clip[q] = Math.max(0, m - 8); clip[q + 1] = m + 8; } // thin things keep some thickness
+  }
+  const plan = s.interior ? readPlan(s.interior, { u0, v0, y0, c, nu, nv, ny, layer, n }) : null;
+  const storey = Math.round(STOREY / c), room = Math.round(ROOM / c), fc = pack(...(s.interior?.floorColor ?? FLOOR_COLOR)), wc = pack(...(s.interior?.wallColor ?? WALL_COLOR));
   // 3. the ground: cells under it hold everything up and cannot be dug out
   const ground = new Float32Array(layer);
   for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++) {
@@ -105,7 +118,8 @@ export function buildGrid(s, terrain) {
   for (let iy = 0, k = 0; iy < ny; iy++) for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++, k++) {
     if (!hp[k] && !open[k]) {
       inner[k] = 1;
-      if (iy % storey === 0) { hp[k] = 255; color[k] = fc; }
+      if (plan) { if (plan[k]) { hp[k] = 255; color[k] = plan[k] === 1 ? fc : wc; } }
+      else if (iy % storey === 0) { hp[k] = 255; color[k] = fc; }
       else if ((iu % room === 0 && (iv + 2) % room > 1) || (iv % room === 0 && (iu + 2) % room > 1)) { hp[k] = 255; color[k] = wc; }
     }
     if (inner[k] && hp[k]) inner[k] = 2;
@@ -115,9 +129,27 @@ export function buildGrid(s, terrain) {
     if (y0 + (iy + 1) * c > g + 0.05) { total++; segTotal[(iu >> 2) + segU * ((iv >> 2) + segV * (iy >> 2))]++; }
   }
   return {
-    u0, v0, y0, c, nu, nv, ny, layer, n, ca, sa, cx, cz, hp, color, clip, inner, ground, total, anchors: Int32Array.from(anchors),
+    u0, v0, y0, c, nu, nv, ny, layer, n, ca, sa, cx, cz, hp, color, clip, skin, inner, plaster: wc, ground, total, anchors: Int32Array.from(anchors),
     segU, segV, segTotal, segAlive: segTotal.slice(), offset: -1, seen: null, stamp: 0,
   };
+}
+
+// A building's own floors and inside walls, in its local metres (y absolute), instead of the usual 4 m floors and 8 m rooms:
+//   { floors: [y], walls: [[u0, v0, u1, v1, y0, y1]], columns: [[u, v, y0, y1]], halls: [[u0, v0, u1, v1, y0, y1]], floorColor, wallColor }
+// floors: slab tops, one cell thick, across the whole inside. halls: tall spaces no floor crosses. walls and columns may stand
+// in halls. y0 / y1 may be left out for full height. Colours are [r, g, b], 0..1 linear. Doorways are gaps between wall pieces.
+function readPlan(P, g) {
+  const out = new Uint8Array(g.n), at = (x, o) => Math.floor((x - o) / g.c), within = (i, n) => i >= 0 && i < n;
+  const rows = (a, b) => [Math.max(0, a === undefined ? 0 : at(a + 0.01, g.y0)), Math.min(g.ny - 1, b === undefined ? g.ny - 1 : at(b - 0.01, g.y0))];
+  for (const y of P.floors ?? []) { const iy = at(y - 0.01, g.y0); if (within(iy, g.ny)) out.fill(1, iy * g.layer, (iy + 1) * g.layer); }
+  for (const [a, b, d, e, lo, hi] of P.halls ?? []) { const [r0, r1] = rows(lo, hi); for (let iy = r0; iy <= r1; iy++) for (let iv = Math.max(0, at(b, g.v0)); iv <= Math.min(g.nv - 1, at(e, g.v0)); iv++) for (let iu = Math.max(0, at(a, g.u0)); iu <= Math.min(g.nu - 1, at(d, g.u0)); iu++) out[iu + g.nu * iv + g.layer * iy] = 0; }
+  const post = (iu, iv, r0, r1) => { if (within(iu, g.nu) && within(iv, g.nv)) for (let iy = r0; iy <= r1; iy++) { const k = iu + g.nu * iv + g.layer * iy; if (!out[k]) out[k] = 2; } };
+  for (const [a, b, d, e, lo, hi] of P.walls ?? []) {
+    const [r0, r1] = rows(lo, hi), m = Math.max(1, Math.ceil(Math.hypot(d - a, e - b) / (g.c * 0.5))); let pu = null, pv = null;
+    for (let i = 0; i <= m; i++) { const iu = at(a + ((d - a) * i) / m, g.u0), iv = at(b + ((e - b) * i) / m, g.v0); if (pu !== null && iu !== pu && iv !== pv) post(pu, iv, r0, r1); post(iu, iv, r0, r1); pu = iu; pv = iv; }
+  }
+  for (const [u, v, lo, hi] of P.columns ?? []) post(at(u, g.u0), at(v, g.v0), ...rows(lo, hi));
+  return out;
 }
 
 export const toLocal = (g, x, z) => { const dx = x - g.cx, dz = z - g.cz; return [dx * g.ca + dz * g.sa, -dx * g.sa + dz * g.ca]; };
@@ -135,8 +167,17 @@ export function cellBox(g, k, out = []) {
   }
   return out;
 }
-export function cellCenter(g, k) {
-  const b = cellBox(g, k), [x, z] = toWorld(g, (b[0] + b[1]) / 2, (b[4] + b[5]) / 2);
+// The same, kept just behind its own outer faces and set-back windows, for drawing inside the detailed mesh
+export function coreBox(g, k, out = []) {
+  cellBox(g, k, out); const pull = (g.skin[k] / 160) * g.c + 0.05;
+  for (let a = 0; a < 3; a++) {
+    const lo = g.clip[k * 6 + a * 2] !== LO, hi = g.clip[k * 6 + a * 2 + 1] !== HI, w = out[a * 2 + 1] - out[a * 2], d = Math.min(pull, (w - 0.08) / ((lo ? 1 : 0) + (hi ? 1 : 0) || 1));
+    if (d > 0) { if (lo) out[a * 2] += d; if (hi) out[a * 2 + 1] -= d; }
+  }
+  return out;
+}
+export function cellCenter(g, k, b = cellBox(g, k)) {
+  const [x, z] = toWorld(g, (b[0] + b[1]) / 2, (b[4] + b[5]) / 2);
   return { x, y: (b[2] + b[3]) / 2, z };
 }
 

@@ -36,4 +36,5 @@ export const LOOKS = {
   'osm/way/422876576': {"style":"plain","wall":"#E0DDD5","note":"Photos: white stucco with few large windows; its brick garden walls are not modelled. Aerial: white roof."},
   'osm/way/422876582': {"style":"blankBrick","wall":"#AE7966","roof":"#E2E4DF","tile":false,"note":"Photo, probably this one: blank red brick behind white pillars. Aerial: white roof."},
   'osm/way/422876583': {"style":"waffle","wall":"#CBBFAB","note":"Photos: tall slab with a fine beige grid, arched top edge and blank end walls. Aerial: white roof."},
+  'osm/way/422876625': {"style":"collegiate","wall":"#B27E6C","note":"Photos: red brick, cream stone bands, paired square windows. Aerial: clay tile and flat roofs."},
 };

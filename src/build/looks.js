@@ -5,4 +5,5 @@
 export const LOOKS = {
   'osm/way/422876617': {"style":"parking","wall":"#CDBFA6","roof":"#A9B4B8","tile":false,"note":"Photo of the top deck: buff concrete parapets. Aerial: blue-grey deck. Side openings not seen."},
   'osm/way/422876532': {"style":"plain","wall":"#CDBFA8","roof":"#E4E2DB","tile":false,"note":"No photo found. Aerial: white flat roof; wall colour guessed from the neighbours."},
+  'osm/way/422876533': {"style":"plain","wall":"#CDBFA8","roof":"#C6B48F","tile":false,"note":"Service canopy, no photo. Aerial: tan roof; walls guessed."},
 };

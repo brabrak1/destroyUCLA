@@ -198,4 +198,5 @@ export const LOOKS = {
   'osm/way/422876631': {"style":"brickRibbon","wall":"#BC8B78","tile":false,"note":"Photo: red brick end walls, long unbroken window rows with cream bands (drawn as separate windows). Aerial: one grey, one white flat roof."},
   'osm/way/422876722': {"style":"parking","wall":"#C6BDAE","tile":true,"note":"No search. Aerial: small red tile roof; walls guessed."},
   'osm/way/422876531': {"style":"waffle","wall":"#DED6C6","tile":false,"note":"Photos: cream wall panels edged with brick, square windows, columned porch. Tan roof as surveyed."},
+  'osm/relation/6287590': {"style":"collegiate","wall":"#C49C82","note":"Photos: orange-brown brick, wide gridded upper windows with cream frames, cream colonnade, red tile main roof."},
 };

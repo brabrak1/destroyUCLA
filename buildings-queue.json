@@ -43,7 +43,7 @@
   {"order":42,"tier":3,"id":"osm/way/422876610","slug":"way-422876610","name":"Orthopaedic Hospital Research Center","area":4108,"status":"pending","rounds":0},
   {"order":43,"tier":3,"id":"osm/way/422876661","slug":"way-422876661","name":"Sproul Hall","area":4087,"status":"pending","rounds":0},
   {"order":44,"tier":3,"id":"osm/relation/6287595/young-hall","slug":"relation-6287595-young-hall","name":"Young Hall","area":3981,"status":"pending","rounds":0},
-  {"order":45,"tier":3,"id":"osm/way/422876623","slug":"way-422876623","name":"Peter Morton Medical Building","area":3855,"status":"pending","rounds":0},
+  {"order":45,"tier":3,"id":"osm/way/422876623","slug":"way-422876623","name":"Peter Morton Medical Building","area":3855,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":46,"tier":3,"id":"osm/way/188532291","slug":"way-188532291","name":"Straus Stadium","area":3445,"status":"pending","rounds":0},
   {"order":47,"tier":3,"id":"osm/way/422876590","slug":"way-422876590","name":"Life Sciences Building","area":3437,"status":"pending","rounds":0},
   {"order":48,"tier":3,"id":"osm/way/422876598","slug":"way-422876598","name":"Melnitz Hall","area":3347,"status":"pending","rounds":0},

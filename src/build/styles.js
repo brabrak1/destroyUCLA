@@ -14,6 +14,11 @@ export const STYLES = {
   parking: { bay: 9, storey: 3.2, win: [0.94, 0.5], arch: 0, band: 0, frame: 0, trim: c('#BDB6AA'), glass: c('#1C1B1A'), brick: 0, walls: ['#C2B9AA', '#B9AF9F'] },
   hall: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0.16, frame: 0.08, trim: c('#E3D8C5'), glass: c('#37454F'), brick: 1, walls: ['#C08A6E', '#D3BFA0', '#B77A62'] },
   plain: { bay: 6, storey: 4.2, win: [0.28, 0.3], arch: 0, band: 0, frame: 0.05, trim: c('#CFC8BB'), glass: c('#39434B'), brick: 0, walls: ['#C8BFAF', '#BDB4A6', '#D2C6B2'] },
+  blank: { bay: 9, storey: 4.5, win: [0.2, 0.35], arch: 0, band: 0, frame: 0.05, trim: c('#DDD6C9'), glass: c('#39434B'), brick: 0, walls: ['#D8D0C2'] }, // nearly windowless: halls, gyms, stages
+  blankBrick: { bay: 9, storey: 4.5, win: [0.2, 0.35], arch: 0, band: 0, frame: 0.05, trim: c('#DDD6C9'), glass: c('#39434B'), brick: 1, walls: ['#AE7966'] },
+  stucco: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0, frame: 0.05, trim: c('#E3D8C5'), glass: c('#2E3A45'), brick: 0, walls: ['#D9CDB8'] },
+  brickRibbon: { bay: 5.5, storey: 4.2, win: [0.94, 0.4], arch: 0, band: 0, frame: 0.05, trim: c('#DDD2BE'), glass: c('#34424E'), brick: 1, walls: ['#B07A66'] },
+  fins: { bay: 1.6, storey: 4, win: [0.74, 0.9], arch: 0, band: 0, frame: 0, trim: c('#E8E5DD'), glass: c('#34424E'), brick: 0, walls: ['#E5E3DC'] }, // slim uprights in front of glass
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

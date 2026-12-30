@@ -33,7 +33,7 @@
   {"order":32,"tier":3,"id":"osm/relation/6287589","slug":"relation-6287589","name":"MacGowan Hall","area":4914,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":33,"tier":3,"id":"osm/relation/12967372","slug":"relation-12967372","name":"Broad Art Center","area":4899,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":34,"tier":3,"id":"osm/way/422260003","slug":"way-422260003","name":"Engineering IV","area":4663,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":35,"tier":3,"id":"osm/way/422876627","slug":"way-422876627","name":"Public Affairs Building","area":4571,"status":"pending","rounds":0},
+  {"order":35,"tier":3,"id":"osm/way/422876627","slug":"way-422876627","name":"Public Affairs Building","area":4571,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":36,"tier":3,"id":"osm/way/422876571","slug":"way-422876571","name":"Hedrick Hall","area":4529,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":37,"tier":3,"id":"osm/relation/6287595/molecular-sciences","slug":"relation-6287595-molecular-sciences","name":"Molecular Sciences","area":4504,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":38,"tier":3,"id":"osm/way/422876594","slug":"way-422876594","name":"Math Sciences","area":4453,"status":"approved","rounds":0,"note":"Batch look"},

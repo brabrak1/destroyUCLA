@@ -200,4 +200,5 @@ export const LOOKS = {
   'osm/way/422876531': {"style":"waffle","wall":"#DED6C6","tile":false,"note":"Photos: cream wall panels edged with brick, square windows, columned porch. Tan roof as surveyed."},
   'osm/relation/6287590': {"style":"collegiate","wall":"#C49C82","note":"Photos: orange-brown brick, wide gridded upper windows with cream frames, cream colonnade, red tile main roof."},
   'osm/relation/6287588': {"style":"stucco","wall":"#CFAE80","roof":"#8FA997","tile":false,"note":"Photo: ochre stucco gabled front. Aerial: grey-green pitched roofs with white flat parts between."},
+  'osm/way/422876627': {"style":"waffle","wall":"#C4A98B","tile":false,"note":"Photo: tan brick, tall window rows between slim white uprights. White roof as surveyed."},
 };

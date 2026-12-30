@@ -8,12 +8,22 @@ export function createGround(terrain, data, { weights, aerial }) {
   const group = new THREE.Group(), [x0, z0, x1, z1] = data.extent, tiles = [], indexes = new Map();
   for (const t of [weights, aerial]) { t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 8; }
   weights.colorSpace = THREE.NoColorSpace; aerial.colorSpace = THREE.SRGBColorSpace;
+  const within = (r, x, z) => { let hit = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) hit = !hit; return hit; };
+  // Under an outdoor landmark the ground is only seen through a hole, so it is earth there, whatever the map paints.
+  // A site's .earth = [flat rings] says where, in world metres; its footprint otherwise. Kept 0.15 m inside the edge.
+  const places = sites(data), rings = places.flatMap((d) => d.earth ?? d.footprint), at = (o) => rings.flatMap((r) => r.filter((_, i) => i % 2 === o)), STEP = 0.25;
+  const mx = Math.min(...at(0)) - 1, mz = Math.min(...at(1)) - 1, mw = Math.ceil((Math.max(...at(0)) + 1 - mx) / STEP), mh = Math.ceil((Math.max(...at(1)) + 1 - mz) / STEP), mask = new Uint8Array(mw * mh);
+  for (const q of rings) {
+    const X = q.filter((_, i) => i % 2 === 0), Z = q.filter((_, i) => i % 2), i0 = Math.floor((Math.min(...X) - mx) / STEP), i1 = Math.ceil((Math.max(...X) - mx) / STEP), j0 = Math.floor((Math.min(...Z) - mz) / STEP), j1 = Math.ceil((Math.max(...Z) - mz) / STEP);
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const x = mx + (i + 0.5) * STEP, z = mz + (j + 0.5) * STEP; if ([[-0.15, 0], [0.15, 0], [0, -0.15], [0, 0.15]].every(([a, b]) => rings.some((o) => within(o, x + a, z + b)))) mask[j * mw + i] = 255; }
+  }
+  const earth = new THREE.DataTexture(mask, mw, mh, THREE.RedFormat); earth.magFilter = earth.minFilter = THREE.LinearFilter; earth.unpackAlignment = 1; earth.needsUpdate = true;
   const material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   material.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { weights: { value: weights }, aerial: { value: aerial }, extent: { value: new THREE.Vector4(x0, z0, x1 - x0, z1 - z0) } });
+    Object.assign(sh.uniforms, { weights: { value: weights }, aerial: { value: aerial }, earth: { value: earth }, earthBox: { value: new THREE.Vector4(mx, mz, mw * STEP, mh * STEP) }, extent: { value: new THREE.Vector4(x0, z0, x1 - x0, z1 - z0) } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = (modelMatrix * vec4(position, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vG; uniform sampler2D weights, aerial; uniform vec4 extent;
+      varying vec3 vG; uniform sampler2D weights, aerial, earth; uniform vec4 extent, earthBox;
       float gh(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `
@@ -29,6 +39,8 @@ export function createGround(terrain, data, { weights, aerial }) {
       vec3 g = bare; g = mix(g, grass, green); g = mix(g, pave, path); g = mix(g, tar, road);
       float curb = smoothstep(.5 - e - .16, .5 - e, w.r) * (1. - smoothstep(.5 + e, .5 + e + .1, w.r)); g = mix(g, vec3(.5, .48, .44), curb * .7 * near);
       g *= mix(1., clamp(.55 + lum * 2.2, .7, 1.25), .5);
+      vec2 ev = (vG.xz - earthBox.xy) / earthBox.zw; float dug = step(0., min(min(ev.x, ev.y), min(1. - ev.x, 1. - ev.y))) * smoothstep(.4, .6, texture2D(earth, ev).r);
+      g = mix(g, vec3(.147, .082, .040) * (1. + (mid - .5) * .3 + (fine - .5) * .35 * near), dug); // #6B5138
       vec2 edge = min(vG.xz - extent.xy, extent.xy + extent.zw - vG.xz); if (min(edge.x, edge.y) < 0.) g = vec3(.2, .2, .15);
       diffuseColor.rgb = g;`);
   };
@@ -58,8 +70,7 @@ export function createGround(terrain, data, { weights, aerial }) {
   for (let k = 0; k < 64; k++) { const a = rim(k, 0), b = rim(k + 1, 0), c = rim(k + 1, 1), d = rim(k, 1); ring.push(...a, ...b, ...c, ...a, ...c, ...d); }
   const far = new THREE.BufferGeometry(); far.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3)); far.computeVertexNormals(); const land = new THREE.Mesh(far, new THREE.MeshStandardMaterial({ color: '#7c7a5e', roughness: 1, side: THREE.DoubleSide })); group.add(land);
   // pools and fountains
-  const water = [], own = sites(data).map((d) => d.center); // an outdoor landmark standing in a mapped pool brings its own water
-  const within = (r, x, z) => { let hit = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) hit = !hit; return hit; };
+  const water = []; const own = places.map((d) => d.center); // an outdoor landmark standing in a mapped pool brings its own water
   for (const r of data.pools) { if (own.some(([x, z]) => within(r, x, z))) continue; const v = []; for (let i = 0; i < r.length; i += 2) v.push(new THREE.Vector2(r[i], r[i + 1])); let y = -1e9; for (const p of v) y = Math.max(y, terrain.heightAt(p.x, p.y)); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const q = f.map((k) => v[k]), cr = (q[1].x - q[0].x) * (q[2].y - q[0].y) - (q[1].y - q[0].y) * (q[2].x - q[0].x); for (const p of cr > 0 ? [q[0], q[2], q[1]] : q) water.push(p.x, y + 0.08, p.y); } }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(water, 3)); wg.computeVertexNormals(); group.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: '#3fa3c4', roughness: 0.12 })));
   return { group, update, tiles };

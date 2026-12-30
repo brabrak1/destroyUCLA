@@ -82,4 +82,5 @@ export const LOOKS = {
   'osm/way/230758455': {"style":"brickRibbon","wall":"#C79D84","tile":false,"note":"Photos: tan-orange brick bands, concrete frame, long window strips."},
   'osm/way/964822668': {"style":"brickRibbon","wall":"#C79D84","tile":false,"note":"No search. Guessed to match the School of Dentistry next door."},
   'osm/way/1081958241': {"style":"glassy","wall":"#CFCFC8","tile":false,"note":"Photos: open garden pavilion, steel frame, glass and slanted solar roof; real sides are mostly open."},
+  'osm/way/422876524': {"style":"medical","wall":"#E4DFD5","tile":false,"note":"Photos: white walls with window strips and red brick end panels. Aerial: white roof."},
 };

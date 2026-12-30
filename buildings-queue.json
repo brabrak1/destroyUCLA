@@ -172,7 +172,7 @@
   {"order":171,"tier":3,"id":"osm/way/422876728","slug":"way-422876728","name":"Sunset Canyon Recreation Center","area":165,"status":"pending","rounds":0},
   {"order":172,"tier":3,"id":"osm/way/422876683","slug":"way-422876683","name":"Los Angeles Tennis Center","area":135,"status":"pending","rounds":0},
   {"order":173,"tier":3,"id":"osm/way/1081958234","slug":"way-1081958234","name":"UCLA Botanical Garden Shadehouse South","area":89,"status":"pending","rounds":0},
-  {"order":174,"tier":3,"id":"osm/way/1560056342","slug":"way-1560056342","name":"Intramural Field","area":89,"status":"pending","rounds":0},
+  {"order":174,"tier":3,"id":"osm/way/1560056342","slug":"way-1560056342","name":"Intramural Field","area":89,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":175,"tier":3,"id":"osm/way/422876685","slug":"way-422876685","name":"Sunset Canyon Recreation Center","area":80,"status":"pending","rounds":0},
   {"order":176,"tier":3,"id":"osm/way/1081958233","slug":"way-1081958233","name":"UCLA Botanical Garden Shadehouse North","area":77,"status":"pending","rounds":0},
   {"order":177,"tier":3,"id":"osm/way/422876711","slug":"way-422876711","name":"Sunset Canyon Recreation Center","area":71,"status":"pending","rounds":0},

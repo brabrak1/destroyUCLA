@@ -15,4 +15,5 @@ export const LOOKS = {
   'osm/way/422876569': {"style":"collegiate","wall":"#B07A66","tile":false,"note":"Photos: orange-red brick, rows of small windows with pale bands, pale striped base, glazed bay at one end. Roof grey as surveyed."},
   'osm/way/422876578': {"style":"blank","wall":"#CDBFA7","note":"Photos: beige concrete, large blank walls, planted ledges. Aerial: dark grey roof; its tiled north strip is not modelled."},
   'osm/way/422876656': {"style":"collegiate","wall":"#B98672","note":"Photos show only its construction and a distant view: some brick seen, exact colour guessed. Aerial: long clay tile roof."},
+  'osm/way/1560056342': {"style":"plain","wall":"#D5D3CA","note":"Low strip beside the field, no search. Aerial: white top; walls guessed."},
 };

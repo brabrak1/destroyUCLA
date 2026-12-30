@@ -135,4 +135,5 @@ export const LOOKS = {
   'osm/way/422876708': {"style":"plain","wall":"#CFC5B3","roof":"#D5D8CC","tile":false,"note":"Unnamed, no search. Aerial: small white roof; walls guessed."},
   'osm/way/422876683': {"style":"plain","wall":"#CDC2AE","tile":false,"note":"No photo (search blocked). Aerial: in shade beside the stands; surveyed roof kept, walls guessed."},
   'osm/way/188532291': {"style":"plain","wall":"#CDC2AE","roof":"#B8B5A5","tile":false,"note":"No photo (search blocked). Aerial: concrete stands on three sides of the courts. Colour from the aerial, walls guessed."},
+  'osm/way/422876520': {"style":"collegiate","wall":"#B48B78","roof":"#B7A690","tile":false,"note":"No photo (search blocked). Aerial: tan-brown flat roof with equipment. Brick guessed from the athletics neighbours."},
 };

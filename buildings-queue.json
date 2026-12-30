@@ -185,7 +185,7 @@
   {"order":184,"tier":3,"id":"osm/way/422876671","slug":"way-422876671","name":"Sunset Canyon Recreation Center","area":22,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":185,"tier":3,"id":"osm/way/792359253","slug":"way-792359253","name":"UCLA Parking Information Kiosk Westwood Plaza","area":19,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":186,"tier":3,"id":"osm/way/422876699","slug":"way-422876699","name":"Sunset Canyon Recreation Center","area":17,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":187,"tier":3,"id":"osm/way/422876700","slug":"way-422876700","name":"Sunset Canyon Recreation Center","area":17,"status":"pending","rounds":0},
+  {"order":187,"tier":3,"id":"osm/way/422876700","slug":"way-422876700","name":"Sunset Canyon Recreation Center","area":17,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":188,"tier":3,"id":"osm/way/422876693","slug":"way-422876693","name":"Sunset Canyon Recreation Center","area":13,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":189,"tier":3,"id":"osm/way/1423107802","slug":"way-1423107802","name":"Young Hall","area":10,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":190,"tier":4,"id":"osm/way/422876529","slug":"way-422876529","name":"Parking structure by Jules Stein Eye Institute","area":9411,"status":"approved","rounds":0,"note":"Batch look"},

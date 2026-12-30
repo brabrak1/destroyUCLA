@@ -22,4 +22,5 @@ export const LOOKS = {
   'osm/way/422876580': {"style":"romanesque","wall":"#BD8B77","note":"Photos: red-brown brick with cream bands, round arches, clay tile roof."},
   'osm/way/422876662': {"style":"romanesque","wall":"#BD8B77","note":"No search. Aerial: dark grey roof beside the pool; walls guessed to match Kaufman Hall."},
   'osm/way/184446757': {"style":"collegiate","wall":"#B5806D","roof":"#A5A296","tile":false,"note":"Photo of the Anderson complex: salmon-red brick with pale bands, square windows, pale grey flat roofs."},
+  'osm/way/184488681': {"style":"collegiate","wall":"#B5806D","roof":"#A5A296","tile":false,"note":"Photo of the Anderson complex: salmon-red brick with pale bands, square windows, pale grey flat roofs."},
 };

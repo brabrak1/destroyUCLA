@@ -164,7 +164,7 @@
   {"order":163,"tier":3,"id":"osm/way/422876651","slug":"way-422876651","name":"UCLA Lab School","area":344,"status":"pending","rounds":0},
   {"order":164,"tier":3,"id":"osm/way/590016591","slug":"way-590016591","name":"Saxon Commons","area":324,"status":"pending","rounds":0},
   {"order":165,"tier":3,"id":"osm/way/422876587","slug":"way-422876587","name":"Krieger D","area":310,"status":"pending","rounds":0},
-  {"order":166,"tier":3,"id":"osm/way/1081958241","slug":"way-1081958241","name":"La Kretz Garden Pavillion","area":275,"status":"pending","rounds":0},
+  {"order":166,"tier":3,"id":"osm/way/1081958241","slug":"way-1081958241","name":"La Kretz Garden Pavillion","area":275,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":167,"tier":3,"id":"osm/way/422876573","slug":"way-422876573","name":"Hitch Residential Suites","area":254,"status":"pending","rounds":0},
   {"order":168,"tier":3,"id":"osm/way/422876727","slug":"way-422876727","name":"Macgowan East","area":225,"status":"pending","rounds":0},
   {"order":169,"tier":3,"id":"osm/way/422876654","slug":"way-422876654","name":"Upper Picnic Area Modular Units","area":218,"status":"pending","rounds":0},

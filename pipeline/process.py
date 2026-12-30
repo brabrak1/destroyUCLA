@@ -22,6 +22,16 @@ _l = np.load(SRC / "lidar.npz")
 ZL = _l["zlast"].astype(float) - ORIGIN_ELEV; ZM = _l["zmax"].astype(float) - ORIGIN_ELEV; CNT = _l["count"].astype(int); MUL = _l["multi"].astype(int)
 AIR = np.load(SRC / "aerial.npy"); AS = .75
 
+# The football practice field is a deck over the Strathmore Place tunnel. The terrain model shows the road underneath, the 2023 lidar the deck:
+# level at -18.6 up to its edges, with a paved walk climbing to it from the west at 7%.
+DECK = -18.6
+_z, _x = np.mgrid[Z0:Z0 + T.shape[0], X0:X0 + T.shape[1]]
+def raise_ground(ring, y):
+    m = shapely.contains_xy(Polygon(ring), _x, _z); T[m] = np.maximum(T, y)[m]
+raise_ground([(-515.5, 285), (-364.5, 285), (-364.5, 388), (-371.4, 388), (-371.4, 412.6), (-499.5, 412.6), (-499.5, 387.4), (-515.5, 387.4)], DECK)
+raise_ground([(-499.5, 412), (-371.4, 412), (-371.4, 419.5), (-499.5, 419.5)], DECK) # really an open gap before Parking 8, closed at both ends: a player who fell in could not get out
+raise_ground([(-561, 374.6), (-509, 374.6), (-509, 387.4), (-561, 387.4)], DECK - .073 * np.clip(-510 - _x, 0, None))
+
 def ground(x, z):
     return nd.map_coordinates(T, [np.asarray(z) - Z0, np.asarray(x) - X0], order=1, mode="nearest")
 def pts(g): return np.c_[ll2scene([p["lon"] for p in g], [p["lat"] for p in g])]

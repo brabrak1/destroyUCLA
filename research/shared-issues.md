@@ -44,4 +44,4 @@ Pauley found the same with square-edged slabs and fins: splay their edges wider 
 ## Left for later (ordinary buildings)
 
 - Open shelters: done. Eight of them are drawn as a roof on posts by src/build/canopies.js. Post positions are guessed, and so are the roof heights of the ones where the lidar fell through the roof or hit trees.
-- Football practice field east of Wasserman: the 2023 lidar has it level at -18.6, but the ground drawn falls from -18.6 at z 290 to about -24.5 at z 390. Level it, then raise the bottoms of Wasserman's ground floor (see way-590016847.md).
+- Football practice field: done. It is a deck over the Strathmore Place tunnel; pipeline/process.py raises the ground to it. The road stops at the deck's walls, as the tunnel itself is not drawn.

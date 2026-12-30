@@ -1,6 +1,6 @@
 // Wasserman Football Center: a beige box frame round set-back glass, standing out over a dark brick ground floor, with a terrace
 // cut through its middle towards the practice field; entrance under the overhang at the north end, low brick porch at the south.
-// The game's ground falls 5 m along it (the real plaza and field are level at GROUND), so the brick runs down and the glass and doors follow the slope.
+// The plaza and the field are one level deck at GROUND (pipeline/process.py raises the ground to it).
 // Sources and guesses: research/way-590016847.md. Local metres: u east, v south, y absolute. Heights read from the lidar.
 import * as THREE from 'three';
 import { KIND } from '../mesh.js';
@@ -10,7 +10,7 @@ import { builderFor } from '../buildings.js';
 const C = (h) => new THREE.Color(h);
 const BEIGE = C('#D9CFBA'), METAL = C('#A89DA3'), DARK = C('#63595A'), RED = C('#A07C6E'), WHITE = C('#E4E5E0'), SOFFIT = C('#CDCAC2'), PAVE = C('#A98F74'), PLAQUE = C('#D8CCB2'), INK = C('#3A3330'), BAR = C('#3E4448'), GLASS = C('#3C4E60'), PALE = C('#93A0A3'), SOLAR = C('#2C3A50');
 // Cell rows start at FOOT - 0.02, so every slab below fills one row
-const FOOT = -25.23, GROUND = -18.6, BOT = -13.2, LEDGE = -12.3, DECK = -11.3, HEAD = -2.2, ROOF = -1.65, TOP = -1.35, PORCH = -13.87, UPPER = -6.35;
+const FOOT = -19.23, GROUND = -18.6, BOT = -13.2, LEDGE = -12.3, DECK = -11.3, HEAD = -2.2, ROOF = -1.65, TOP = -1.35, PORCH = -13.87, UPPER = -6.35;
 const W = -12.75, S = 33.8, east = (v) => 10.42 + (v + 37.96) * 0.06873, north = (u) => -40.82 + (u + 12.86) * 0.12285; // the east and north walls run askew
 const RIM = 1.25, SIDE = 1.2, FRONT = 2.6, WING = W + 1.2; // frame thickness; how far the glass stands back on the field side and at the north end
 const CUT = { n: -2, s: 14, w: -1, back: -3 }; // the terrace
@@ -75,26 +75,26 @@ export function buildWasserman(mesh, d) {
   // ---- ground floor: dark brick set back under the box, red panels, glass to the field and at the entrance
   const G = { w: W + 1 }, g = (v) => [east(v) - 3, v], nwLow = [G.w, north(G.w) + 4.5], brick = [KIND.brick, DARK], red = (a, z, y0 = FOOT, y1 = -15.2) => [a, z, y0, y1, KIND.brick, RED], light = (a, z) => [a, z, -14.05, BOT, KIND.glass, PALE], door = (a, z) => [a, z, GROUND, -16, KIND.glass, PALE];
   const Lw = plane(nwLow, [G.w, S]).l; wall(nwLow, [G.w, S], FOOT, BOT, ...brick, [door(2, 3.1), red(3.6, 9), light(0, 10), [11.5, 31, -17.4, -14, base, GLASS], red(40, 46), red(52, 60), light(40, Lw)]);
-  wall(g(S), LOW, FOOT, BOT, ...brick, [red(3, 8.6), [9.4, 12, -22.6, -20, KIND.glass, PALE], [13.5, 22, -22.2, BOT - 0.15, base, GLASS], [22, 34, -21.8, BOT - 0.15, base, GLASS], [34, 48.5, -20.6, BOT - 0.15, base, GLASS], [50, 51.4, -19.8, -17.2, KIND.glass, PALE], red(60, 66)]);
+  wall(g(S), LOW, FOOT, BOT, ...brick, [red(3, 8.6), [9.4, 12, GROUND, -16, KIND.glass, PALE], [13.5, 22, GROUND, BOT - 0.15, base, GLASS], [22, 34, GROUND, BOT - 0.15, base, GLASS], [34, 48.5, GROUND, BOT - 0.15, base, GLASS], door(50, 51.4), red(60, 66)]);
   const Ln = plane(LOW, nwLow).l, A = plane(LOW, nwLow); wall(LOW, nwLow, FOOT, BOT, ...brick, [red(0.3, 5.7, FOOT, -17.55), [0.3, 0.45, -17.55, -16.1, KIND.brick, RED], [0.45, 5.7, -17.55, -16.1, KIND.stone, PLAQUE], red(0.3, 5.7, -16.1, -15.2), light(0, 5.9), [6, 14.6, GROUND, -13.35, base, GLASS], light(14.8, Ln)]);
   for (const s of [9.3, 10.4, 11.5]) piece(A, s - 0.07, s + 0.07, GROUND, -16.1, KIND.plain, PALE, 0.08); piece(A, 9.23, 11.57, -16.1, -15.95, KIND.plain, PALE, 0.08); // the doors
   ['WASSERMAN', 'FOOTBALL CENTER'].forEach((text, i) => { const e = [0.098, 0.064][i], y = [-16.75, -17.32][i]; let o = 0.68; for (const c of text) { const k = GLYPHS[c]; k?.forEach((row, r) => { for (const m of row.matchAll(/#+/g)) piece(A, o + m.index * e, o + (m.index + m[0].length) * e, y + (4 - r) * e, y + (5 - r) * e, KIND.plain, INK, 0.08); }); o += ((k?.[0].length ?? 2) + 1) * e; } });
   { const off = (p, k) => [p[0] - A.n[0] * k, p[1] - A.n[2] * k], tip = [LOW[0] + 6.4, LOW[1] + 6.4 * 0.12285]; prism([tip, LOW, off(LOW, 1), off(tip, 1)], FOOT, -15.4, DARK, { kind: KIND.brick, top: BEIGE }); } // the wall between plaza and field
 
   // ---- south porch, with a red brick entrance let into it
-  const P = [W, 36.26], Q = [9.5, 39.1], F = plane(P, Q), a = 4, z = 11.2, lintel = -20.2, at = (s, t) => { const p = F.at(s, 0, t); return [p[0], p[2]]; };
+  const P = [W, 36.26], Q = [9.5, 39.1], F = plane(P, Q), a = 4, z = 11.2, lintel = -14.9, at = (s, t) => { const p = F.at(s, 0, t); return [p[0], p[2]]; };
   wall([W, S], P, FOOT, PORCH, ...brick); wall(Q, [9.5, S], FOOT, PORCH, ...brick); wall([G.w, S], [W, S], FOOT, BOT, ...brick); wall([9.5, S], g(S), FOOT, PORCH, ...brick); flat([[W, S], P, Q, [9.5, S]], PORCH, WHITE); flat([[9.5, S], [9.5, S - 1], [g(S)[0], S - 1], g(S)], PORCH, SOFFIT);
   piece(F, 0, a, FOOT, PORCH, ...brick); piece(F, a, z, lintel, PORCH, ...brick); piece(F, z, F.l, FOOT, PORCH, ...brick);
-  wall(at(a, 0), at(a, -1.6), FOOT, lintel, KIND.brick, RED); wall(at(z, -1.6), at(z, 0), FOOT, lintel, KIND.brick, RED); wall(at(a, -1.6), at(z, -1.6), FOOT, lintel, KIND.brick, RED, [[1.2, 6, -23.9, lintel - 0.3, base, GLASS]]); flat([at(a, 0), at(z, 0), at(z, -1.6), at(a, -1.6)], lintel, SOFFIT, KIND.stone, -1);
+  wall(at(a, 0), at(a, -1.6), FOOT, lintel, KIND.brick, RED); wall(at(z, -1.6), at(z, 0), FOOT, lintel, KIND.brick, RED); wall(at(a, -1.6), at(z, -1.6), FOOT, lintel, KIND.brick, RED, [[1.2, 6, GROUND, lintel - 0.3, base, GLASS]]); flat([at(a, 0), at(z, 0), at(z, -1.6), at(a, -1.6)], lintel, SOFFIT, KIND.stone, -1);
 }
 
-// Three floors, from the lidar's terrace levels, over a filled-in base where the ground falls away: training rooms below, a corridor with rooms each side above. The rooms are a guess.
+// Three floors, from the lidar's terrace levels: training rooms below, a corridor with rooms each side above. The rooms are a guess.
 buildWasserman.interior = () => {
-  const walls = [], up = [[-22.3, GROUND - 0.7], [GROUND + 0.3, BOT - 0.1], [LEDGE, UPPER - 1], [UPPER, ROOF - 1]];
+  const walls = [], up = [[GROUND + 0.3, BOT - 0.1], [LEDGE, UPPER - 1], [UPPER, ROOF - 1]];
   const line = (u0, v0, u1, v1, y0, y1, every) => { // a wall with a doorway in every stretch
     const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(l / every)), at = (t) => [u0 + ((u1 - u0) * t) / l, v0 + ((v1 - v0) * t) / l];
     for (let i = 0; i < n; i++) { const a = (l * i) / n, e = (l * (i + 1)) / n, m = (a + e) / 2; walls.push([...at(a), ...at(m - 0.8), y0, y1], [...at(m + 0.8), ...at(e), y0, y1]); }
   };
-  up.forEach(([y, top], k) => { line(-5.2, -34, -5.2, S - 1, y, top, 8); for (let v = -26; v < S - 2; v += k > 1 ? 8 : 12) { walls.push([W + 2, v, -5.2, v, y, top]); line(-5.2, v, east(v) - 2, v, y, top, 16); } });
-  return { floors: [-22.3, GROUND + 0.3, LEDGE, UPPER, ROOF], walls, columns: [], floorColor: C('#8E8F90').toArray(), wallColor: C('#DAD7CF').toArray() };
+  up.forEach(([y, top], k) => { line(-5.2, -34, -5.2, S - 1, y, top, 8); for (let v = -26; v < S - 2; v += k > 0 ? 8 : 12) { walls.push([W + 2, v, -5.2, v, y, top]); line(-5.2, v, east(v) - 2, v, y, top, 16); } });
+  return { floors: [GROUND + 0.3, LEDGE, UPPER, ROOF], walls, columns: [], floorColor: C('#8E8F90').toArray(), wallColor: C('#DAD7CF').toArray() };
 };

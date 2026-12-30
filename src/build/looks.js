@@ -29,4 +29,5 @@ export const LOOKS = {
   'osm/way/422876695': {"style":"romanesque","wall":"#B98F7C","note":"Small corner pavilion. Aerial: red roof edge; walls guessed to match the Student Activities Center."},
   'osm/way/422876522': {"style":"blank","wall":"#DDD6C9","note":"Photos: off-white concrete, mostly blank, open stair tower with pink stripes. Roof grey as surveyed."},
   'osm/way/422876577': {"style":"collegiate","wall":"#AF7A68","note":"Photos: red brick wing with small windows, glass entrance and grey concrete end. Roof grey as surveyed."},
+  'osm/way/422876655': {"style":"collegiate","wall":"#A27668","roof":"#DCE0D8","tile":false,"note":"Photos: dark red brick, narrow windows, pale concrete and a glass entrance. Aerial: white roof."},
 };

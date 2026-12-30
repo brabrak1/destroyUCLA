@@ -205,4 +205,5 @@ export const LOOKS = {
   'osm/way/422876640': {"style":"collegiate","wall":"#B98974","note":"Photo: red-brown brick, cream trim, red tile roof with deep eaves, columned porch. Roof levels as surveyed."},
   'osm/way/422876541': {"style":"romanesque","wall":"#C6A08E","note":"Photos: brick with broad cream stone bands, arched tower windows and door. Red tile is the front wing only; the survey cannot split it, so all roofs are tiled.","tile":true,"roof":"#B0715E"},
   'osm/way/422876535': {"style":"fins","wall":"#E5E3DC","tile":false,"note":"Photo: white upright concrete lattice over all floors, white canopy. White roof."},
+  'osm/way/422876567': {"style":"medical","wall":"#DCCDAE","tile":false,"note":"Photos: beige panels, green-tinted window bands, outside diagonal steel braces (not drawn). White flat roof."},
 };

@@ -137,7 +137,7 @@
   {"order":136,"tier":3,"id":"osm/way/422876582","slug":"way-422876582","name":"Kinsey Teaching Pavilion","area":917,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":137,"tier":3,"id":"osm/way/422876680","slug":"way-422876680","name":"Plant Growth Center","area":895,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":138,"tier":3,"id":"osm/way/232683311","slug":"way-232683311","name":"Easton Softball Stadium","area":880,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":139,"tier":3,"id":"osm/way/422876567","slug":"way-422876567","name":"GSEIS","area":872,"status":"pending","rounds":0},
+  {"order":139,"tier":3,"id":"osm/way/422876567","slug":"way-422876567","name":"GSEIS","area":872,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":140,"tier":3,"id":"osm/way/422876536","slug":"way-422876536","name":"Collins Executive Education Center","area":870,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":141,"tier":3,"id":"osm/way/422876644","slug":"way-422876644","name":"Strathmore Building","area":864,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":142,"tier":3,"id":"osm/way/184488681","slug":"way-184488681","name":"Mullin Management Commons","area":861,"status":"approved","rounds":0,"note":"Batch look"},

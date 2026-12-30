@@ -97,7 +97,7 @@
   {"order":96,"tier":3,"id":"osm/way/422876532","slug":"way-422876532","name":"Campus Services Building 1","area":1676,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":97,"tier":3,"id":"osm/way/422876656","slug":"way-422876656","name":"Wooden West","area":1592,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":98,"tier":3,"id":"osm/way/422876602","slug":"way-422876602","name":"North Campus Student Center","area":1576,"status":"pending","rounds":0},
-  {"order":99,"tier":3,"id":"osm/way/422876576","slug":"way-422876576","name":"Institute for Pure and Applied Mathematics","area":1562,"status":"pending","rounds":0},
+  {"order":99,"tier":3,"id":"osm/way/422876576","slug":"way-422876576","name":"Institute for Pure and Applied Mathematics","area":1562,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":100,"tier":3,"id":"osm/way/422876569","slug":"way-422876569","name":"Gonda (Goldschmeid) Center","area":1544,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":101,"tier":3,"id":"osm/way/422876621","slug":"way-422876621","name":"Parking RC","area":1503,"status":"pending","rounds":0},
   {"order":102,"tier":3,"id":"osm/way/422876630","slug":"way-422876630","name":"Rieber Vista","area":1490,"status":"pending","rounds":0},

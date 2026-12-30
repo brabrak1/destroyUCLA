@@ -9,7 +9,7 @@
   {"order":8,"tier":2,"id":"osm/way/422876518","slug":"way-422876518","name":"Ackerman Union","area":6390,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":9,"tier":2,"id":"osm/way/422876600","slug":"way-422876600","name":"Murphy Hall","area":4836,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":10,"tier":2,"id":"osm/relation/12967374","slug":"relation-12967374","name":"Bunche Hall","area":3663,"status":"approved","rounds":0,"note":"Major lane, one review"},
-  {"order":11,"tier":2,"id":"osm/relation/6287582","slug":"relation-6287582","name":"Boelter Hall","area":5717,"status":"building","rounds":0,"note":"Major lane"},
+  {"order":11,"tier":2,"id":"osm/relation/6287582","slug":"relation-6287582","name":"Boelter Hall","area":5717,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":12,"tier":2,"id":"osm/way/184444681","slug":"way-184444681","name":"Engineering VI","area":2814,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":13,"tier":2,"id":"osm/way/422876570","slug":"way-422876570","name":"Haines Hall","area":2905,"status":"approved","rounds":0,"note":"Major lane, one review"},
   {"order":14,"tier":2,"id":"osm/relation/6287586","slug":"relation-6287586","name":"Fowler Museum","area":2892,"status":"building","rounds":0,"note":"Major lane"},

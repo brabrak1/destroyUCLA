@@ -25,6 +25,7 @@ export const STYLES = {
   engviGlass: { bay: 1.5, storey: 4.6, win: [0.93, 0.88], arch: 0, band: 0, frame: 0, trim: c('#A7B5B3'), glass: c('#4A8385'), brick: 0, walls: ['#9FB0AE'] }, // its glass corners and bays
   engviMetal: { bay: 3.9, storey: 4.6, win: [0.88, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#8F9593'), glass: c('#3D5A62'), brick: 0, walls: ['#A5A6A2'] }, // its metal panels with paired windows
   engviLouvre: { bay: 1.3, storey: 4.6, win: [0.88, 0.5], arch: 0, band: 0, frame: 0, trim: c('#9DA39E'), glass: c('#3F7276'), brick: 0, walls: ['#B9B497'] }, // its corner tower: glass between louvred bands
+  boelter: { bay: 7.4, storey: 4.3, win: [0.97, 0.42], arch: 0, band: 0, frame: 0.05, trim: c('#D8D3C4'), glass: c('#34424E'), brick: 1, walls: ['#A76F62'] }, // Boelter Hall: window ribbons between red-brown brick spandrels
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

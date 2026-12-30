@@ -147,4 +147,5 @@ export const LOOKS = {
   'osm/relation/6287584': {"style":"stucco","wall":"#E0D6C1","roof":"#BF8370","tile":true,"note":"Photos: off-white and cream stucco, small windows, red tile roof."},
   'osm/way/391131941': {"style":"plain","wall":"#D2C8B6","roof":"#E6E9E3","tile":false,"note":"No photo (search blocked). Aerial: long white roof beside the pool. Walls guessed."},
   'osm/way/422876712': {"style":"plain","wall":"#D2C8B6","roof":"#B4C6C4","tile":false,"note":"Small, no search. Aerial: pale blue-grey roof; walls guessed, matched to the pool building."},
+  'osm/way/422876621': {"style":"parking","wall":"#C8BDAA","roof":"#B8BAAA","tile":false,"note":"No photo (search blocked). Aerial: pale concrete deck, trees at one side. Wall colour guessed."},
 };

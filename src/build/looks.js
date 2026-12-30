@@ -14,4 +14,5 @@ export const LOOKS = {
   'osm/way/792359253': {"style":"plain","wall":"#CFC6B6","tile":false,"note":"Small kiosk, no search. Current look kept; surveyed roof is dark grey."},
   'osm/way/422876569': {"style":"collegiate","wall":"#B07A66","tile":false,"note":"Photos: orange-red brick, rows of small windows with pale bands, pale striped base, glazed bay at one end. Roof grey as surveyed."},
   'osm/way/422876578': {"style":"blank","wall":"#CDBFA7","note":"Photos: beige concrete, large blank walls, planted ledges. Aerial: dark grey roof; its tiled north strip is not modelled."},
+  'osm/way/422876656': {"style":"collegiate","wall":"#B98672","note":"Photos show only its construction and a distant view: some brick seen, exact colour guessed. Aerial: long clay tile roof."},
 };

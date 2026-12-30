@@ -35,6 +35,8 @@ Cause: a wall on a cell line, with trim in front of it falling in the next cell,
 
 Trim standing in the same row of cells as its wall cuts those wall blocks short, and rockets slip through beside it (15 to 26% of the tower's walls). `check-building.mjs` shoots low and can miss it. Put the cell line about 7 cm inside the wall face, so window boxes and uprights get the row in front.
 
+Pauley found the same with square-edged slabs and fins: splay their edges wider than they are deep, and fire at every kind of wall, not only where `check-building.mjs` aims.
+
 ## Left for later (ordinary buildings)
 
 - Open shelters and canopies (posts and a roof, no walls) are drawn as closed boxes: Campus Services canopy (osm/way/422876533), shelter by Mo Ostin (osm/way/1560039651). A canopy type would fix all of them at once.

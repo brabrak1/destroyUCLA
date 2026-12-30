@@ -52,7 +52,7 @@
   {"order":51,"tier":3,"id":"osm/relation/12978307","slug":"relation-12978307","name":"Geffen Hall","area":3249,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":52,"tier":3,"id":"osm/relation/6287595/geology","slug":"relation-6287595-geology","name":"Geology","area":3221,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":53,"tier":3,"id":"osm/way/422876647","slug":"way-422876647","name":"Terasaki Life Sciences Building","area":3194,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":54,"tier":3,"id":"osm/relation/6287584","slug":"relation-6287584","name":"Courtside","area":3165,"status":"pending","rounds":0},
+  {"order":54,"tier":3,"id":"osm/relation/6287584","slug":"relation-6287584","name":"Courtside","area":3165,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":55,"tier":3,"id":"osm/relation/6287585","slug":"relation-6287585","name":"Faculty Center","area":3112,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":56,"tier":3,"id":"osm/way/422876645","slug":"way-422876645","name":"Student Activities Center (SAC)","area":3109,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":57,"tier":3,"id":"osm/way/422876537","slug":"way-422876537","name":"Covel Commons (Sunset Village)","area":3088,"status":"approved","rounds":0,"note":"Batch look"},

@@ -18,11 +18,14 @@ export const TOOLS = {
 export const LOADOUT = { usc: ['pickaxe', 'rpg', 'missile'], ucla: ['wrench'] };
 export const KICK = { reach: 2.6, cooldown: 1.5, push: 13, lift: 7 };
 // Rebuilding a whole building takes one player `least` seconds plus `perRoot` for the square root of its missing blocks, `most` at the longest.
-// Strength 1 = one player. helper: what each bot adds beside a player. alone, hose: a bot without players, rebuilding and at a fire. top: the most a crew reaches
-export const REPAIR = { least: 3.5, perRoot: 0.27, most: 42, flight: 0.7, helper: 0.5, alone: 0.09, hose: 0.15, top: 5 };
+// Strength 1 = one player. helper: what each bot adds to a player at a fire. hose: a bot at a fire without players. top: the most a crew reaches. Bots do not speed up the rebuilding, see BUILDERS
+export const REPAIR = { least: 3.5, perRoot: 0.27, most: 42, flight: 0.7, helper: 0.5, hose: 0.15, top: 5 };
 // chance: that a missile starts a fire. engulf: about how many seconds until all of a building burns. burn: seconds a segment lasts.
 // One player puts out `hose` segments a second, and a big fire's worth in about `beat` seconds more. wet: seconds a doused segment cannot catch fire again
 export const FIRE = { chance: 0.15, start: 5, engulf: 150, spread: 1, burn: 16, hose: 1, beat: 2.5, wet: 25 };
-export const BUILDERS = { count: 8, speed: 4.5, search: 420, help: 160, crew: 3 }; // help: how far they come to join a player's crew or a fire, crew: the most on one building
+// team: how many keep together, secondsPerCell: for each builder to place one block, armReach: metres above its feet it can build. help: how far they come to a fire or a building a player repairs
+export const BUILDERS = { count: 8, team: 4, secondsPerCell: 4, speed: 4.5, search: 420, help: 160, armReach: 3.6 };
+// level: height of one, build: seconds one builder needs for it, pack: seconds to take one down, hits: with a pickaxe to bring it down (one explosion will do), reach: metres sideways before they move it along
+export const SCAFFOLD = { length: 4.6, depth: 1.5, level: 2.2, build: 10, pack: 0.35, hits: 3, reach: 9 };
 export const RAIDERS = { count: 3, secondsPerSwing: 2.2, speed: 4.2, strikeEvery: 80, chase: 60, kickEvery: 25 }; // chase: how far off one of them sees you repairing and comes to kick you, kickEvery: seconds of peace after that; strikeEvery: seconds between the missiles they call in while you play UCLA, 0 for none
 export const TEAMS = { usc: { name: 'USC', color: '#990000', accent: '#FFC72C' }, ucla: { name: 'UCLA', color: '#2774AE', accent: '#FFD100' } };

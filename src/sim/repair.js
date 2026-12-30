@@ -20,8 +20,8 @@ export function createRepairs({ destruction, fires, events }) {
     c.members.set(actor.id, { actor, from, until: c.clock + HOLD }); return true;
   }
   function strength(c, fire = false) {
-    let players = 0, bots = 0; for (const m of c.members.values()) m.actor.kind === 'npc' ? bots++ : players++;
-    return players ? Math.min(REPAIR.top, players + bots * REPAIR.helper) : bots * (fire ? REPAIR.hose : REPAIR.alone);
+    let players = 0, bots = 0; for (const m of c.members.values()) m.actor.kind === 'npc' ? bots++ : players++; if (!fire) return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js
+    return players ? Math.min(REPAIR.top, players + bots * REPAIR.helper) : bots * REPAIR.hose;
   }
 
   function pick(s, c, count) { // the lowest blocks that would hold, in no obvious order within a few layers
@@ -44,12 +44,12 @@ export function createRepairs({ destruction, fires, events }) {
       if (k >= 0) { const point = cellCenter(g, k); for (const m of list) if (m.from) events.emit('spray', { structure: s, point, from: m.from }); }
       return;
     }
-    if (s.cells.falling || !destruction.damaged.has(s)) return;
+    const hands = list.filter((m) => m.actor.kind !== 'npc'); if (!hands.length || s.cells.falling || !destruction.damaged.has(s)) return;
     c.total = Math.max(c.total, s.cells.missing); c.owed = Math.min(600, c.owed + (Math.max(40, c.total) / seconds(c.total)) * strength(c) * dt);
     if (c.owed < 1) return;
     const n = Math.floor(c.owed), { found, loose } = pick(s, c, n); c.owed -= n;
     if (loose.length) destruction.rebuild(s, loose, lead.actor);
-    if (found.length) { c.stuck = 0; const who = list[c.turn++ % list.length].actor; for (const k of found) { c.held.add(k); c.flying.push({ k, due: c.clock + REPAIR.flight, who }); } events.emit('placing', { structure: s, cells: found, time: REPAIR.flight }); }
+    if (found.length) { c.stuck = 0; const who = hands[c.turn++ % hands.length].actor; for (const k of found) { c.held.add(k); c.flying.push({ k, due: c.clock + REPAIR.flight, who }); } events.emit('placing', { structure: s, cells: found, time: REPAIR.flight }); }
     else if (!c.flying.length && (c.stuck += dt) > 0.05) { destruction.lift(s); c.from = 0; } // only blocks somebody stands in are left: up they go
   }
 
@@ -68,5 +68,5 @@ export function createRepairs({ destruction, fires, events }) {
     }
   }
   const working = (actor) => { for (const c of crews.values()) if (c.members.has(actor.id)) return true; return false; };
-  return { join, update, needs, working, crew(s) { const c = crews.get(s); return c ? { size: c.members.size, speed: strength(c, fires.on(s)) } : { size: 0, speed: 0 }; }, crews, seconds };
+  return { join, update, needs, working, crew(s) { const c = crews.get(s); return c ? { size: fires.on(s) ? c.members.size : [...c.members.values()].filter((m) => m.actor.kind !== 'npc').length, speed: strength(c, fires.on(s)) } : { size: 0, speed: 0 }; }, crews, seconds };
 }

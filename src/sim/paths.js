@@ -14,6 +14,12 @@ export function createPaths(registry, terrain, inside) {
   }
   const hgt = new Float32Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) hgt[j * W + i] = terrain.heightAt(terrain.x0 + (i + 0.5) * C, terrain.z0 + (j + 0.5) * C);
+  // Which ground is connected: cells with the same number can be walked between, by the same rules as find()
+  const area = new Int32Array(W * H), todo = new Int32Array(W * H); let areas = 0;
+  for (let start = 0; start < area.length; start++) if (!solid[start] && !area[start]) {
+    let n = 0; todo[n++] = start; area[start] = ++areas;
+    while (n) { const k = todo[--n], i = k % W, j = (k / W) | 0; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (i + di < 0 || j + dj < 0 || i + di >= W || j + dj >= H) continue; const q = k + di + dj * W; if (!solid[q] && !area[q] && Math.abs(hgt[q] - hgt[k]) <= C) { area[q] = areas; todo[n++] = q; } } }
+  }
   const cost = new Float32Array(W * H), from = new Int32Array(W * H), mark = new Uint32Array(W * H), done = new Uint32Array(W * H); let stamp = 0;
   const cell = (x, z) => { const i = Math.floor((x - terrain.x0) / C), j = Math.floor((z - terrain.z0) / C); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
   const pos = (k) => ({ x: terrain.x0 + ((k % W) + 0.5) * C, z: terrain.z0 + (((k / W) | 0) + 0.5) * C });
@@ -24,7 +30,7 @@ export function createPaths(registry, terrain, inside) {
     return best;
   }
   function find(x0, z0, x1, z1, limit = 400000) {
-    const a = free(x0, z0), b = free(x1, z1, 40); if (a < 0 || b < 0) return null; if (a === b) return [pos(b)];
+    const a = free(x0, z0), b = free(x1, z1, 40); if (a < 0 || b < 0) return null; if (a === b) return [pos(b)]; if (area[a] !== area[b]) return null;
     stamp++; const heap = [], F = [], bi = b % W, bj = (b / W) | 0;
     const guess = (k) => Math.hypot((k % W) - bi, ((k / W) | 0) - bj);
     const push = (k, f) => { let i = heap.length; heap.push(k); F.push(f); while (i) { const p = (i - 1) >> 1; if (F[p] <= f) break; heap[i] = heap[p]; F[i] = F[p]; i = p; } heap[i] = k; F[i] = f; };
@@ -44,5 +50,6 @@ export function createPaths(registry, terrain, inside) {
     return null;
   }
   const smooth = (p) => p.filter((q, i) => i === 0 || i === p.length - 1 || Math.abs((p[i + 1].x - q.x) * (q.z - p[i - 1].z) - (p[i + 1].z - q.z) * (q.x - p[i - 1].x)) > 1e-6);
-  return { find, free: (x, z, reach) => { const k = free(x, z, reach); return k < 0 ? null : pos(k); } };
+  const joined = (x0, z0, x1, z1) => { const a = free(x0, z0), b = free(x1, z1); return a >= 0 && b >= 0 && area[a] === area[b]; };
+  return { find, joined, free: (x, z, reach) => { const k = free(x, z, reach); return k < 0 ? null : pos(k); } };
 }

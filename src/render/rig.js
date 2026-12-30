@@ -130,7 +130,7 @@ export function finish(rig, { tool = null, team = {}, idle = 0 } = {}) {
     const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b)))); S.set(0, -a - b * Math.cos(bend), b * Math.sin(bend)).normalize(); T.normalize();
     B[`arm${K}`].quaternion.setFromUnitVectors(S, T).premultiply(turnTo.setFromAxisAngle(T, K === 'R' ? 0.35 : -0.35)); B[`fore${K}`].rotation.x = -bend;
   }
-  const api = { root, swing() { swing = 1; }, jetpack(on) { B.pack.visible = on; if (B.cape0) B.cape0.visible = !on; },
+  const api = { root, get phase() { return phase; }, swing() { swing = 1; }, jetpack(on) { B.pack.visible = on; if (B.cape0) B.cape0.visible = !on; },
     fire() { kick = 1; }, // the RPG going off, or the missile being called in
     load(on) { loaded = on; const m = made[held]; if (m?.rocket) m.rocket.visible = on; if (m?.lamp) m.lamp.material = on ? MAT.ready : MAT.wait; },
     muzzle(out) { return mount.localToWorld(out.set(0, 0, 0.95)); }, // where a rocket leaves the launcher

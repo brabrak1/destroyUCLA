@@ -139,4 +139,5 @@ export const LOOKS = {
   'osm/way/422876710': {"style":"plain","wall":"#CFC2AD","roof":"#A87666","tile":true,"note":"Unnamed, no search. Aerial: red-brown roof; walls guessed."},
   'osm/way/590011366': {"style":"glassy","wall":"#CFC1AE","roof":"#EBEEEA","tile":false,"note":"No photo (search blocked). Aerial: white roof in long strips. Glass and pale panels guessed, matched to the football centre."},
   'osm/way/422876526': {"style":"hall","wall":"#CDA892","roof":"#A67060","tile":true,"note":"No photo (search blocked). Aerial: red-brown clay tile. Pale rose walls guessed."},
+  'osm/way/422876534': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
 };

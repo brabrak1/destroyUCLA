@@ -79,6 +79,17 @@ export function buildGrid(s, terrain) {
     if (iv > 0) visit(k - nu); if (iv < nv - 1) visit(k + nu);
     if (k >= layer) visit(k - layer); if (k < n - layer) visit(k + layer);
   }
+  // Surveyed buildings: everything under a measured roof is inside, even if a seam lets air in
+  if (!s.landmark && s.parts?.length) {
+    const roof = new Float32Array(layer).fill(-Infinity);
+    for (const p of s.parts) for (let iv = 0; iv < nv; iv++) {
+      const v = v0 + (iv + 0.5) * c, xs = [];
+      for (const r of p.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > v !== r[j + 1] > v) xs.push(r[i] + ((v - r[i + 1]) * (r[j] - r[i])) / (r[j + 1] - r[i + 1]));
+      xs.sort((a, b) => a - b);
+      for (let q = 0; q + 1 < xs.length; q += 2) for (let iu = Math.max(0, Math.ceil((xs[q] - u0) / c - 0.5)); iu < nu && u0 + (iu + 0.5) * c < xs[q + 1]; iu++) roof[iu + nu * iv] = Math.max(roof[iu + nu * iv], p.top);
+    }
+    for (let k = 0; k < n; k++) if (open[k] && y0 + (((k / layer) | 0) + 1) * c < roof[k % layer]) open[k] = 0;
+  }
   // Towards open air a cell ends where its surface ends: a stair riser, the top of a wall, the side of a window frame
   const next = [1, layer, nu];
   for (let k = 0; k < n; k++) if (hp[k]) for (let a = 0; a < 3; a++) {
@@ -91,18 +102,6 @@ export function buildGrid(s, terrain) {
     if (clip[q] === 255) clip[q] = LO;
     if (clip[q + 1] === 255) clip[q + 1] = HI;
     if (clip[q + 1] - clip[q] < 12) { const m = (clip[q] + clip[q + 1]) >> 1; clip[q] = Math.max(0, m - 8); clip[q + 1] = m + 8; } // thin things keep some thickness
-  }
-
-  // Surveyed buildings: everything under a measured roof is inside, even if a seam lets air in
-  if (!s.landmark && s.parts?.length) {
-    const roof = new Float32Array(layer).fill(-Infinity);
-    for (const p of s.parts) for (let iv = 0; iv < nv; iv++) {
-      const v = v0 + (iv + 0.5) * c, xs = [];
-      for (const r of p.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > v !== r[j + 1] > v) xs.push(r[i] + ((v - r[i + 1]) * (r[j] - r[i])) / (r[j + 1] - r[i + 1]));
-      xs.sort((a, b) => a - b);
-      for (let q = 0; q + 1 < xs.length; q += 2) for (let iu = Math.max(0, Math.ceil((xs[q] - u0) / c - 0.5)); iu < nu && u0 + (iu + 0.5) * c < xs[q + 1]; iu++) roof[iu + nu * iv] = Math.max(roof[iu + nu * iv], p.top);
-    }
-    for (let k = 0; k < n; k++) if (open[k] && y0 + (((k / layer) | 0) + 1) * c < roof[k % layer]) open[k] = 0;
   }
   const plan = s.interior ? readPlan(s.interior, { u0, v0, y0, c, nu, nv, ny, layer, n }) : null;
   const storey = Math.round(STOREY / c), room = Math.round(ROOM / c), fc = pack(...(s.interior?.floorColor ?? FLOOR_COLOR)), wc = pack(...(s.interior?.wallColor ?? WALL_COLOR));

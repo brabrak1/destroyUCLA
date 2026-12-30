@@ -27,16 +27,17 @@ export function addDevTools(c) {
     for (const [row, id] of ids.entries()) {
       const s = find(id), B = s.box, m = [(B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2], R = Math.hypot(B.x1 - B.x0, B.z1 - B.z0) / 2, from = (a, b, far, up) => [m[0] + a * far, B.y1 + up, m[2] + b * far];
       const view = (col, at, to, fov) => { const done = draw(at, to, fov, false); x.drawImage(c.renderer.domElement, col * w, row * h, w, h); done(); };
-      view(0, from(0.7, 0.7, R * 1.35 + 14, R * 0.45 + 5), m, 55); view(1, from(-0.7, -0.7, R * 1.35 + 14, R * 0.45 + 5), m, 55);
-      let hit = null; for (const [a, b] of [[0.7, 0.7], [0, 1], [1, 0], [-0.7, -0.7], [0, -1], [-1, 0]]) { const p = [m[0] + a * (R + 12), Math.min(B.y1 + 3, m[1] + 8), m[2] + b * (R + 12)], r = c.fire(p, m); if (r?.hit === s.name) { hit = r; const q = [hit.at.x + a * 13, hit.at.y + 4, hit.at.z + b * 13]; view(2, q, [hit.at.x, hit.at.y, hit.at.z], 60); break; } if (r?.hit) c.heal(r.hit); }
-      c.heal(s.id); x.fillStyle = '#000a'; x.fillRect(0, row * h, w, 32); x.fillStyle = '#fff'; x.fillText(`${row + 1}. ${s.name}`, 10, row * h + 23); out.push(`${s.name}: ${hit ? `${hit.blocks} blocks` : 'no clear shot'}, missing ${s.cells.missing}`);
+      const clear = (a, b) => { for (let up = R * 0.45 + 5; ; up += 8) { const p = from(a, b, R * 1.35 + 14, up), d = m.map((v, i) => v - p[i]), l = Math.hypot(...d), h = c.collision.raycast(xyz(p), xyz(d.map((v) => v / l)), 400); if (h?.structure === s || up > R + 60) return p; } }; // climb until no neighbour is in the way
+      view(0, clear(0.7, 0.7), m, 55); view(1, clear(-0.7, -0.7), m, 55);
+      let hit = null; for (const [a, b] of [[0.7, 0.7], [0, 1], [1, 0], [-0.7, -0.7], [0, -1], [-1, 0]]) { const p = [m[0] + a * (R + 12), Math.min(B.y1 + 3, m[1] + 8), m[2] + b * (R + 12)], r = c.fire(p, m); if (r?.id === s.id) { hit = r; const q = [hit.at.x + a * 13, hit.at.y + 4, hit.at.z + b * 13]; view(2, q, [hit.at.x, hit.at.y, hit.at.z], 60); break; } for (const t of [...c.destruction.damaged]) c.heal(t.id); }
+      for (const t of [...c.destruction.damaged]) c.heal(t.id); x.fillStyle = '#000a'; x.fillRect(0, row * h, w, 32); x.fillStyle = '#fff'; x.fillText(`${row + 1}. ${s.name}`, 10, row * h + 23); out.push(`${s.name}: ${hit ? `${hit.blocks} blocks` : 'no clear shot'}, missing ${s.cells.missing}`);
     }
     c.forest.group.visible = true; Object.assign(player, back); const r = await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: sheet.toDataURL('image/jpeg', 0.82) }); if (!r.ok) throw new Error(await r.text()); return out;
   };
   c.settle = () => { for (let i = 0; i < 4000 && !c.destruction.settled(); i++) c.destruction.update(0.05); for (let i = 0; i < 9; i++) c.debris.update(1); };
   c.fire = (from, to, tool = 'rpg') => {
     const d = to.map((v, i) => v - from[i]), l = Math.hypot(...d), h = c.collision.raycast(xyz(from), xyz(d.map((v) => v / l)), 400); if (!h?.structure) return h && { ground: h.point };
-    const n = c.destruction.blast(h.point, TOOLS[tool].radius, TOOLS[tool].damage, actor, tool); c.settle(); return { hit: h.structure.name, at: h.point, blocks: n, cells: { ...h.structure.cells } };
+    const n = c.destruction.blast(h.point, TOOLS[tool].radius, TOOLS[tool].damage, actor, tool); c.settle(); return { hit: h.structure.name, id: h.structure.id, at: h.point, blocks: n, cells: { ...h.structure.cells } };
   };
   c.heal = (id) => { const s = find(id), g = c.registry.ensureGrid(s); for (let i = 0; i < 9 && c.destruction.damaged.has(s); i++) { const l = []; for (let k = 0; k < g.n; k++) if (g.hp[k] && g.hp[k] < 255) l.push(k); c.destruction.rebuild(s, l, actor); } return s.cells; };
   c.cost = (id) => { const s = find(id), gl = c.renderer.getContext(), px = new Uint8Array(4), t = []; for (let i = 0; i < 40; i++) { const a = performance.now(); c.renderer.render(c.stage.scene, c.stage.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); t.push(performance.now() - a); } t.sort((a, b) => a - b); return { triangles: s.tris.position.length / 9, cells: c.registry.ensureGrid(s).total, drawMs: +t[20].toFixed(2), calls: c.renderer.info.render.calls, exposed: c.exposed.count }; };

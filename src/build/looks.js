@@ -176,4 +176,5 @@ export const LOOKS = {
   'osm/way/422876675': {"style":"plain","wall":"#C9BFAD","roof":"#C6C9BE","tile":false,"note":"Unnamed, no search. Aerial: small pale roof in a yard; walls guessed."},
   'osm/way/422876714': {"style":"plain","wall":"#C9BFAD","tile":false,"note":"Unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
   'osm/way/422876689': {"style":"plain","wall":"#C4B8A3","tile":false,"note":"Small and unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
+  'osm/way/422876586': {"style":"plain","wall":"#D2C2A8","roof":"#C6CECA","tile":false,"note":"No photo (search blocked). Aerial: low, white flat roofs. Tan walls guessed; Krieger buildings matched."},
 };

@@ -30,3 +30,8 @@
 ## Blank plates over intact walls (found on Kerckhoff, fixed in shared code)
 
 Cause: a wall on a cell line, with trim in front of it falling in the next cell, which was drawn as a thin blank slab. `plate` in `src/render/rubble.js` now skips cells under 0.35 m deep while the wall behind them stands. Powell had the same fault; a few plates remain at its hole edges, where the wall behind is gone or the trim is deeper.
+
+## Left for later (ordinary buildings)
+
+- Open shelters and canopies (posts and a roof, no walls) are drawn as closed boxes: Campus Services canopy (osm/way/422876533), shelter by Mo Ostin (osm/way/1560039651). A canopy type would fix all of them at once.
+- Wasserman Football Center (osm/way/590016847): dark brick ground floor under an overhanging upper box. Best candidate for a hand build.

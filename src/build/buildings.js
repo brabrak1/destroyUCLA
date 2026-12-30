@@ -9,9 +9,16 @@ import { STYLES, STYLE_NAMES, styleFor, hash } from './styles.js';
 export const localToWorld = (d) => { const c = Math.cos(d.angle), s = Math.sin(d.angle); return (u, v) => [d.center[0] + u * c - v * s, d.center[1] + u * s + v * c]; };
 export const builderFor = (mesh, d, y = 0) => new Builder(mesh.layers, { x: d.center[0], y, z: d.center[1], angle: -d.angle }, 0);
 
+function covers(d, p, x, z) { // is this spot under the roof part?
+  const c = Math.cos(d.angle), s = Math.sin(d.angle), dx = x - d.center[0], dz = z - d.center[1], u = dx * c + dz * s, v = dz * c - dx * s; let inside = false;
+  for (const r of p.rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > v !== r[j + 1] > v && u < r[i] + ((v - r[i + 1]) * (r[j] - r[i])) / (r[j + 1] - r[i + 1])) inside = !inside;
+  return inside;
+}
+
 export function wallPieces(d) {
   const all = d.walls.map(([x0, z0, x1, z1, low, top, part, ccw]) => {
-    const l = Math.hypot(x1 - x0, z1 - z0) || 1, k = ccw ? 1 : -1;
+    const l = Math.hypot(x1 - x0, z1 - z0) || 1; let k = ccw ? 1 : -1;
+    const side = (o) => covers(d, d.parts[part], (x0 + x1) / 2 + ((z1 - z0) / l) * k * o, (z0 + z1) / 2 - ((x1 - x0) / l) * k * o); if (side(0.15) && !side(-0.15)) k = -k; // a wall faces away from its own roof, also around a courtyard
     return { x0, z0, x1, z1, l, outside: low === null, low: low ?? d.base, top, part, n: [((z1 - z0) / l) * k, 0, (-(x1 - x0) / l) * k] };
   });
   // Walls between roof levels come in 1 m pieces: join the ones in line, so they are wide enough for windows

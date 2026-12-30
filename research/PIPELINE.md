@@ -21,7 +21,8 @@ Teams never edit shared code or `buildings-queue.json`, and never commit: the le
 2. One look at a photo of each named building (a search result is enough). No photo quickly found: judge from the aerial and the neighbours, and say so in `note`. Unnamed ones: no search beyond the map.
 3. Write `{ "<id>": { "style", "wall", "roof", "tile", "note" } }` to `research/looks/<region>.json` (keep adding to it) and run `node scripts/look.mjs <file>`. Styles are in `src/build/styles.js`. Shape and height are already surveyed.
 4. `node scripts/check-batch.mjs <ids>` and, in the game page, `await campus.sheet('batch/<region>-<n>', [ids])`: one picture for the whole batch.
-5. A building that needs more than a line (an odd shape, a famous front) is named to the lead, not built by hand on the spot.
+5. Brick renders more orange than its hex: choose it paler and greyer. For photos, one image search page per building works best.
+6. A building that needs more than a line (an odd shape, a famous front) is named to the lead, not built by hand on the spot.
 
 ## Rules for everyone
 

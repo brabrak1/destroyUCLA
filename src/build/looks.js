@@ -24,4 +24,5 @@ export const LOOKS = {
   'osm/way/184446757': {"style":"collegiate","wall":"#B5806D","roof":"#A5A296","tile":false,"note":"Photo of the Anderson complex: salmon-red brick with pale bands, square windows, pale grey flat roofs."},
   'osm/way/184488681': {"style":"collegiate","wall":"#B5806D","roof":"#A5A296","tile":false,"note":"Photo of the Anderson complex: salmon-red brick with pale bands, square windows, pale grey flat roofs."},
   'osm/way/422876536': {"style":"collegiate","wall":"#B5806D","roof":"#A5A296","tile":false,"note":"Photo of the Anderson complex: salmon-red brick with pale bands, square windows, pale grey flat roofs."},
+  'osm/way/422876698': {"style":"romanesque","wall":"#B98F7C","note":"Small corner pavilion, not parking. Aerial: red roof edge; walls guessed to match the Student Activities Center."},
 };

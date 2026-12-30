@@ -202,7 +202,7 @@
   {"order":201,"tier":4,"id":"osm/way/422876722","slug":"way-422876722","name":"Parking structure by Fowler Museum","area":64,"status":"pending","rounds":0},
   {"order":202,"tier":4,"id":"osm/way/1560039651","slug":"way-1560039651","name":"Building by Mo Ostin Basketball Center","area":56,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":203,"tier":4,"id":"osm/way/422876519","slug":"way-422876519","name":"Building by Ackerman Union","area":55,"status":"pending","rounds":0},
-  {"order":204,"tier":4,"id":"osm/way/422876698","slug":"way-422876698","name":"Pavilion by Student Activities Center (SAC)","area":52,"status":"pending","rounds":0},
+  {"order":204,"tier":4,"id":"osm/way/422876698","slug":"way-422876698","name":"Pavilion by Student Activities Center (SAC)","area":52,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":205,"tier":4,"id":"osm/way/422876695","slug":"way-422876695","name":"Building by Student Activities Center (SAC)","area":52,"status":"pending","rounds":0},
   {"order":206,"tier":4,"id":"osm/way/422876667","slug":"way-422876667","name":"Building by Krieger A","area":48,"status":"pending","rounds":0},
   {"order":207,"tier":4,"id":"osm/way/422876687","slug":"way-422876687","name":"Building by Parking 3","area":44,"status":"pending","rounds":0},

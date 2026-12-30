@@ -206,7 +206,7 @@
   {"order":205,"tier":4,"id":"osm/way/422876695","slug":"way-422876695","name":"Building by Student Activities Center (SAC)","area":52,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":206,"tier":4,"id":"osm/way/422876667","slug":"way-422876667","name":"Building by Krieger A","area":48,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":207,"tier":4,"id":"osm/way/422876687","slug":"way-422876687","name":"Building by Parking 3","area":44,"status":"pending","rounds":0},
-  {"order":208,"tier":4,"id":"osm/way/422876713","slug":"way-422876713","name":"Building by Krieger A","area":43,"status":"pending","rounds":0},
+  {"order":208,"tier":4,"id":"osm/way/422876713","slug":"way-422876713","name":"Building by Krieger A","area":43,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":209,"tier":4,"id":"osm/way/422876714","slug":"way-422876714","name":"Building by Centennial Hall","area":43,"status":"pending","rounds":0},
   {"order":210,"tier":4,"id":"osm/way/422876719","slug":"way-422876719","name":"Building by Cedar Residential Building","area":32,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":211,"tier":4,"id":"osm/way/422876678","slug":"way-422876678","name":"Building by Wendy and Leonard Goldberg Medical Building","area":32,"status":"approved","rounds":0,"note":"Batch look"},

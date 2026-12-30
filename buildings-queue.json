@@ -17,7 +17,7 @@
   {"order":16,"tier":2,"id":"osm/way/422876575","slug":"way-422876575","name":"Kaplan Hall","area":3522,"status":"pending","rounds":0},
   {"order":17,"tier":2,"id":"osm/way/232480959","slug":"way-232480959","name":"Drake Stadium","area":6909,"status":"pending","rounds":0},
   {"order":18,"tier":2,"id":"osm/way/407528998","slug":"way-407528998","name":"Luskin Conference Center","area":5270,"status":"pending","rounds":0},
-  {"order":19,"tier":3,"id":"osm/way/422876617","slug":"way-422876617","name":"Parking 8","area":20045,"status":"pending","rounds":0},
+  {"order":19,"tier":3,"id":"osm/way/422876617","slug":"way-422876617","name":"Parking 8","area":20045,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":20,"tier":3,"id":"osm/relation/331542","slug":"relation-331542","name":"Center for Health Sciences","area":13689,"status":"pending","rounds":0},
   {"order":21,"tier":3,"id":"osm/relation/2389785","slug":"relation-2389785","name":"Ronald Reagan UCLA Medical Center","area":12014,"status":"pending","rounds":0},
   {"order":22,"tier":3,"id":"osm/way/422876614","slug":"way-422876614","name":"Parking 1","area":10558,"status":"pending","rounds":0},

@@ -208,7 +208,7 @@
   {"order":207,"tier":4,"id":"osm/way/422876687","slug":"way-422876687","name":"Building by Parking 3","area":44,"status":"pending","rounds":0},
   {"order":208,"tier":4,"id":"osm/way/422876713","slug":"way-422876713","name":"Building by Krieger A","area":43,"status":"pending","rounds":0},
   {"order":209,"tier":4,"id":"osm/way/422876714","slug":"way-422876714","name":"Building by Centennial Hall","area":43,"status":"pending","rounds":0},
-  {"order":210,"tier":4,"id":"osm/way/422876719","slug":"way-422876719","name":"Building by Cedar Residential Building","area":32,"status":"pending","rounds":0},
+  {"order":210,"tier":4,"id":"osm/way/422876719","slug":"way-422876719","name":"Building by Cedar Residential Building","area":32,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":211,"tier":4,"id":"osm/way/422876678","slug":"way-422876678","name":"Building by Wendy and Leonard Goldberg Medical Building","area":32,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":212,"tier":4,"id":"osm/way/422876673","slug":"way-422876673","name":"Building by University Residence","area":28,"status":"pending","rounds":0},
   {"order":213,"tier":4,"id":"osm/way/422876688","slug":"way-422876688","name":"Building by Powell Library","area":24,"status":"approved","rounds":0,"note":"Batch look"},

@@ -24,7 +24,7 @@
   {"order":23,"tier":3,"id":"osm/way/422876615","slug":"way-422876615","name":"Parking 2","area":9829,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":24,"tier":3,"id":"osm/way/422876616","slug":"way-422876616","name":"Parking 3","area":9036,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":25,"tier":3,"id":"osm/way/422876578","slug":"way-422876578","name":"John Wooden Center","area":8321,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":26,"tier":3,"id":"osm/way/422876640","slug":"way-422876640","name":"School of Law","area":8068,"status":"pending","rounds":0},
+  {"order":26,"tier":3,"id":"osm/way/422876640","slug":"way-422876640","name":"School of Law","area":8068,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":27,"tier":3,"id":"osm/way/422876618","slug":"way-422876618","name":"Parking 9","area":7985,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":28,"tier":3,"id":"osm/way/422876641","slug":"way-422876641","name":"Southern Regional Library Facility","area":7528,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":29,"tier":3,"id":"osm/way/422876557","slug":"way-422876557","name":"UCLA South Campus Cogen Project","area":7342,"status":"approved","rounds":0,"note":"Batch look"},

@@ -75,7 +75,7 @@
   {"order":74,"tier":3,"id":"osm/way/422876566","slug":"way-422876566","name":"Franz Hall","area":2293,"status":"pending","rounds":0},
   {"order":75,"tier":3,"id":"osm/way/422876543","slug":"way-422876543","name":"Doris Stein Eye Research Center","area":2203,"status":"pending","rounds":0},
   {"order":76,"tier":3,"id":"osm/way/422876583","slug":"way-422876583","name":"Knudsen Hall","area":2167,"status":"pending","rounds":0},
-  {"order":77,"tier":3,"id":"osm/way/422876660","slug":"way-422876660","name":"Engineering V","area":2157,"status":"pending","rounds":0},
+  {"order":77,"tier":3,"id":"osm/way/422876660","slug":"way-422876660","name":"Engineering V","area":2157,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":78,"tier":3,"id":"osm/way/422876625","slug":"way-422876625","name":"Physics & Astronomy Building","area":2142,"status":"pending","rounds":0},
   {"order":79,"tier":3,"id":"osm/way/422876595","slug":"way-422876595","name":"Vatche and Tamar Manoukian Medical Building","area":2140,"status":"pending","rounds":0},
   {"order":80,"tier":3,"id":"osm/way/422876572","slug":"way-422876572","name":"Hedrick Summit","area":2096,"status":"pending","rounds":0},

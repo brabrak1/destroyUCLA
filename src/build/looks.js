@@ -31,4 +31,5 @@ export const LOOKS = {
   'osm/way/422876577': {"style":"collegiate","wall":"#AF7A68","note":"Photos: red brick wing with small windows, glass entrance and grey concrete end. Roof grey as surveyed."},
   'osm/way/422876655': {"style":"collegiate","wall":"#A27668","roof":"#DCE0D8","tile":false,"note":"Photos: dark red brick, narrow windows, pale concrete and a glass entrance. Aerial: white roof."},
   'osm/way/422876725': {"style":"plain","wall":"#CFC9BA","note":"Low structure at the field edge, no search. Aerial: pale top; walls guessed."},
+  'osm/way/422876660': {"style":"collegiate","wall":"#A87868","roof":"#D3D6CE","tile":false,"note":"Photos: red-brown brick, rows of small square windows, glass entrance corner. Aerial: white roof."},
 };

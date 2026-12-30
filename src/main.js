@@ -36,6 +36,7 @@ import { createCredits } from './ui/credits.js';
 import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
 import { createSound } from './audio/sound.js';
+import { createSurface } from './audio/surface.js';
 
 const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
 const status = (t) => { $('#status').textContent = t; return new Promise((r) => setTimeout(r)); };
@@ -97,7 +98,7 @@ async function start() {
 
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
-  const sound = createSound({ events, tools }), settings = createSettings(applySettings); createCredits();
+  const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits();
   function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
@@ -138,7 +139,7 @@ async function start() {
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
     if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
-    work(dt); world(dt); if (!free) sound.update(dt, s, player.yaw);
+    work(dt); world(dt); if (!free) { const to = site.out ? camera.getWorldDirection(v) : null; sound.update(dt, s, to ? Math.atan2(-to.x, -to.z) : player.yaw); } // left and right are those of the picture
 
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
@@ -150,7 +151,7 @@ async function start() {
       if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && !job && registry.distanceTo(aim.structure, s.x, s.z) < TOOLS.wrench.reach ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
     figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); const pulled = free ? 0 : site.update(dt); figure.root.visible = !free && (camDist > 0.9 || pulled > 0.1);
-    for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) n.figure.update(dt, n.mover.state, n.heading, n.busy); }
+    for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
     if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); if (towers.update(dt)) stage.damaged();

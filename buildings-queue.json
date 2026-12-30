@@ -127,7 +127,7 @@
   {"order":126,"tier":3,"id":"osm/way/179088301","slug":"way-179088301","name":"Brain Research Institute","area":1046,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":127,"tier":3,"id":"osm/way/422876517","slug":"way-422876517","name":"Acacia Residential Building","area":1001,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":128,"tier":3,"id":"osm/way/422876522","slug":"way-422876522","name":"Ashe Student Health Center","area":1000,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":129,"tier":3,"id":"osm/way/854806689","slug":"way-854806689","name":"Rosenfeld Library","area":990,"status":"pending","rounds":0},
+  {"order":129,"tier":3,"id":"osm/way/854806689","slug":"way-854806689","name":"Rosenfeld Library","area":990,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":130,"tier":3,"id":"osm/way/422876565","slug":"way-422876565","name":"Pritzker Hall","area":984,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":131,"tier":3,"id":"osm/way/422876523","slug":"way-422876523","name":"Birch Residential Building","area":975,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":132,"tier":3,"id":"osm/way/422876534","slug":"way-422876534","name":"Cedar Residential Building","area":967,"status":"approved","rounds":0,"note":"Batch look"},

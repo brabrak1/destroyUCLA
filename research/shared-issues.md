@@ -31,6 +31,10 @@
 
 Cause: a wall on a cell line, with trim in front of it falling in the next cell, which was drawn as a thin blank slab. `plate` in `src/render/rubble.js` now skips cells under 0.35 m deep while the wall behind them stands. Powell had the same fault; a few plates remain at its hole edges, where the wall behind is gone or the trim is deeper.
 
+## Trim in front of a wall (Bunche)
+
+Trim standing in the same row of cells as its wall cuts those wall blocks short, and rockets slip through beside it (15 to 26% of the tower's walls). `check-building.mjs` shoots low and can miss it. Put the cell line about 7 cm inside the wall face, so window boxes and uprights get the row in front.
+
 ## Left for later (ordinary buildings)
 
 - Open shelters and canopies (posts and a roof, no walls) are drawn as closed boxes: Campus Services canopy (osm/way/422876533), shelter by Mo Ostin (osm/way/1560039651). A canopy type would fix all of them at once.

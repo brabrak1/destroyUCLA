@@ -1,7 +1,7 @@
 // Blocks that would show in front of the wall they stand behind (blank plates over brick). node scripts/check-plates.mjs [ids]
 import { loadWorld } from './world.mjs';
 import { coreBox, toLocal } from '../src/sim/voxels.js';
-const { registry } = await loadWorld(), ids = process.argv.slice(2), list = registry.list.filter((s) => !s.landmark && s.tris && (!ids.length || ids.includes(s.id)));
+const { registry } = await loadWorld(), ids = process.argv.slice(2), list = registry.list.filter((s) => s.tris && (ids.length ? ids.includes(s.id) : !s.landmark));
 let bad = 0;
 for (const s of list) {
   const g = registry.ensureGrid(s), P = s.tris.position, N = s.tris.normal, box = []; let out = 0, seen = 0;

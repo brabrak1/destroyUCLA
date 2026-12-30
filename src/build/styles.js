@@ -19,6 +19,7 @@ export const STYLES = {
   stucco: { bay: 3.2, storey: 3.1, win: [0.42, 0.5], arch: 0, band: 0, frame: 0.05, trim: c('#E3D8C5'), glass: c('#2E3A45'), brick: 0, walls: ['#D9CDB8'] },
   brickRibbon: { bay: 5.5, storey: 4.2, win: [0.94, 0.4], arch: 0, band: 0, frame: 0.05, trim: c('#DDD2BE'), glass: c('#34424E'), brick: 1, walls: ['#B07A66'] },
   fins: { bay: 1.6, storey: 4, win: [0.74, 0.9], arch: 0, band: 0, frame: 0, trim: c('#E8E5DD'), glass: c('#34424E'), brick: 0, walls: ['#E5E3DC'] }, // slim uprights in front of glass
+  gallery: { bay: 5.2, storey: 3.9, win: [0.97, 0.6], arch: 0, band: 0, frame: 0, trim: c('#BCA680'), glass: c('#2B3032'), brick: 0, walls: ['#6A5A50'] }, // open galleries: dark ribbons between brown parapets (Bunche's low wing)
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

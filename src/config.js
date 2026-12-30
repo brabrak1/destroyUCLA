@@ -1,6 +1,8 @@
 // Shared numbers. 1 unit = 1 metre; x east, z south, y up. (0, 0, 0) is Royce Quad.
 export const PLAYER = { radius: 0.32, height: 1.75, walk: 4.2, run: 9, gravity: 22, jump: 7.2, step: 0.6, maxClimb: 1.3 };
 
+export const JETPACK = { speed: 14, fast: 45, lift: 10, fastLift: 28, ceiling: 260 }; // provisional, for looking at buildings. ceiling: metres above the ground
+
 export const CELL = { landmark: 1, normal: 1, large: 1.5, largeAt: 700_000 }; // cell size in metres; big buildings use the larger one
 export const SEGMENT = 4; // a segment is 4 x 4 x 4 cells: it gives way as a whole once under FAIL_BELOW of it is left
 export const FAIL_BELOW = 0.25;

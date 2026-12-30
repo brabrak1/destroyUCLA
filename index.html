@@ -13,16 +13,33 @@
     <section id="stats"><div class="usc"><h2>Most Destruction Caused</h2><ol></ol></div><div class="ucla"><h2>Most Structures Restored</h2><ol></ol></div></section>
     <ul id="feed" aria-label="Events"></ul>
     <div id="tools"></div>
+    <p id="jet" hidden><b>Jetpack</b> Space up, C down, Shift fast, J off</p>
     <p id="toast"></p>
   </div>
-  <div id="menu"><div class="card">
+  <!-- Welcome is a placeholder: src/ui/screens.js only needs #status, #start and .controls -->
+  <div id="welcome" class="page"><div class="card">
     <h1>Campus Chaos</h1><p class="sub">UCLA vs. USC, on the real campus</p>
     <p id="status">Loading the campus…</p>
-    <div id="sides" hidden><button data-team="usc">Play as USC<small>Break things</small></button><button data-team="ucla">Play as UCLA<small>Put them back</small></button></div>
-    <dl><dt>W A S D</dt><dd>Move, Shift to run, Space to jump</dd><dt>Mouse</dt><dd>Aim, hold the button to use a tool</dd><dt>1 2 3</dt><dd>Choose a tool</dd><dt>F</dt><dd>Kick a rival</dd><dt>L</dt><dd>Building names on or off</dd><dt>M</dt><dd>Jump to a building</dd><dt>T</dt><dd>Switch sides</dd><dt>Esc</dt><dd>Pause</dd></dl>
+    <button id="start" class="main" hidden>Start</button>
+    <dl class="controls"></dl>
     <p class="credits">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024. An unofficial fan project, not affiliated with UCLA or USC.</p>
   </div></div>
-  <div id="places" hidden><div class="card"><input type="search" placeholder="Find a building" aria-label="Find a building"><ul></ul></div></div>
+  <div id="deploy" class="page" hidden><div class="card">
+    <div class="map"><canvas aria-label="Campus map. The list beside it has the same places."></canvas><p id="hover"></p></div>
+    <div class="side">
+      <h1>Deploy</h1>
+      <div class="sides"><button data-team="usc">USC<small>Break things</small></button><button data-team="ucla">UCLA<small>Put them back</small></button></div>
+      <input type="search" placeholder="Find a building" aria-label="Find a building"><ul></ul>
+      <p>Deploy at <b id="where" aria-live="polite"></b></p>
+      <div class="row"><button id="back">Back</button><button id="go" class="main">Deploy</button></div>
+    </div>
+  </div></div>
+  <div id="pause" class="page" hidden><div class="card">
+    <h1>Paused</h1><p class="sub">The campus carries on without you</p>
+    <div class="row"><button id="resume" class="main">Resume</button><button id="redeploy">Deploy somewhere else</button></div>
+    <dl class="controls"></dl>
+    <p class="credits">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024. An unofficial fan project, not affiliated with UCLA or USC.</p>
+  </div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -86,7 +86,7 @@
   {"order":85,"tier":3,"id":"osm/way/422876655","slug":"way-422876655","name":"West Alumni Center","area":1943,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":86,"tier":3,"id":"osm/way/422876593","slug":"way-422876593","name":"MacDonald Medical Research Laboratory","area":1915,"status":"pending","rounds":0},
   {"order":87,"tier":3,"id":"osm/way/422876545","slug":"way-422876545","name":"Wasserman Building","area":1911,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":88,"tier":3,"id":"osm/way/44669492","slug":"way-44669492","name":"Marion Davies Children's Health Center","area":1872,"status":"pending","rounds":0},
+  {"order":88,"tier":3,"id":"osm/way/44669492","slug":"way-44669492","name":"Marion Davies Children's Health Center","area":1872,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":89,"tier":3,"id":"osm/way/422876538","slug":"way-422876538","name":"De Neve Commons Building","area":1860,"status":"pending","rounds":0},
   {"order":90,"tier":3,"id":"osm/way/422876525","slug":"way-422876525","name":"Boyer Hall","area":1818,"status":"pending","rounds":0},
   {"order":91,"tier":3,"id":"osm/way/422876531","slug":"way-422876531","name":"Campbell Hall","area":1708,"status":"pending","rounds":0},

@@ -37,7 +37,7 @@
   {"order":36,"tier":3,"id":"osm/way/422876571","slug":"way-422876571","name":"Hedrick Hall","area":4529,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":37,"tier":3,"id":"osm/relation/6287595/molecular-sciences","slug":"relation-6287595-molecular-sciences","name":"Molecular Sciences","area":4504,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":38,"tier":3,"id":"osm/way/422876594","slug":"way-422876594","name":"Math Sciences","area":4453,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":39,"tier":3,"id":"osm/way/422876535","slug":"way-422876535","name":"Charles E. Young Research Library","area":4398,"status":"pending","rounds":0},
+  {"order":39,"tier":3,"id":"osm/way/422876535","slug":"way-422876535","name":"Charles E. Young Research Library","area":4398,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":40,"tier":3,"id":"osm/relation/13007994","slug":"relation-13007994","name":"California Nanosystems Institute","area":4188,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":41,"tier":3,"id":"osm/way/422876628","slug":"way-422876628","name":"Rieber Hall","area":4141,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":42,"tier":3,"id":"osm/way/422876610","slug":"way-422876610","name":"Orthopaedic Hospital Research Center","area":4108,"status":"approved","rounds":0,"note":"Batch look"},

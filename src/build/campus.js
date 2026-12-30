@@ -13,7 +13,7 @@ import { janssSteps, bruinPlaza, shapiroFountain } from './landmarks/grounds.js'
 export const LANDMARKS = { 'osm/way/422876632': buildRoyce, 'osm/way/422876626': buildPowell, 'osm/way/422876581': buildKerckhoff };
 
 // The outdoor landmarks, placed by code. Each may carry its own .grade and .stairs, as below
-const sites = (data) => [janssSteps(data), bruinPlaza(), shapiroFountain()].filter(Boolean);
+export const sites = (data) => [janssSteps(data), bruinPlaza(), shapiroFountain()].filter(Boolean);
 
 // A landmark with its own outside steps carries .stairs = [mapped stair ids it replaces] and .grade = (u, v, h) => height,
 // which shapes the ground around it in its local metres. Runs first, so everything else sees the finished ground.

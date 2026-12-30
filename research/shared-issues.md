@@ -14,3 +14,15 @@
 - Lesson for Builders: keep each pier, jamb and recess inside one row of cells. A projecting porch needs an inner face where it crosses a cell line, or it leaves open, paper-thin stubs.
 - Fixed for Powell, watch elsewhere: steps can look right but be too steep to walk, because each 1 m row of cells is climbed at the height of its tallest tread (limit 0.6 m). Add a walk to `scripts/check.mjs` for each new flight.
 - Open: Kerckhoff fails the hole test (8.9% of sight lines pass through, worst 43%). Not new; its rebuild must fix it.
+
+## From Kerckhoff's review 1
+
+- A wall face standing a few millimetres inside a cell line may let the exposed blocks beside a hole show in front of intact wall (likely cause, being confirmed). Keep wall faces well clear of cell lines.
+- Two surfaces at the same height flicker (arch reveal bottoms against the floor). Keep one, or part them by 2 cm.
+- Round shafts and turrets leave paper-thin tubes unless they fit one cell.
+- Shared, still open: the Ackerman bridge (osm/way/422876519) is a solid box down to the ground and blocks the lane; the ground south of Kerckhoff's south tower is a steep mound; hairline gaps show between blocks at some inner corners.
+
+## From Royce's review 1
+
+- An attached column drawn as a whole cylinder has a hidden back inside its pier, which shrinks the solid block there to almost nothing. Draw only the part in front of the wall.
+- Treads that run a few centimetres into the cells of a side block leave it hollow after a hit. End them at the cell line.

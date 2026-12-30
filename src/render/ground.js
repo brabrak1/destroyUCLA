@@ -1,5 +1,6 @@
 // The ground: real terrain in 128 m tiles, finer near the camera, coloured from the map and the 2024 aerial photo.
 import * as THREE from 'three';
+import { sites } from '../build/campus.js';
 
 const TILE = 128, LEVELS = [[1, 150], [2, 330], [4, 800], [8, Infinity]]; // [metres between points, up to this distance]
 
@@ -57,8 +58,9 @@ export function createGround(terrain, data, { weights, aerial }) {
   for (let k = 0; k < 64; k++) { const a = rim(k, 0), b = rim(k + 1, 0), c = rim(k + 1, 1), d = rim(k, 1); ring.push(...a, ...b, ...c, ...a, ...c, ...d); }
   const far = new THREE.BufferGeometry(); far.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3)); far.computeVertexNormals(); const land = new THREE.Mesh(far, new THREE.MeshStandardMaterial({ color: '#7c7a5e', roughness: 1, side: THREE.DoubleSide })); group.add(land);
   // pools and fountains
-  const water = [];
-  for (const r of data.pools) { const v = []; for (let i = 0; i < r.length; i += 2) v.push(new THREE.Vector2(r[i], r[i + 1])); let y = -1e9; for (const p of v) y = Math.max(y, terrain.heightAt(p.x, p.y)); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const q = f.map((k) => v[k]), cr = (q[1].x - q[0].x) * (q[2].y - q[0].y) - (q[1].y - q[0].y) * (q[2].x - q[0].x); for (const p of cr > 0 ? [q[0], q[2], q[1]] : q) water.push(p.x, y + 0.08, p.y); } }
+  const water = [], own = sites(data).map((d) => d.center); // an outdoor landmark standing in a mapped pool brings its own water
+  const within = (r, x, z) => { let hit = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) hit = !hit; return hit; };
+  for (const r of data.pools) { if (own.some(([x, z]) => within(r, x, z))) continue; const v = []; for (let i = 0; i < r.length; i += 2) v.push(new THREE.Vector2(r[i], r[i + 1])); let y = -1e9; for (const p of v) y = Math.max(y, terrain.heightAt(p.x, p.y)); for (const f of THREE.ShapeUtils.triangulateShape(v, [])) { const q = f.map((k) => v[k]), cr = (q[1].x - q[0].x) * (q[2].y - q[0].y) - (q[1].y - q[0].y) * (q[2].x - q[0].x); for (const p of cr > 0 ? [q[0], q[2], q[1]] : q) water.push(p.x, y + 0.08, p.y); } }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(water, 3)); wg.computeVertexNormals(); group.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: '#3fa3c4', roughness: 0.12 })));
   return { group, update, tiles };
 }

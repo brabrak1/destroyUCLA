@@ -20,4 +20,5 @@ export const LOOKS = {
   'osm/way/422876709': {"style":"collegiate","wall":"#A97766","note":"Photos show only the brick entrance pillars. Aerial: red roof; walls guessed as the same brick."},
   'osm/way/422876692': {"style":"collegiate","wall":"#A97766","roof":"#9A6C60","tile":true,"note":"Photos show only the brick entrance pillars. Aerial: red roof; walls guessed as the same brick."},
   'osm/way/422876580': {"style":"romanesque","wall":"#BD8B77","note":"Photos: red-brown brick with cream bands, round arches, clay tile roof."},
+  'osm/way/422876662': {"style":"romanesque","wall":"#BD8B77","note":"No search. Aerial: dark grey roof beside the pool; walls guessed to match Kaufman Hall."},
 };

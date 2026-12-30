@@ -178,4 +178,5 @@ export const LOOKS = {
   'osm/way/422876689': {"style":"plain","wall":"#C4B8A3","tile":false,"note":"Small and unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
   'osm/way/422876586': {"style":"plain","wall":"#D2C2A8","roof":"#C6CECA","tile":false,"note":"No photo (search blocked). Aerial: low, white flat roofs. Tan walls guessed; Krieger buildings matched."},
   'osm/way/422876616': {"style":"parking","wall":"#C6BDAE","tile":false,"note":"A photo shows a buff garage behind trees, too little to judge the walls; colour kept. Decks as surveyed."},
+  'osm/way/422876687': {"style":"plain","wall":"#C6BDAE","tile":false,"note":"Stair tower of Parking 3, no search. Matched to the garage, guessed."},
 };

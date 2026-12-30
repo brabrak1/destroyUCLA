@@ -59,4 +59,5 @@ export const LOOKS = {
   'osm/way/44669501': {"style":"brickRibbon","wall":"#CBA288","tile":false,"note":"Photos: tan-orange brick, long ribbon windows. Aerial: no clay tile, roof terraces and courts."},
   'osm/way/422876545': {"style":"medical","wall":"#DAD5CA","tile":false,"note":"Photos: pale stone and concrete panels, window bands, glass entrance side. Aerial: white roof."},
   'osm/way/422876579': {"style":"collegiate","wall":"#BE9580","tile":false,"note":"Photos: orange-tan brick behind tall cream columns. Aerial: white roof, low terrace is paving, not tiles."},
+  'osm/way/1025625379': {"style":"glassy","wall":"#D9D4C8","tile":false,"note":"Unnamed link by the plaza, no search. Aerial: glazed strip; walls guessed."},
 };

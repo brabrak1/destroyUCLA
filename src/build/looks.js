@@ -196,4 +196,5 @@ export const LOOKS = {
   'osm/way/30724960': {"style":"parking","wall":"#BE9080","tile":false,"note":"Garage with an Anderson brick block on top; brick from photos of the complex, openings guessed. Decks as surveyed."},
   'osm/way/422876602': {"style":"waffle","wall":"#DBD8C3","tile":false,"note":"Photos: pale cream walls, thick piers with glass between them. White flat roof."},
   'osm/way/422876631': {"style":"brickRibbon","wall":"#BC8B78","tile":false,"note":"Photo: red brick end walls, long unbroken window rows with cream bands (drawn as separate windows). Aerial: one grey, one white flat roof."},
+  'osm/way/422876722': {"style":"parking","wall":"#C6BDAE","tile":true,"note":"No search. Aerial: small red tile roof; walls guessed."},
 };

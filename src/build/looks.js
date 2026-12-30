@@ -126,4 +126,5 @@ export const LOOKS = {
   'osm/way/422876574': {"style":"stucco","wall":"#CBBB9F","roof":"#CDD1C5","tile":false,"note":"Photos: beige panels with punched windows, brown end walls and red brick base (not modelled). Roof from the aerial."},
   'osm/way/422876568': {"style":"stucco","wall":"#CBBB9F","roof":"#CDD1C5","tile":false,"note":"Photos: beige panels with punched windows, brown end walls and red brick base (not modelled). Roof from the aerial."},
   'osm/way/422876552': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
+  'osm/way/422876563': {"style":"hall","wall":"#E5DECC","roof":"#A3816E","tile":true,"note":"Photos: off-white stucco, small dark windows, cream centre bays, red brick base (not modelled). Aerial: clay tile."},
 };

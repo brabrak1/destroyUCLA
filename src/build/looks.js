@@ -175,4 +175,5 @@ export const LOOKS = {
   'osm/way/422876634': {"style":"stucco","wall":"#A3947F","roof":"#A3AAA0","tile":false,"note":"Photos: weathered grey-brown shingles and siding, small windows, no brick. Roof from the aerial."},
   'osm/way/422876675': {"style":"plain","wall":"#C9BFAD","roof":"#C6C9BE","tile":false,"note":"Unnamed, no search. Aerial: small pale roof in a yard; walls guessed."},
   'osm/way/422876714': {"style":"plain","wall":"#C9BFAD","tile":false,"note":"Unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
+  'osm/way/422876689': {"style":"plain","wall":"#C4B8A3","tile":false,"note":"Small and unnamed, no search. Aerial: under trees; surveyed roof kept, walls guessed."},
 };

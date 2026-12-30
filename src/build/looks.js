@@ -180,4 +180,5 @@ export const LOOKS = {
   'osm/way/422876616': {"style":"parking","wall":"#C6BDAE","tile":false,"note":"A photo shows a buff garage behind trees, too little to judge the walls; colour kept. Decks as surveyed."},
   'osm/way/422876687': {"style":"plain","wall":"#C6BDAE","tile":false,"note":"Stair tower of Parking 3, no search. Matched to the garage, guessed."},
   'osm/way/422876597': {"style":"collegiate","wall":"#CDAE88","tile":false,"note":"No photo found. Guessed: tan brick like Macgowan Hall. Aerial: white roof."},
+  'osm/way/422876727': {"style":"collegiate","wall":"#CDAE88","tile":false,"note":"No photo. Matched to the photographed Macgowan Hall: ochre-tan brick."},
 };

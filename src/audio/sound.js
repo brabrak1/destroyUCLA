@@ -1,7 +1,8 @@
 // Plays the game's sounds: listens to the simulation's events and places each sound around the player.
-// The files in public/sounds are made by scripts/game-sounds.py. The fight songs are only there while developing (see vite.config.js).
+// The files in public/sounds are made by scripts/game-sounds.py. The fight songs are recordings, kept apart in songs.js.
 import { TOOLS } from '../config.js';
 import { cellCenter } from '../sim/voxels.js';
+import { SONGS } from './songs.js';
 
 const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, 'film-usc': 1, 'film-ucla': 1 };
 // gain; near: metres within which it is at full level; gap: least seconds between two of them
@@ -24,7 +25,7 @@ export function createSound({ events, tools }) {
   async function load(name, url) { try { const r = await fetch(url); if (r.status === 200) buffers.set(name, await decoder.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(`No sound ${name}: ${e.message}`); } }
   if (decoder) {
     for (const [name, n] of Object.entries(COUNT)) for (let i = 1; i <= n; i++) { const f = n > 1 ? `${name}-${i}` : name; load(f, `${import.meta.env.BASE_URL}sounds/${f}.m4a`); }
-    if (import.meta.env.DEV) for (const t of ['usc', 'ucla']) load(`song-${t}`, `/__song/${t}.m4a`);
+    for (const [team, url] of Object.entries(SONGS)) load(`song-${team}`, url);
     for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, true);
     document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   }

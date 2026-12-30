@@ -21,3 +21,7 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 - Aerial imagery: USDA NAIP 2024 (public domain)
 
 Facade styles and landmark window layouts are by eye, not surveyed. Buildings with no name in OpenStreetMap are called "Building by ..." after their nearest named neighbour. An unofficial fan project, not affiliated with UCLA or USC.
+
+## Fight songs
+
+The short fight songs on the side-select films are excerpts from recordings owned by others, credited on the game's credits page. To take them out, delete `src/audio/songs/` (or one file in it) and build again: the films play with their sound effects alone, and the credits entry goes too. Nothing else needs to change. The files stay in git history until that is rewritten.

@@ -26,6 +26,7 @@ import { createEffects } from './render/effects.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createSettings } from './ui/settings.js';
+import { createCredits } from './ui/credits.js';
 import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
 import { createSound } from './audio/sound.js';
@@ -78,7 +79,7 @@ async function start() {
 
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
-  const sound = createSound({ events, tools }), settings = createSettings(applySettings);
+  const sound = createSound({ events, tools }), settings = createSettings(applySettings); createCredits();
   function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({

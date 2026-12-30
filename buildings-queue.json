@@ -47,7 +47,7 @@
   {"order":46,"tier":3,"id":"osm/way/188532291","slug":"way-188532291","name":"Straus Stadium","area":3445,"status":"pending","rounds":0},
   {"order":47,"tier":3,"id":"osm/way/422876590","slug":"way-422876590","name":"Life Sciences Building","area":3437,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":48,"tier":3,"id":"osm/way/422876598","slug":"way-422876598","name":"Melnitz Hall","area":3347,"status":"pending","rounds":0},
-  {"order":49,"tier":3,"id":"osm/relation/6287583","slug":"relation-6287583","name":"Canyon Point","area":3273,"status":"pending","rounds":0},
+  {"order":49,"tier":3,"id":"osm/relation/6287583","slug":"relation-6287583","name":"Canyon Point","area":3273,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":50,"tier":3,"id":"osm/way/44669501","slug":"way-44669501","name":"Semel Institute for Neuroscience and Human Behavior","area":3263,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":51,"tier":3,"id":"osm/relation/12978307","slug":"relation-12978307","name":"Geffen Hall","area":3249,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":52,"tier":3,"id":"osm/relation/6287595/geology","slug":"relation-6287595-geology","name":"Geology","area":3221,"status":"approved","rounds":0,"note":"Batch look"},

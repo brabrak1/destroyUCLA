@@ -74,4 +74,5 @@ export const LOOKS = {
   'osm/relation/2389785': {"style":"waffle","wall":"#E6E1D6","tile":false,"note":"Photos: near-white stone with an even grid of windows. Aerial: pale flat roofs, no tiles."},
   'osm/way/422876557': {"style":"plain","wall":"#B48D79","tile":false,"note":"Photos: red brick base, grey-tan metal louvres and stacks above; one mixed colour used."},
   'osm/way/422876652': {"style":"brickRibbon","wall":"#C09480","tile":false,"note":"Photos: orange-brown brick, long low front with window strips."},
+  'osm/way/422876593': {"style":"collegiate","wall":"#BE8C78","tile":false,"note":"Photos: orange brick, pale stone bands and base, rows of square windows."},
 };

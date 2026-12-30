@@ -1,7 +1,9 @@
-// The building upgrade queue. node scripts/queue.mjs [next | show | batch [n] | set <id> <status> [note]]
+// The building upgrade queue. node scripts/queue.mjs [next | show | batch <region> [n] | set <id> <status> [note]]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const FILE = new URL('../buildings-queue.json', import.meta.url), STATUS = ['pending', 'researching', 'building', 'review', 'approved', 'needs-human'];
 export const slug = (id) => id.replace(/^osm\//, '').replaceAll('/', '-');
+// Four teams, by building centre (metres from Royce Quad, x east, z south): the Hill, north campus, central campus with athletics, south campus with the medical centre
+const regionOf = (x, z) => (x < -440 && z < 330 ? 'hill' : z > 330 ? 'south' : x > -120 && z < 110 ? 'north' : 'central');
 const TIER1 = ['Royce Hall', 'Powell Library', 'Kerckhoff Hall', 'Janss Steps', 'Bruin Plaza', 'Shapiro Fountain'];
 const TIER2 = ['Edwin W. Pauley Pavilion', 'Ackerman Union', 'Murphy Hall', 'Bunche Hall', 'Boelter Hall', 'Engineering VI', 'Haines Hall', 'Fowler Museum', 'Moore Hall', 'Kaplan Hall', 'Drake Stadium', 'Luskin Conference Center'];
 const EXTRA = [['place/janss-steps', 'Janss Steps'], ['osm/way/44632480', 'Bruin Plaza'], ['osm/way/44653986', 'Shapiro Fountain']];
@@ -17,10 +19,11 @@ const save = (q) => writeFileSync(FILE, `[\n${q.map((e) => `  ${JSON.stringify(e
 if (!existsSync(FILE)) save(create());
 const q = JSON.parse(readFileSync(FILE)), [cmd = 'show', id, status, ...note] = process.argv.slice(2);
 if (cmd === 'next') console.log(JSON.stringify(q.find((e) => !['approved', 'needs-human'].includes(e.status)) ?? null, null, 2));
-else if (cmd === 'batch') { // the next ordinary buildings, nearest neighbours together
-  const all = new Map(JSON.parse(readFileSync(new URL('../public/data/campus.json', import.meta.url))).structures.map((s) => [s.id, s])), left = q.filter((e) => e.tier > 2 && e.status === 'pending' && all.has(e.id)), n = Number(id ?? 10); if (left.length) {
-    const at = (e) => all.get(e.id).center, first = left[0], near = left.map((e) => [Math.hypot(at(e)[0] - at(first)[0], at(e)[1] - at(first)[1]), e]).sort((a, b) => a[0] - b[0]).slice(0, n);
-    for (const [, e] of near) { const s = all.get(e.id); console.log(JSON.stringify({ id: e.id, name: e.name, center: s.center, area: e.area, height: +(s.top - s.base).toFixed(1), roofs: s.parts.length, tile: s.parts.some((p) => p.tile) })); } }
+else if (cmd === 'batch') { // a team's pending buildings, neighbours together, the big named ones (tier 2) last
+  const all = new Map(JSON.parse(readFileSync(new URL('../public/data/campus.json', import.meta.url))).structures.map((s) => [s.id, s])), left = q.filter((e) => e.status === 'pending' && all.has(e.id) && regionOf(...all.get(e.id).center) === id), out = [];
+  if (!['hill', 'north', 'central', 'south'].includes(id)) throw new Error('usage: batch <hill | north | central | south> [how many]');
+  for (const list of [left.filter((e) => e.tier > 2), left.filter((e) => e.tier === 2)]) for (let at = list[0]; at; ) { out.push(at); list.splice(list.indexOf(at), 1); const [x, z] = all.get(at.id).center, d = (e) => Math.hypot(all.get(e.id).center[0] - x, all.get(e.id).center[1] - z); at = list.reduce((a, e) => (!a || d(e) < d(a) ? e : a), null); }
+  for (const e of out.slice(0, Number(status ?? out.length))) { const s = all.get(e.id); console.log(JSON.stringify({ id: e.id, name: e.name, tier: e.tier, center: s.center, area: e.area, height: +(s.top - s.base).toFixed(1), roofs: s.parts.length, tile: s.parts.some((p) => p.tile) })); }
 } else if (cmd === 'set') {
   const e = q.find((x) => x.id === id || x.slug === id); if (!e || !STATUS.includes(status)) throw new Error(`usage: set <id> <${STATUS.join(' | ')}>`);
   if (e.status === 'review' && status === 'building') e.rounds++; // sent back

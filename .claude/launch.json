@@ -28,49 +28,64 @@
       "port": 5189
     },
     {
-      "name": "campus-royce",
+      "name": "team-hill",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        ".claude/worktrees/royce",
+        ".claude/worktrees/hill",
         "run",
         "dev",
         "--",
         "--port",
-        "5190",
+        "5201",
         "--strictPort"
       ],
-      "port": 5190
+      "port": 5201
     },
     {
-      "name": "campus-kerckhoff",
+      "name": "team-north",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        ".claude/worktrees/kerckhoff",
+        ".claude/worktrees/north",
         "run",
         "dev",
         "--",
         "--port",
-        "5191",
+        "5202",
         "--strictPort"
       ],
-      "port": 5191
+      "port": 5202
     },
     {
-      "name": "campus-grounds",
+      "name": "team-central",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
         "--prefix",
-        ".claude/worktrees/grounds",
+        ".claude/worktrees/central",
         "run",
         "dev",
         "--",
         "--port",
-        "5192",
+        "5203",
         "--strictPort"
       ],
-      "port": 5192
+      "port": 5203
+    },
+    {
+      "name": "team-south",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        ".claude/worktrees/south",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5204",
+        "--strictPort"
+      ],
+      "port": 5204
     }
   ]
 }

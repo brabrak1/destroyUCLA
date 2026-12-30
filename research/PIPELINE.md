@@ -13,12 +13,14 @@ Status: `node scripts/queue.mjs set <id> researching|building|review|approved|ne
 
 **Do not nitpick.** Send a building back only for something a player would plainly notice while playing: wrong overall shape or colour, a hollow or see-through building, a path or door that blocks the player, a missing or wrong name, a failed check, or a slow frame. Slivers, small gaps, stray trim, slight colour or size differences and guessed sides are written down in one line and left. A fix is checked by looking at that fix, not by reviewing the whole building again.
 
+Teams never edit shared code or `buildings-queue.json`, and never commit: the lead does, so four teams cannot collide.
+
 ### Ordinary buildings, step by step
 
-1. `node scripts/queue.mjs batch 10` lists the next ones, neighbours together.
+1. `node scripts/queue.mjs batch <region> 10` lists the next ones, neighbours together. Regions: hill, north, central, south; one team each, in its own copy of the project.
 2. One look at a photo of each named building (a search result is enough). No photo quickly found: judge from the aerial and the neighbours, and say so in `note`. Unnamed ones: no search beyond the map.
-3. Write `{ "<id>": { "style", "wall", "roof", "tile", "note" } }` to a JSON file and run `node scripts/look.mjs <file>`. Styles are in `src/build/styles.js`. Shape and height are already surveyed.
-4. `node scripts/check-batch.mjs <ids>` and, in the game page, `await campus.sheet('batch/<n>', [ids])`: one picture for the whole batch.
+3. Write `{ "<id>": { "style", "wall", "roof", "tile", "note" } }` to `research/looks/<region>.json` (keep adding to it) and run `node scripts/look.mjs <file>`. Styles are in `src/build/styles.js`. Shape and height are already surveyed.
+4. `node scripts/check-batch.mjs <ids>` and, in the game page, `await campus.sheet('batch/<region>-<n>', [ids])`: one picture for the whole batch.
 5. A building that needs more than a line (an odd shape, a famous front) is named to the lead, not built by hand on the spot.
 
 ## Rules for everyone

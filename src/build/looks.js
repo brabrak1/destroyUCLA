@@ -192,4 +192,5 @@ export const LOOKS = {
   'osm/way/854806689': {"style":"collegiate","wall":"#B98974","tile":false,"note":"Photos of the Anderson complex: red-brown brick with cream bands, square windows. Roof tan-grey as surveyed."},
   'osm/way/184488678': {"style":"collegiate","wall":"#B98974","tile":false,"note":"Photos of the Anderson complex: red-brown brick with cream bands, square windows. Roof flat in the aerial."},
   'osm/way/185081403': {"style":"collegiate","wall":"#B98974","tile":false,"note":"Photos of the Anderson complex: red-brown brick with cream bands, square windows. Roof grey as surveyed."},
+  'osm/way/964477264': {"style":"plain","wall":"#CDBB9F","roof":"#C6B59A","tile":false,"note":"Aerial: tan paved terrace over the garage, not a tile roof. Walls guessed."},
 };

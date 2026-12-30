@@ -189,7 +189,7 @@
   {"order":188,"tier":3,"id":"osm/way/422876693","slug":"way-422876693","name":"Sunset Canyon Recreation Center","area":13,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":189,"tier":3,"id":"osm/way/1423107802","slug":"way-1423107802","name":"Young Hall","area":10,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":190,"tier":4,"id":"osm/way/422876529","slug":"way-422876529","name":"Parking structure by Jules Stein Eye Institute","area":9411,"status":"approved","rounds":0,"note":"Batch look"},
-  {"order":191,"tier":4,"id":"osm/way/964477264","slug":"way-964477264","name":"Building by Parking 5","area":409,"status":"pending","rounds":0},
+  {"order":191,"tier":4,"id":"osm/way/964477264","slug":"way-964477264","name":"Building by Parking 5","area":409,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":192,"tier":4,"id":"osm/way/1025625379","slug":"way-1025625379","name":"Building by Center for Health Sciences","area":396,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":193,"tier":4,"id":"osm/way/422876662","slug":"way-422876662","name":"Building by Kaufman Hall","area":365,"status":"approved","rounds":0,"note":"Batch look"},
   {"order":194,"tier":4,"id":"osm/way/422876725","slug":"way-422876725","name":"Building by Edwin W. Pauley Pavilion","area":237,"status":"approved","rounds":0,"note":"Batch look"},

@@ -155,4 +155,5 @@ export const LOOKS = {
   'osm/way/422876700': {"style":"plain","wall":"#CFC8B8","roof":"#BCC4B8","tile":false,"note":"Small, no search. Aerial: pale roof beside the modular units; walls guessed."},
   'osm/way/422876665': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
   'osm/way/232683311': {"style":"plain","wall":"#CBBBA4","roof":"#B4B8B0","tile":false,"note":"No photo (search blocked). Aerial: grey stands around home plate. Walls guessed."},
+  'osm/way/422876720': {"style":"plain","wall":"#CBBBA4","roof":"#7C8E86","tile":false,"note":"No photo (search blocked). Aerial: grey-green metal roof. Walls guessed, matched to the stands."},
 };

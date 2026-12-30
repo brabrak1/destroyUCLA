@@ -26,6 +26,11 @@ export const STYLES = {
   engviMetal: { bay: 3.9, storey: 4.6, win: [0.88, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#8F9593'), glass: c('#3D5A62'), brick: 0, walls: ['#A5A6A2'] }, // its metal panels with paired windows
   engviLouvre: { bay: 1.3, storey: 4.6, win: [0.88, 0.5], arch: 0, band: 0, frame: 0, trim: c('#9DA39E'), glass: c('#3F7276'), brick: 0, walls: ['#B9B497'] }, // its corner tower: glass between louvred bands
   boelter: { bay: 7.4, storey: 4.3, win: [0.97, 0.42], arch: 0, band: 0, frame: 0.05, trim: c('#D8D3C4'), glass: c('#34424E'), brick: 1, walls: ['#A76F62'] }, // Boelter Hall: window ribbons between red-brown brick spandrels
+  luskin: { bay: 2.7, storey: 3.05, win: [0.52, 0.55], arch: 0, band: 0, frame: 0.13, trim: c('#D3C5A7'), glass: c('#3A4A5A'), brick: 1, walls: ['#BA8B73'] }, // Luskin Conference Center: stone-framed hotel windows in brick
+  luskinStone: { bay: 2.7, storey: 3.05, win: [0.52, 0.55], arch: 0, band: 0, frame: 0.05, trim: c('#8E8672'), glass: c('#3A4A5A'), brick: 0, walls: ['#D3C5A7'] }, // the same in its buff stone
+  luskinHall: { bay: 3.6, storey: 4.8, win: [0.56, 0.58], arch: 0, band: 0, frame: 0.2, trim: c('#D3C5A7'), glass: c('#34424E'), brick: 1, walls: ['#BA8B73'] }, // its big windows on the lower floors
+  luskinMetal: { bay: 4.05, storey: 2.7, win: [0.4, 0.62], arch: 0, band: 0, frame: 0.05, trim: c('#7E8484'), glass: c('#3A5468'), brick: 0, walls: ['#A3A8A8'] }, // its metal top floor
+  luskinGlass: { bay: 1.6, storey: 4.5, win: [0.94, 0.96], arch: 0, band: 0, frame: 0, trim: c('#4A4D4F'), glass: c('#3E5668'), brick: 0, walls: ['#4A5156'] }, // its lobby glass in dark bars
 };
 export const STYLE_NAMES = Object.keys(STYLES);
 

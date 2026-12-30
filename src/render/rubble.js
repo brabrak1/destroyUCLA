@@ -33,7 +33,13 @@ export function createExposed(scene, events) { // standing cells next to a missi
   let dirty = false;
   const around = (g, k, fn) => { const r = k % g.layer, iu = r % g.nu; if (iu > 0) fn(k - 1); if (iu < g.nu - 1) fn(k + 1); if (r >= g.nu) fn(k - g.nu); if (r < g.layer - g.nu) fn(k + g.nu); if (k >= g.layer) fn(k - g.layer); if (k < g.n - g.layer) fn(k + g.layer); };
   // Standing cells are drawn beside a missing cell; anything facing a room that has been opened up is drawn too, so walls and roofs show their full thickness
-  const bare = (g, k) => { if (g.hp[k] < 2) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };
+  // Trim that juts past a cell line fills only a thin slice of its cell. While the wall right behind it stands, its own detailed surface is enough: a block there would be a blank plate over the wall
+  const plate = (g, k) => {
+    const r = k % g.layer, iu = r % g.nu, iv = (r - iu) / g.nu, at = (i, n, d) => (i + d < 0 || i + d >= n[0] ? 0 : g.hp[k + d * n[1]]);
+    for (const [a, i, n] of [[0, iu, [g.nu, 1]], [4, iv, [g.nv, g.nu]]]) { const lo = at(i, n, -1), hi = at(i, n, 1); if (lo > 1 === hi > 1) continue; coreBox(g, k, thin); if (thin[a + 1] - thin[a] < 0.35 * g.c) return true; }
+    return false;
+  }, thin = [];
+  const bare = (g, k) => { if (g.hp[k] < 2 || plate(g, k)) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };
   const VIEW = 32; // cells into the building from a hole
   function light(st, broken) { // the rooms seen through new holes
     const g = st.grid; g.lit ??= new Map(); let edge = [], seen = new Set();

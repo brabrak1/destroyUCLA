@@ -26,3 +26,7 @@
 
 - An attached column drawn as a whole cylinder has a hidden back inside its pier, which shrinks the solid block there to almost nothing. Draw only the part in front of the wall.
 - Treads that run a few centimetres into the cells of a side block leave it hollow after a hit. End them at the cell line.
+
+## Blank plates over intact walls (found on Kerckhoff, fixed in shared code)
+
+Cause: a wall on a cell line, with trim in front of it falling in the next cell, which was drawn as a thin blank slab. `plate` in `src/render/rubble.js` now skips cells under 0.35 m deep while the wall behind them stands. Powell had the same fault; a few plates remain at its hole edges, where the wall behind is gone or the trim is deeper.

@@ -2,44 +2,75 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UCLA vs. USC: Campus Chaos</title>
+  <title>Destroy UCLA</title>
   <link rel="stylesheet" href="/src/ui/style.css">
 </head>
 <body>
   <canvas id="view"></canvas>
   <div id="hud" hidden>
     <div id="cross"></div>
-    <div id="target" aria-live="off"><b></b><span></span></div>
-    <section id="stats"><div class="usc"><h2>Most Destruction Caused</h2><ol></ol></div><div class="ucla"><h2>Most Structures Restored</h2><ol></ol></div></section>
+    <div id="target" aria-live="off"><b></b><span></span><i><i></i></i></div>
+    <section id="stats"><div class="usc"><h2>Trojans</h2><p><b>0</b> blocks destroyed</p><ol></ol></div><div class="ucla"><h2>Bruins</h2><p><b>0</b> buildings restored</p><ol></ol></div></section>
     <ul id="feed" aria-label="Events"></ul>
     <div id="tools"></div>
-    <p id="jet" hidden><b>Jetpack</b> Space up, C down, Shift fast, J off</p>
+    <p id="hints"><kbd>F</kbd> Kick <kbd>J</kbd> Jetpack <kbd>M</kbd> Deploy map <kbd>Esc</kbd> Pause</p>
+    <p id="jet" hidden><b>Jetpack</b> <kbd>Space</kbd> Up <kbd>C</kbd> Down <kbd>Shift</kbd> Fast <kbd>J</kbd> Off</p>
     <p id="toast"></p>
   </div>
-  <!-- Welcome is a placeholder: src/ui/screens.js only needs #status, #start and .controls -->
-  <div id="welcome" class="page"><div class="card">
-    <h1>Campus Chaos</h1><p class="sub">UCLA vs. USC, on the real campus</p>
-    <p id="status">Loading the campus…</p>
-    <button id="start" class="main" hidden>Start</button>
-    <dl class="controls"></dl>
-    <p class="credits">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024. An unofficial fan project, not affiliated with UCLA or USC.</p>
-  </div></div>
-  <div id="deploy" class="page" hidden><div class="card">
-    <div class="map"><canvas aria-label="Campus map. The list beside it has the same places."></canvas><p id="hover"></p></div>
-    <div class="side">
-      <h1>Deploy</h1>
-      <div class="sides"><button data-team="usc">USC<small>Break things</small></button><button data-team="ucla">UCLA<small>Put them back</small></button></div>
-      <input type="search" placeholder="Find a building" aria-label="Find a building"><ul></ul>
-      <p>Deploy at <b id="where" aria-live="polite"></b></p>
-      <div class="row"><button id="back">Back</button><button id="go" class="main">Deploy</button></div>
+
+  <div id="welcome" class="page">
+    <video src="/art/title.mp4" poster="/art/title.webp" preload="auto" loop muted playsinline aria-label="A Trojan and a bear face off at Royce Hall. The bear claws the word Destroy into Defend, and the Trojan cuts it back."></video>
+    <h1 class="unseen">Destroy UCLA</h1>
+    <footer>
+      <p class="credits">An unofficial fan project, not affiliated with UCLA or USC. Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024.</p>
+      <div><p id="status" role="status">Loading the campus…</p><button id="start" class="main" hidden>Begin</button></div>
+      <button class="link" data-open="settings">Controls and settings</button>
+    </footer>
+  </div>
+
+  <div id="choose" class="page" hidden>
+    <button class="usc" data-team="usc" aria-label="Trojans: attack the campus"><img src="/art/cut-trojan.webp" alt=""><span><b>Trojans</b>Attack the campus</span></button>
+    <button class="ucla" data-team="ucla" aria-label="Bruins: defend the campus"><img src="/art/cut-bear.webp" alt=""><span><b>Bruins</b>Defend the campus</span></button>
+    <h1>Choose your side</h1>
+    <footer><button id="unchoose" class="link">Back</button><button class="link" data-open="settings">Controls and settings</button></footer>
+  </div>
+
+  <div id="deploy" class="page" hidden>
+    <div class="map">
+      <canvas aria-label="Campus map. The list beside it has the same places."></canvas><div id="marks"></div>
+      <header><h1 id="ask"></h1><p id="sum"></p></header>
+      <p id="hover" hidden></p>
+      <div class="key"><p class="attack">Trojans attacking</p><p class="rebuild">Bruins rebuilding</p><small>© OpenStreetMap contributors. Aerial: USDA NAIP</small></div>
     </div>
+    <aside>
+      <div class="portrait"><img id="portrait" alt=""><b id="side"></b></div>
+      <input type="search" placeholder="Find a building" aria-label="Find a building">
+      <div id="lists"></div>
+      <div class="chosen"><p><b id="where" aria-live="polite"></b><span id="left"></span></p><div class="meter"><i id="bar"></i></div><button id="go"></button>
+        <nav><button id="undeploy" class="link">Back</button><button id="sides" class="link">Change sides</button><button class="link" data-open="settings">Settings</button></nav></div>
+    </aside>
+  </div>
+
+  <div id="pause" class="page" hidden><div class="panel">
+    <h1>Paused</h1>
+    <p class="score"><span class="usc"><b>0</b> blocks destroyed</span><span class="ucla"><b>0</b> buildings restored</span></p>
+    <button id="resume" class="main">Resume</button><button id="redeploy">Deploy map</button><button id="swap">Change sides</button><button data-open="settings">Controls and settings</button><button id="quit">Title screen</button>
   </div></div>
-  <div id="pause" class="page" hidden><div class="card">
-    <h1>Paused</h1><p class="sub">The campus carries on without you</p>
-    <div class="row"><button id="resume" class="main">Resume</button><button id="redeploy">Deploy somewhere else</button></div>
-    <dl class="controls"></dl>
-    <p class="credits">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024. An unofficial fan project, not affiliated with UCLA or USC.</p>
-  </div></div>
+
+  <div id="film" hidden>
+    <video class="usc" src="/art/trojan.mp4" poster="/art/trojan-start.webp" preload="metadata" muted playsinline></video><video class="ucla" src="/art/bear.mp4" poster="/art/bear-start.webp" preload="metadata" muted playsinline></video>
+    <img class="usc a" src="/art/trojan-end.webp" alt=""><img class="usc b" src="/art/trojan-end.webp" alt=""><img class="ucla" src="/art/bear-end.webp" alt="">
+    <button id="skip">Skip</button>
+  </div>
+
+  <dialog id="settings" aria-label="Controls and settings">
+    <div><section><h2>Controls</h2><dl></dl></section>
+    <section><h2>Settings</h2>
+      <label>Mouse speed<input type="range" name="mouse" min="1" max="10" step="1"></label>
+      <label>Field of view<input type="range" name="fov" min="50" max="90" step="1"></label>
+      <label class="tick"><input type="checkbox" name="names">Show building names</label></section>
+    <button class="main" autofocus>Done</button></div>
+  </dialog>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

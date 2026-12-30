@@ -1,6 +1,6 @@
 // Loads the campus, wires the simulation to the drawing, and runs the frame loop.
 import * as THREE from 'three';
-import { PLAYER, JETPACK, LOADOUT, BUILDERS, RAIDERS, TEAMS } from './config.js';
+import { PLAYER, JETPACK, LOADOUT, BUILDERS, RAIDERS } from './config.js';
 import { decodeTerrain } from './sim/terrain.js';
 import { createEvents } from './sim/events.js';
 import { createRegistry } from './sim/structures.js';
@@ -25,11 +25,15 @@ import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
+import { createSettings } from './ui/settings.js';
+import { createSituation } from './ui/situation.js';
+import { titleLoop } from './ui/films.js';
 
 const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
 const status = (t) => { $('#status').textContent = t; return new Promise((r) => setTimeout(r)); };
 const get = async (name, as) => { const r = await fetch(base + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r[as](); };
 
+titleLoop(true);
 async function start() {
   const loader = new THREE.TextureLoader();
   const [data, tgz, fgz, weights, aerial] = await Promise.all([get('campus.json', 'json'), get('terrain.bin', 'arrayBuffer'), get('trees.bin', 'arrayBuffer'), loader.loadAsync(`${base}ground.png`), loader.loadAsync(`${base}aerial.jpg`)]);
@@ -39,7 +43,7 @@ async function start() {
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
   const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), tools = createTools({ collision, destruction, registry, events }), stats = createStats(events);
   const paths = createPaths(registry, terrain, inside), npcs = createNpcs({ registry, destruction, collision, terrain, paths, inside, events });
-  await status('Planting trees…');
+  await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
   const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
@@ -61,7 +65,7 @@ async function start() {
   function setTeam(team) {
     player.actor = { id: `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
     scene.remove(figure.root); figure = bodies[team]; figure.hold(player.tool); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
-    npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(`You are playing for ${TEAMS[team].name}`);
+    npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
   }
   function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
   function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); }
@@ -73,27 +77,30 @@ async function start() {
 
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
-  const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => {}); } catch { /* dragging still turns the view */ } };
+  const settings = createSettings(applySettings);
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); if (screens.now === 'pause') frame(0); }
+  const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
-    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
-    deploy({ team, building, x, z }) {
-      if (player.actor.team !== team || player.actor.id === 'player') setTeam(team);
+    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, npcs, events, stats }), stats, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
+    deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
     changed(name) { playing = name === 'play'; hud.show(playing); player.using = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
-  addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2)) return; player.yaw -= e.movementX * 0.0023; player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * 0.0023)); });
+  const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
+  addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2)) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
   canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('keydown', (e) => {
     if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space') e.preventDefault(); if (e.repeat) return; keys.add(e.code);
-    if (e.code === 'KeyL') hud.say(labels.toggle() ? 'Building names on' : 'Building names off');
+    if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
     else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
     else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
-    else if (e.code === 'KeyH' || e.code === 'Escape') screens.open('pause');
+    else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
     else if (e.code === 'KeyJ') setFlying(!player.flying);
     else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id); }
@@ -101,6 +108,7 @@ async function start() {
 
   // One frame
   const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
+  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); destruction.update(dt); stats.tick(dt); }
   function frame(dt) {
     const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
     const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && keys.has('Space'),
@@ -109,7 +117,7 @@ async function start() {
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
     if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
-    npcs.update(dt, s); tools.update(dt); destruction.update(dt); stats.tick(dt);
+    world(dt);
 
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
@@ -148,12 +156,14 @@ async function start() {
   }
   let last = performance.now(), n = 0; const times = [];
   function loop(now) {
-    const ms = now - last; last = now; const t = performance.now(); frame(Math.min(0.05, ms / 1000)); times[n++ % 240] = [ms, performance.now() - t];
+    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
+    if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
+    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
     if (n % 2 === 0) prepare();
-    adapt(ms);
     requestAnimationFrame(loop);
   }
-  ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); requestAnimationFrame(loop);
+  ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });
+  applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
     window.campus = { data, registry, destruction, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };

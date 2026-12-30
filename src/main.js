@@ -99,7 +99,7 @@ async function start() {
     if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
     else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
     else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
-    else if (e.code === 'KeyH' || e.code === 'Escape') screens.open('pause');
+    else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
     else if (e.code === 'KeyJ') setFlying(!player.flying);
     else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id); }

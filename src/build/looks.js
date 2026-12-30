@@ -150,4 +150,5 @@ export const LOOKS = {
   'osm/way/422876621': {"style":"parking","wall":"#C8BDAA","roof":"#B8BAAA","tile":false,"note":"No photo (search blocked). Aerial: pale concrete deck, trees at one side. Wall colour guessed."},
   'osm/way/422876682': {"style":"plain","wall":"#D2C8B6","roof":"#B4C6C4","tile":false,"note":"Small, no search. Aerial: pale blue-grey roof; walls guessed, matched to the pool building."},
   'osm/way/422876664': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
+  'osm/way/422876699': {"style":"plain","wall":"#BFAE97","tile":false,"note":"No search result (blocked). Aerial: almost all under trees; surveyed roof colour kept, tan walls guessed."},
 };

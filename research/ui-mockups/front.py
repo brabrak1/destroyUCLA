@@ -2,13 +2,11 @@ from figs import *
 def grip(x,y,deg,s=1,flip=1):
     o=[];m=closed;pt=lambda t,q:(t,q)
     H=lambda pts:m([pt(*p) for p in pts]); B=lambda pts,w,c=INK:brush([pt(*p) for p in pts],w,c)
-    # back of the hand and heel, running into the bracer
-    o.append(form(H([(-74,-20),(-66,-46),(-36,-54),(-4,-47),(12,-32),(10,-8),(-20,4),(-60,8)]),SK,4,5,16,34,7,B([(-52,-44),(-42,-32),(-40,-20)],4)+B([(-28,-48),(-22,-36),(-21,-24)],4)))
-    # four fingers wrapped over the grip, little finger first; bent at the middle joint
-    for k,(t,l,w) in enumerate([(-55,23,8.5),(-37,29,9.5),(-18,32,10),(1,29,10)]):
-        o.append(form(H([(t-w,-26),(t-w*.5,-35),(t+w*.6,-35),(t+w,-26),(t+w*1.02,-6),(t+w*.95,l-12),(t+w*.55,l),(t-w*.5,l+1),(t-w*.98,l-11),(t-w*1.02,-6)]),SK,3,2,9,22,5,B([(t-w*.8,-5),(t,-2),(t+w*.8,-6)],3)+B([(t-w*.3,-27),(t+w*.4,-28)],3.5,'#ffe6bd')+B([(t-w*.6,l-13),(t+w*.2,l-11)],2.4),ink=4.5))
-    # thumb locks across the first two fingers, nail showing
-    o.append(form(H([(10,-40),(20,-30),(19,-12),(8,4),(-8,17),(-22,20),(-28,11),(-20,2),(-6,-8),(0,-24)]),SK,3,3,10,24,5,B([(-2,-8),(4,-2),(12,0)],3)+P(H([(-25,12),(-20,7),(-12,8),(-11,14),(-18,18),(-24,17)]),'#ffe0b4')+B([(-12,8),(-11,14),(-18,18)],2.2),ink=5))
+    # the title screen's fist: thumb behind the grip by the guard, fingers curling away under it, back of the hand on top
+    o.append(form(H([(-10,-40),(4,-43),(15,-33),(19,-17),(17,-2),(8,6),(-6,0)]),SK,3,3,10,22,5,B([(7,-26),(15,-23)],3),ink=5))
+    for t,l,w in ((-53,23,9),(-35,29,10),(-16,31,10.5),(3,27,10)):
+        o.append(form(H([(t-w,-6),(t+w,-6),(t+w*1.04,l-13),(t+w*.7,l-2),(t,l+1),(t-w*.7,l-2),(t-w*1.04,l-13)]),SK,3,3,10,22,5,B([(t-w*.7,l-9),(t,l-6),(t+w*.7,l-9)],3),ink=5))
+    o.append(form(H([(-76,-20),(-68,-44),(-38,-52),(-6,-46),(10,-30),(14,-8),(11,5),(3,9),(-6,5),(-16,11),(-26,6),(-35,9),(-45,3),(-54,5),(-64,-3)]),SK,4,5,20,42,7,''.join(B([(t-6,1),(t,-4),(t+6,1)],3) for t in (-53,-35,-16,2))+B([(-26,-10),(-34,-28)],3)+B([(-8,-10),(-20,-30)],3)+B([(-44,-12),(-48,-28)],3),ink=5))
     return f'<g transform="translate({x} {y}) rotate({deg}) scale({s} {s*flip})">{"".join(o)}</g>'
 def sword(x,y,deg,L=560,w0=20,w1=20,s=1):
     """w1 > w0 brings the blade toward the camera"""

@@ -106,7 +106,7 @@ async function start() {
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
   const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits(); createClicks(sound);
-  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); sound.effects(v.effects); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
     data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),

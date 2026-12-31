@@ -24,7 +24,7 @@ export function material(grid, k) {
 
 export function createSound({ events, tools, fires, surface }) {
   const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), burning = new Map(), hoses = new Map(), holes = new Map(), feet = new WeakMap(), finals = new Map(), screams = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
-  let ctx = null, master = null, bus = null, level = 0.8, on = false, film = null;
+  let ctx = null, master = null, fx = null, bus = null, level = 0.8, effects = true, on = false, film = null;
 
   // Files are fetched and decoded before anyone may hear them; the audio itself starts with the first click or key, as browsers ask
   const decoder = globalThis.OfflineAudioContext && new OfflineAudioContext(1, 1, 48000);
@@ -39,9 +39,10 @@ export function createSound({ events, tools, fires, surface }) {
   function wake() {
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
     ctx = new AudioContext(); const limit = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.18 });
-    master = new GainNode(ctx, { gain: loud() }); bus = new GainNode(ctx, { gain: 1 }); bus.connect(master); master.connect(limit); limit.connect(ctx.destination);
+    master = new GainNode(ctx, { gain: loud() }); fx = new GainNode(ctx, { gain: effects ? 1 : 0 }); fx.connect(master); bus = new GainNode(ctx, { gain: 1 }); bus.connect(fx); // fx: all but the music
+    master.connect(limit); limit.connect(ctx.destination);
   }
-  const loud = () => level ** 1.6;
+  const loud = () => level ** 1.6, ramp = (g, to) => { const t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(to, t + 0.05); };
 
   const pickOne = (name) => { const n = COUNT[name]; if (n === 1) return buffers.get(name); let i = 1 + Math.floor(Math.random() * n); if (i === last.get(name)) i = (i % n) + 1; last.set(name, i); return buffers.get(`${name}-${i}`); }; // never the same take twice running
   // Level, side, dullness and lateness of something at a point. Without a point it is simply where you are.
@@ -131,12 +132,12 @@ export function createSound({ events, tools, fires, surface }) {
   function breathe() {
     const buffer = !air && buffers.get('air-quad'); if (!buffer) return;
     const amp = new GainNode(ctx, { gain: 0 }), src = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: PAD, loopEnd: buffer.duration - PAD });
-    src.connect(amp).connect(master); src.start(0, PAD + Math.random() * (buffer.duration - 2 * PAD)); src.onended = () => amp.disconnect(); amp.gain.setTargetAtTime(AIR, ctx.currentTime, 0.9); air = { src, amp };
+    src.connect(amp).connect(fx); src.start(0, PAD + Math.random() * (buffer.duration - 2 * PAD)); src.onended = () => amp.disconnect(); amp.gain.setTargetAtTime(AIR, ctx.currentTime, 0.9); air = { src, amp };
   }
   function hush() { if (!air) return; const t = ctx.currentTime; air.amp.gain.cancelScheduledValues(t); air.amp.gain.setTargetAtTime(0, t, 0.15); air.src.stop(t + 1); air = null; }
 
   // Menus: heard whether or not the game is running
-  function ui(name) { const buffer = ctx && buffers.get(`ui-${name}`); if (!buffer || (name === 'tick' && ctx.currentTime - (last.get('ui') ?? -9) < 0.04)) return; last.set('ui', ctx.currentTime); const src = new AudioBufferSourceNode(ctx, { buffer }), amp = new GainNode(ctx, { gain: UI[name] }); src.connect(amp).connect(master); src.start(); src.onended = () => amp.disconnect(); }
+  function ui(name) { const buffer = ctx && buffers.get(`ui-${name}`); if (!buffer || (name === 'tick' && ctx.currentTime - (last.get('ui') ?? -9) < 0.04)) return; last.set('ui', ctx.currentTime); const src = new AudioBufferSourceNode(ctx, { buffer }), amp = new GainNode(ctx, { gain: UI[name] }); src.connect(amp).connect(fx); src.start(); src.onended = () => amp.disconnect(); }
 
   function update(dt, at, yaw) {
     ear.x = at.x; ear.y = at.y + 1.6; ear.z = at.z; ear.yaw = yaw; if (!on || ctx?.state !== 'running') return;
@@ -158,18 +159,18 @@ export function createSound({ events, tools, fires, surface }) {
   function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); finals.clear(); hush(); }
 
   // ---- the film of the side you picked: its effects, and the fight song when there is one
-  function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; f.amp.gain.setTargetAtTime(0, t, fade / 3); for (const s of f.list) s.stop(t + fade * 1.6); }
+  function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; for (const { s, amp } of f) { amp.gain.setTargetAtTime(0, t, fade / 3); s.stop(t + fade * 1.6); } }
   return {
     update, walk, ui, filmEnd,
     level(v) { // a ramp with an end time: a browser may not run an open-ended fade while all is silent, and the next sound would slip through a mute
-      level = v; if (!ctx) return; const g = master.gain, t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(loud(), t + 0.05);
+      level = v; if (ctx) ramp(master.gain, loud());
     },
+    effects(yes) { effects = yes; if (ctx) ramp(fx.gain, yes ? 1 : 0); }, // everything but the music
     playing(yes) { if (on && !yes) quiet(); on = yes; if (yes) filmEnd(0.8); }, // the game stands still, or carries on behind the map: either way its sounds stop
     film(team, from = 0) {
-      filmEnd(0.05); if (!ctx) return; const amp = new GainNode(ctx, { gain: 1 }), list = []; amp.connect(master);
-      for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }); s.connect(amp); s.start(0, from); list.push(s); }
-      film = { amp, list };
+      filmEnd(0.05); if (!ctx) return; film = [];
+      for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }), amp = new GainNode(ctx, { gain: 1 }); s.connect(amp).connect(n.startsWith('song') ? master : fx); s.start(0, from); film.push({ s, amp }); }
     },
-    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, air: !!air, level }; }, get context() { return ctx; }, get out() { return master; },
+    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, air: !!air, level, effects }; }, get context() { return ctx; }, get out() { return master; },
   };
 }

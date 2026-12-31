@@ -179,9 +179,9 @@ def bird(rng,kind): # one phrase
     else: # chips
         for _ in range(rng.integers(2,5)): u=T(.05); put(x,tone(curve(u,(0,5200),(.012,6100),(.05,3900)))*np.sin(np.pi*u/.05),at,.7); at+=rng.uniform(.13,.3)
     return x[:int(min(2.2,at+.1)*SR)]
-def quad(rng): # a sunny, empty campus: air in the trees and birds near and far
+def quad(rng): # a sunny, empty campus: air in the trees and now and then a bird, near or far
     a=Air(rng,30); a.bed(260,900,.16,.25,.5); b=Air(rng,30); b.bed(2200,5500,.045,.4,.75); a.x+=b.x; where=[(-.7,0),(.55,1),(.1,2),(.85,0),(-.35,1)]
-    for i,at in enumerate(np.linspace(0,30,15,endpoint=False)+rng.uniform(0,1.3,15)): pan,k=where[rng.integers(5)]; a.put(peak(bird(rng,k)),at,pan,rng.uniform(.09,.24),rng.uniform(.35,.75))
+    for i,at in enumerate(np.linspace(0,30,6,endpoint=False)+rng.uniform(0,3,6)): pan,k=where[rng.integers(5)]; a.put(peak(bird(rng,k)),at,pan,rng.uniform(.09,.24),rng.uniform(.35,.75))
     return a.done(1.3,6500)
 AIR=(('air-quad',quad),); PAD=1. # seconds of the loop repeated at each end of the file
 
@@ -205,6 +205,6 @@ if __name__=='__main__':
             save(f'{name}-{i+1}' if n>1 else name,x)
     for name,fn in AIR:
         if only and name not in only: continue
-        x=fn(np.random.default_rng(sum(map(ord,name)))); x*=10**((-26-10*np.log10((low(high(x,150).mean(1),9000)**2).mean()))/20); m=int(PAD*SR); save(name,np.vstack([x[-m:],x,x[:m]]))
+        x=fn(np.random.default_rng(sum(map(ord,name)))); x*=1.437; m=int(PAD*SR); save(name,np.vstack([x[-m:],x,x[:m]]))
     for team,who in (('usc','trojan'),('ucla','bear')) if not only else (): S_=S.film(who); save(f'film-{team}',S_*(1.23 if team=='usc' else .87)) # levels match the approved mixes
     bad=[j.args[-1] for j in jobs if j.wait()]; assert not bad,bad; print(len(jobs),'sounds,',round(sum(os.path.getsize(j.args[-1]) for j in jobs)/1024),'KB')

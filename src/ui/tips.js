@@ -2,7 +2,7 @@
 const KEY = 'destroy-ucla/tips', LONGEST = 40, READ = 9; // seconds
 const TIPS = {
   usc: ['Hold the mouse button to smash. Aim low: the ground floor holds a building up', '2 is the RPG, 3 calls in a missile. Both have to reload', 'At half life a building shows its weak points. Hit them all and it collapses'],
-  ucla: ['Hold the mouse button on a damaged building to rebuild it', 'Press M for the map: it shows where Trojans are attacking', 'Raiders will try to kick you off a repair. Kick them first with F'],
+  ucla: ['Hold the mouse button on a damaged building to rebuild it', 'Press M for the map: it shows where Trojans are attacking', 'Kick a raider with F and it leaves for another building'],
 };
 
 export function createTips(events) {

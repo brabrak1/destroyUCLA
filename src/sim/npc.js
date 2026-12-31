@@ -1,8 +1,10 @@
 // Campus characters, spread over the whole campus. UCLA builders work in teams, see builders.js. USC raiders, when you play UCLA: each picks a
-// building and keeps at it, spot after spot along its walls, until it is down or a repair team comes. Now and then one of them calls in a missile, or comes over to kick you off a repair.
+// building and keeps at it, spot after spot along its walls, until it is down, a repair team comes or a player kicks it away. Now and then one of them calls in a missile, or comes over to kick you off a repair.
 import { BUILDERS, RAIDERS, TOOLS, KICK } from '../config.js';
 import { createMover } from './mover.js';
 import { createBuilders } from './builders.js';
+
+const KICKED = 120; // seconds a raider stays away from the building a player kicked it off
 
 export function createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events, random = Math.random }) {
   const all = [], players = []; // players: { actor, mover, onFlung }, for the raiders to kick
@@ -12,7 +14,7 @@ export function createNpcs({ registry, destruction, repairs, fires, scaffolds, t
     const mover = createMover(collision, terrain, inside), p = paths.free(x, z, 40) ?? { x, z };
     mover.place(p.x, p.z);
     const npc = { actor: { id: `${team}-npc-${i}`, name: team === 'ucla' ? `Builder ${names[i % names.length]}` : `Raider ${foes[i % foes.length]}`, team, kind: 'npc' }, mover, state: 'scan', wait: random() * (team === 'ucla' ? 2 : 5), path: null, goal: null, target: null, work: 0, heading: 0, busy: false, still: 0, active: true, avoid: new Map(), on: null, post: null, tried: [], idle: 0 };
-    npc.onFlung = () => { npc.state = 'flung'; npc.path = null; npc.busy = false; npc.wait = 2.5; npc.on?.riders.delete(npc); npc.on = null; };
+    npc.onFlung = (by) => { if (!npc.team && npc.post && by && by.kind !== 'npc') { npc.avoid.set(npc.post.id, KICKED); npc.post = npc.target = null; } npc.state = 'flung'; npc.path = null; npc.busy = false; npc.wait = 2.5; npc.on?.riders.delete(npc); npc.on = null; };
     if (team === 'ucla') builders.enlist(npc, i); all.push(npc); return npc;
   }
 

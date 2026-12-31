@@ -108,5 +108,5 @@ export function createMaterials(textures) {
     Object.assign(sh.uniforms, { cellHp: uniforms.cellHp, cellTable: uniforms.cellTable }); sh.vertexShader = vertex(sh.vertexShader);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${CUT}`).replace('void main() {', 'void main() {\ncutCells();');
   };
-  return { material, depth };
+  return { material, depth, uniforms };
 }

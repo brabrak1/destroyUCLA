@@ -13,7 +13,7 @@ import { builderFor } from '../buildings.js';
 const LOW = -10.11, FLOOR = 0.85, MID = 3.53; // MID: the axis the building is symmetrical about
 const COLORS = {
   buff: ['stone', '#D8C6A4'], carved: ['stone', '#BFA880'], band: ['brick', '#A3665A'], pane: ['plain', '#465668'], doors: ['plain', '#7A4526'], porch: ['brick', '#7D5B50'], terrace: ['brick', '#968577'],
-  painted: ['plain', '#C99C82'], letters: ['plain', '#8C7551'], hall: ['brick', '#B58068'], gilt: ['plain', '#A8824F'], wood: ['plain', '#975630'], seat: ['plain', '#4B322C'], dark: ['plain', '#3A332E'],
+  painted: ['plain', '#C99C82'], letters: ['plain', '#8C7551'], hall: ['brick', '#B58068'], gilt: ['plain', '#A8824F'], wood: ['plain', '#975630'], seat: ['plain', '#A3242B'], dark: ['plain', '#3A332E'],
 };
 const STEPS = [41.76, 42.27, 42.77, 43.27, 43.72, 44.1]; // the risers, in v. Rows of cells end at v 42.28 and 43.28, with a riser at each, so they top out at 0.85, 0.57 and 0.28: all walkable, and no tread is shared
 

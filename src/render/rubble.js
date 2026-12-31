@@ -41,11 +41,11 @@ export function createExposed(scene, events) { // standing cells next to a missi
     return false;
   }, thin = [];
   const bare = (g, k) => { if (g.hp[k] < 2 || plate(g, k)) return false; let yes = false; around(g, k, (n) => { if (g.hp[n] === 1 || g.lit?.has(n)) yes = true; }); return yes; };
-  const VIEW = 32; // cells into the building from a hole
+  const VIEW = 32; // cells into the building from a hole; a great hall may ask for more (interior.view)
   function light(st, broken) { // the rooms seen through new holes
     const g = st.grid; g.lit ??= new Map(); let edge = [], seen = new Set();
     for (const k of broken) around(g, k, (n) => { if (g.inner[n] === 1) edge.push(n); });
-    for (let d = VIEW; d > 0 && edge.length; d--) { const next = []; for (const k of edge) { if ((g.lit.get(k) ?? 0) >= d) continue; g.lit.set(k, d); around(g, k, (n) => { if (g.inner[n] === 1 || g.hp[n] === 1) next.push(n); else if (g.hp[n] > 1) seen.add(n); }); } edge = next; }
+    for (let d = st.interior?.view ?? VIEW; d > 0 && edge.length; d--) { const next = []; for (const k of edge) { if ((g.lit.get(k) ?? 0) >= d) continue; g.lit.set(k, d); around(g, k, (n) => { if (g.inner[n] === 1 || g.hp[n] === 1) next.push(n); else if (g.hp[n] > 1) seen.add(n); }); } edge = next; }
     for (const k of seen) show(st, k, bare(g, k));
   }
   events.on('cells', ({ structure: st, broken, rebuilt }) => {
@@ -75,6 +75,7 @@ export function createDebris(scene, events, terrain, max = 1500) {
     }
     if (cause === 'collapse' && Math.random() < 0.5) { const c = cellCenter(g, broken[0]); puff(c.x, c.y, c.z, 3 + Math.random() * 3); }
   });
+  events.on('smashed', ({ list }) => { for (const o of list) chunk({ x: o.x, y: o.y, z: o.z, vx: (Math.random() - 0.5) * 9, vy: 2 + Math.random() * 6, vz: (Math.random() - 0.5) * 9, a: Math.random() * 6, b: Math.random() * 6, w: (Math.random() - 0.5) * 12, size: o.size, col: color.set(o.color).getHex(), age: 0, life: 4 + Math.random() * 3, floor: terrain.heightAt(o.x, o.z) }); });
   function update(dt) {
     let n = 0;
     for (let i = P.length - 1; i >= 0; i--) if ((P[i].age += dt) > P[i].life) { P[i] = P[P.length - 1]; P.pop(); }

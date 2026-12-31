@@ -1,5 +1,5 @@
 // Plays the game's sounds: listens to the simulation's events and places each sound around the player.
-// The files in public/sounds are made by scripts/game-sounds.py, but for the Wilhelm scream (CC0). The fight songs are recordings, kept apart in songs.js.
+// The files in public/sounds are made by scripts/game-sounds.py, but for the Wilhelm scream (CC0) and title.m4a, a march on both fight songs. The fight songs are recordings, kept apart in songs.js.
 import { TOOLS, SCAFFOLD } from '../config.js';
 import { cellCenter } from '../sim/voxels.js';
 import { SONGS } from './songs.js';
@@ -14,6 +14,7 @@ const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, la
 const UI = { tap: 0.4, back: 0.4, tick: 0.16, choose: 0.4, deploy: 0.6, nope: 0.35 };
 // The campus behind it all: a breeze and birds, on a loop. PAD: seconds of the loop repeated at each end of its file, so the join is never at the edge
 const AIR = 0.8, PAD = 1;
+const TITLE = { gain: 0.7, start: 2, length: 48 }; // the march repeats after 48 s; two more seconds of it stand either side, so the join is never at the edge of the file
 const VOICES = 26, RUMBLES = 4, FIRES = 3;
 
 // What a cell is made of, from its colour (red wins: brick and tile; dark or blue: glass; the rest: stone, concrete, plaster)
@@ -24,7 +25,7 @@ export function material(grid, k) {
 
 export function createSound({ events, tools, fires, surface }) {
   const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), burning = new Map(), hoses = new Map(), holes = new Map(), feet = new WeakMap(), finals = new Map(), screams = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
-  let ctx = null, master = null, fx = null, bus = null, level = 0.8, effects = true, on = false, film = null;
+  let ctx = null, master = null, fx = null, bus = null, level = 0.8, effects = true, on = false, film = null, march = null, wanted = false;
 
   // Files are fetched and decoded before anyone may hear them; the audio itself starts with the first click or key, as browsers ask
   const decoder = globalThis.OfflineAudioContext && new OfflineAudioContext(1, 1, 48000);
@@ -33,6 +34,7 @@ export function createSound({ events, tools, fires, surface }) {
     for (const [name, n] of Object.entries(COUNT)) for (let i = 1; i <= n; i++) { const f = n > 1 ? `${name}-${i}` : name; load(f, `${import.meta.env.BASE_URL}sounds/${f}.m4a`); }
     load('air-quad', `${import.meta.env.BASE_URL}sounds/air-quad.m4a`);
     for (const [team, url] of Object.entries(SONGS)) load(`song-${team}`, url);
+    load('title', `${import.meta.env.BASE_URL}sounds/title.m4a`).then(strikeUp);
     for (const e of ['pointerdown', 'pointerup', 'keydown']) addEventListener(e, wake, true);
     document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
   }
@@ -40,7 +42,7 @@ export function createSound({ events, tools, fires, surface }) {
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
     ctx = new AudioContext(); const limit = new DynamicsCompressorNode(ctx, { threshold: -9, knee: 6, ratio: 12, attack: 0.002, release: 0.18 });
     master = new GainNode(ctx, { gain: loud() }); fx = new GainNode(ctx, { gain: effects ? 1 : 0 }); fx.connect(master); bus = new GainNode(ctx, { gain: 1 }); bus.connect(fx); // fx: all but the music
-    master.connect(limit); limit.connect(ctx.destination);
+    master.connect(limit); limit.connect(ctx.destination); strikeUp();
   }
   const loud = () => level ** 1.6, ramp = (g, to) => { const t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(to, t + 0.05); };
 
@@ -160,8 +162,19 @@ export function createSound({ events, tools, fires, surface }) {
 
   // ---- the film of the side you picked: its effects, and the fight song when there is one
   function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; for (const { s, amp } of f) { amp.gain.setTargetAtTime(0, t, fade / 3); s.stop(t + fade * 1.6); } }
+
+  // ---- the title music: it begins as soon as it is wanted, loaded and allowed, and goes round until it is not wanted
+  function strikeUp() {
+    if (!wanted || march || !ctx || !buffers.has('title')) return; const amp = new GainNode(ctx, { gain: TITLE.gain }), src = new AudioBufferSourceNode(ctx, { buffer: buffers.get('title'), loop: true, loopStart: TITLE.start, loopEnd: TITLE.start + TITLE.length });
+    src.connect(amp).connect(master); src.start(0, TITLE.start); src.onended = () => amp.disconnect(); march = { amp, src };
+  }
+  function title(yes, fade = 0.7) {
+    wanted = yes; if (yes) return strikeUp(); if (!march) return; const { amp, src } = march, t = ctx.currentTime; march = null;
+    amp.gain.setTargetAtTime(0, t, fade / 3); src.stop(t + fade * 1.6);
+  }
+  if (decoder && navigator.userActivation?.hasBeenActive) wake(); // clicked while the campus was still loading
   return {
-    update, walk, ui, filmEnd,
+    update, walk, ui, filmEnd, title,
     level(v) { // a ramp with an end time: a browser may not run an open-ended fade while all is silent, and the next sound would slip through a mute
       level = v; if (ctx) ramp(master.gain, loud());
     },
@@ -171,6 +184,6 @@ export function createSound({ events, tools, fires, surface }) {
       filmEnd(0.05); if (!ctx) return; film = [];
       for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }), amp = new GainNode(ctx, { gain: 1 }); s.connect(amp).connect(n.startsWith('song') ? master : fx); s.start(0, from); film.push({ s, amp }); }
     },
-    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, air: !!air, level, effects }; }, get context() { return ctx; }, get out() { return master; },
+    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, title: !!march, air: !!air, level, effects }; }, get context() { return ctx; }, get out() { return master; },
   };
 }

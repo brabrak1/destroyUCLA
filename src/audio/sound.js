@@ -13,8 +13,6 @@ const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, la
   step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 }, punt: { gain: 0.75, near: 12 }, scream: { gain: 0.8, near: 18 },
   clank: { gain: 0.6, near: 5, gap: 0.05 }, scaffold: { gain: 0.45, near: 14, gap: 0.12 }, topple: { gain: 0.9, near: 26, gap: 0.12 }, finale: { gain: 1.3, near: 75 } };
 const UI = { tap: 0.4, back: 0.4, tick: 0.16, choose: 0.4, deploy: 0.6, nope: 0.35 };
-// The campus behind it all: a soft breeze, on a loop. PAD: seconds of the loop repeated at each end of its file, so the join is never at the edge
-const AIR = 0.8, PAD = 1;
 const VOICES = 26, RUMBLES = 4, FIRES = 3;
 
 // What a cell is made of, from its colour (red wins: brick and tile; dark or blue: glass; the rest: stone, concrete, plaster)
@@ -33,7 +31,6 @@ export function createSound({ events, tools, fires, surface }) {
   async function load(name, url) { try { const r = await fetch(url); if (r.status === 200) buffers.set(name, await decoder.decodeAudioData(await r.arrayBuffer())); } catch (e) { console.warn(`No sound ${name}: ${e.message}`); } }
   if (decoder) {
     for (const [name, n] of Object.entries(COUNT)) for (let i = 1; i <= n; i++) { const f = n > 1 ? `${name}-${i}` : name; load(f, `${import.meta.env.BASE_URL}sounds/${f}.m4a`); }
-    load('air-quad', `${import.meta.env.BASE_URL}sounds/air-quad.m4a`);
     for (const [team, url] of Object.entries(SONGS)) load(`song-${team}`, url);
   }
   const ramp = (g, to) => { const t = ctx.currentTime, was = g.value; g.cancelScheduledValues(t); g.setValueAtTime(was, t); g.linearRampToValueAtTime(to, t + 0.05); };
@@ -121,15 +118,6 @@ export function createSound({ events, tools, fires, surface }) {
     for (const [s, h] of hoses) { if ((h.idle += dt) > 0.25) { h.sound?.stop(0.3); hoses.delete(s); continue; } h.sound ??= start('hose', { at: h.at, loop: true, rate: vary(0.05), offset: Math.random() * 2 }); h.sound?.set(h.at); if (Math.random() < dt * 1.6) start('steam', { at: h.at, rate: vary(0.2), gain: 0.7 }); }
   }
 
-  // The campus itself, for as long as the game is played
-  let air = null;
-  function breathe() {
-    const buffer = !air && buffers.get('air-quad'); if (!buffer) return;
-    const amp = new GainNode(ctx, { gain: 0 }), src = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: PAD, loopEnd: buffer.duration - PAD });
-    src.connect(amp).connect(fx); src.start(0, PAD + Math.random() * (buffer.duration - 2 * PAD)); src.onended = () => amp.disconnect(); amp.gain.setTargetAtTime(AIR, ctx.currentTime, 0.9); air = { src, amp };
-  }
-  function hush() { if (!air) return; const t = ctx.currentTime; air.amp.gain.cancelScheduledValues(t); air.amp.gain.setTargetAtTime(0, t, 0.15); air.src.stop(t + 1); air = null; }
-
   // Menus: heard whether or not the game is running
   function ui(name) { const buffer = ctx && navigator.userActivation?.hasBeenActive !== false && buffers.get(`ui-${name}`); if (!buffer || (name === 'tick' && ctx.currentTime - (last.get('ui') ?? -9) < 0.04)) return; last.set('ui', ctx.currentTime); const src = new AudioBufferSourceNode(ctx, { buffer }), amp = new GainNode(ctx, { gain: UI[name] }); src.connect(amp).connect(fx); src.start(); src.onended = () => amp.disconnect(); }
 
@@ -137,7 +125,7 @@ export function createSound({ events, tools, fires, surface }) {
     ear.x = at.x; ear.y = at.y + 1.6; ear.z = at.z; ear.yaw = yaw; if (!on || ctx?.state !== 'running') return;
     follow(motors, tools.rockets, (r) => start('motor', { at: r, loop: true }), (h, r) => h.set(r));
     follow(whistles, tools.strikes, (s) => { const len = buffers.get('whistle')?.duration, left = s.due - tools.now; return len && left > 0.1 ? start('whistle', { at: s.at, rate: len / TOOLS.missile.delay, offset: Math.max(0, len * (1 - left / TOOLS.missile.delay)), must: true }) : null; });
-    breathe(); blaze(dt); for (const [h, to] of screams) if (world.has(h)) h.set(to); else screams.delete(h);
+    blaze(dt); for (const [h, to] of screams) if (world.has(h)) h.set(to); else screams.delete(h);
     for (const [s, f] of falls) { // a fall rumbles as loudly as blocks come down, knocks while it lasts, and ends with the last bits settling
       f.rate += (f.fresh / Math.max(dt, 0.001) - f.rate) * Math.min(1, dt * 9); f.fresh = 0; f.idle += dt; const g = Math.min(1, Math.log10(1 + f.rate) / 3.6);
       if (f.size > 0.3 && !f.rumble && [...falls.values()].filter((o) => o.rumble).length < RUMBLES) f.rumble = start('rumble', { at: f.at, loop: true, rate: 1.25 - 0.55 * f.size, offset: Math.random() * 2, must: true });
@@ -150,7 +138,7 @@ export function createSound({ events, tools, fires, surface }) {
     for (const it of list) { let h = map.get(it); if (!h && (h = make(it))) map.set(it, h); if (h) move?.(h, it); }
     for (const [it, h] of map) if (!list.includes(it)) { h.stop(0.04); map.delete(it); }
   }
-  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); finals.clear(); hush(); }
+  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); finals.clear(); }
 
   // ---- the film of the side you picked: its effects, and the fight song when there is one
   function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; for (const { s, amp } of f) { amp.gain.setTargetAtTime(0, t, fade / 3); s.stop(t + fade * 1.6); } }
@@ -164,6 +152,6 @@ export function createSound({ events, tools, fires, surface }) {
       filmEnd(0.05); if (!ctx) return; film = [];
       for (const n of [`film-${team}`, `song-${team}`]) if (buffers.has(n)) { const s = new AudioBufferSourceNode(ctx, { buffer: buffers.get(n) }), amp = new GainNode(ctx, { gain: 1 }); s.connect(amp).connect(n.startsWith('song') ? master : fx); s.start(0, from); film.push({ s, amp }); }
     },
-    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, title: music.playing, air: !!air, level, effects }; }, get context() { return ctx; }, get out() { return master; },
+    get state() { return { context: ctx?.state ?? 'none', loaded: buffers.size, voices: world.size, motors: motors.size, whistles: whistles.size, falls: falls.size, fires: [...burning.values()].filter((b) => b.sound).length, hoses: hoses.size, film: !!film, title: music.playing, level, effects }; }, get context() { return ctx; }, get out() { return master; },
   };
 }

@@ -6,13 +6,14 @@
 // From the server: welcome { v, id, token, name, players, bots, scaffolds, world, weak, ledger }   error { text }   join { player }   leave { id }   team { id, team }   name { id, name }
 //                  tick { e: [[type, data]], p: [[id, ...move]] who moved, b: bots that did, see packBot }  fling { dx, dz, push, lift }   raise { y }
 import { TOOLS } from '../config.js';
+import { rude } from './names.js';
 
 export const VERSION = 3; // raise it when either side would misread the other
 export const PATH = '/live', PORT = 8787;
 export const RATE = 20; // times a second the server steps and speaks, and a page says where it is
 export const MAX_PLAYERS = 40;
 export const NAME_LENGTH = 16;
-export const cleanName = (name) => (typeof name === 'string' ? name.replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_LENGTH).trim() : '');
+export function cleanName(name) { const n = typeof name === 'string' ? name.replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_LENGTH).trim() : ''; return rude(n) ? '' : n; } // '' gets a numbered name
 export const FLYING = 1, USING = 2, GROUNDED = 4;
 export const TOOL_IDS = [null, ...Object.keys(TOOLS)];
 

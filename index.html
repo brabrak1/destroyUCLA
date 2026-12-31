@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Destroy UCLA</title>
+  <meta name="description" content="Trojans break the real UCLA campus block by block. Bruins put it back. Play free in the browser, alone or online.">
+  <meta property="og:type" content="website"><meta property="og:title" content="Destroy UCLA"><meta property="og:description" content="Trojans break the campus. Bruins put it back. Pick a side.">
+  <meta property="og:url" content="https://destroy-ucla.fly.dev/"><meta property="og:image" content="https://destroy-ucla.fly.dev/art/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" as="fetch" href="/sounds/title.m4a" crossorigin fetchpriority="high"><!-- the title music, before all else -->
   <link rel="stylesheet" href="/src/ui/style.css">
 </head>
@@ -17,6 +21,7 @@
     <div id="tools"></div>
     <p id="hints"><kbd>F</kbd> Kick <kbd>J</kbd> Jetpack <kbd>M</kbd> Deploy map <kbd>Esc</kbd> Pause</p>
     <p id="jet" hidden><b>Jetpack</b> <kbd>Space</kbd> Up <kbd>Shift</kbd> Down <kbd>C</kbd> Fast <kbd>J</kbd> Off</p>
+    <p id="tip" hidden></p>
     <p id="toast"></p>
   </div>
 
@@ -25,7 +30,7 @@
     <h1 class="unseen">Destroy UCLA</h1>
     <footer>
       <p class="credits">An unofficial fan project, not affiliated with UCLA or USC. Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024.</p>
-      <div><p id="status" role="status">Loading the campus…</p><label id="who" hidden>Username <input id="username" maxlength="16" autocomplete="nickname" spellcheck="false"></label><button id="start" class="main" hidden>Begin</button><button id="play-online" hidden>Play online</button></div>
+      <div><p id="status" role="status">Loading the campus…</p><label id="who" hidden>Username <input id="username" maxlength="16" autocomplete="nickname" spellcheck="false"></label><div id="touch" hidden><p>This game needs a keyboard and a mouse. Open it on a computer.</p><button>Load it anyway</button></div><button id="start" class="main" hidden>Begin</button><button id="play-online" hidden>Play online</button></div>
       <nav><button class="link" data-open="credits">Credits</button><button class="link" data-open="settings">Controls and settings</button></nav>
     </footer>
   </div>

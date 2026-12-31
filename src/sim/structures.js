@@ -6,6 +6,7 @@
 //     name        'Royce Hall'             shown on labels, the HUD, the feed and the stats
 //     nameSource  'osm' | 'osm-point' | 'osm-area' | 'osm-wikipedia' | 'manual' | 'generated'
 //     landmark    true when hand-modelled
+//     use, kit    what it is for, and how its inside is laid out and furnished (build/uses.js)
 //     place       { x, y, z, angle }       y = measured ground height at the base; angle = main wall direction
 //     top, groundHigh, heightSource        measured roof top, and where the height came from
 //     footprint, parts                     outline and roof levels

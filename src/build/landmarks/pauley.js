@@ -136,5 +136,5 @@ buildPauley.interior = () => {
   for (const [a, e] of [[-55, -43.5], [-35, -24.5], [-16.5, 5.5], [15, 25.5], [34.5, 45.5]]) walls.push([a, 51, e, 51, -19, -8.5]);
   walls.push([-62, -41, -62, 49, -19, -8.5]);
   for (const [a, e] of [[46, 59], [26.7, 38], [12, 23], [-28.9, -16.9], [-44.1, -32.6], [-55, -49]]) for (let y = -19; y < -9; y++) walls.push([a, lean(y + 0.5) + 1.3, e, lean(y + 0.5) + 1.3, y - 0.2, y + 1.7]);
-  return { floors, halls, walls, columns, floorColor: lin('#3E6FA6'), wallColor: lin('#D6D1C6') };
+  return { view: 90, floors, halls, walls, columns, floorColor: lin('#3E6FA6'), wallColor: lin('#D6D1C6') };
 };

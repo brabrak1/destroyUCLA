@@ -12,6 +12,9 @@ import { createScaffolds } from '../src/sim/scaffolds.js';
 import { TOOLS } from '../src/config.js';
 import { createWeakPoints } from '../src/sim/weakpoints.js';
 import { createTools } from '../src/sim/tools.js';
+import { furnish } from '../src/sim/rooms.js';
+import { PROPS } from '../src/sim/kits/index.js';
+import { useOf, USES } from '../src/build/uses.js';
 import { createStats } from '../src/sim/stats.js';
 import { createNpcs } from '../src/sim/npc.js';
 import { ATLAS_W, ATLAS_H } from '../src/render/cells-texture.js';
@@ -27,6 +30,8 @@ ok('no vertex is broken', meshes.every((m) => m.tris.position.every(Number.isFin
 let t = performance.now(), cells = 0; for (const s of L) cells += registry.ensureGrid(s).n;
 ok('all cells fit the GPU texture', cells <= ATLAS_W * ATLAS_H * 4, `${Math.round((100 * cells) / (ATLAS_W * ATLAS_H * 4))}% used, ${Math.round(performance.now() - t)} ms`);
 ok('every structure has breakable cells', L.every((s) => s.cells.total > 0));
+const untyped = L.filter((s) => !useOf(s.name)).map((s) => s.name); ok('every building has a type', !untyped.length, untyped.length ? untyped.slice(0, 5).join(', ') : Object.entries(USES).map(([k, n]) => `${L.filter((s) => s.use === k).length} ${n.toLowerCase()}`).join(', '));
+{ let pieces = 0, wrong = [], slow = 0; for (const s of L) { const t = performance.now(), list = furnish(s); slow = Math.max(slow, performance.now() - t); pieces += list.length; for (const o of list) if (!(s.grid.hp[o.k] > 0) || !PROPS[o.prop] || !Number.isFinite(o.u + o.y + o.v)) wrong.push(`${s.name}: ${o.prop}`); if (list.length !== furnish(s).length) wrong.push(`${s.name} differs`); } ok('furniture stands on floors or hangs from something, the same every time', !wrong.length, wrong.slice(0, 5).join(', ') || `${pieces} pieces, ${slow.toFixed(0)} ms at most for a building`); }
 
 let t0 = performance.now(); const events = createEvents(), inside = createBounds(data), paths = createPaths(registry, terrain, inside), made = performance.now() - t0, scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), destruction = createDestruction(registry, events), collision = createCollision(registry, terrain), stats = createStats(events), roll = { next: 1 }; let dice = 11; const chance = () => (roll.next !== null ? roll.next : (dice = (dice * 16807) % 2147483647) / 2147483647), fires = createFires({ registry, destruction, events, random: chance }), repairs = createRepairs({ destruction, fires, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events });
 const usc = { id: 'a', name: 'Attacker', team: 'usc' }, ucla = { id: 'b', name: 'Builder', team: 'ucla' };

@@ -156,19 +156,6 @@ def ui(rng,kind):
         for at,f in ((.2,392.),(.31,587.33)): v=T(.6); put(x,(np.sin(S.TAU*f*v)+.4*np.sin(S.TAU*2*f*v)*exp(-v/.09)+.2*np.sin(S.TAU*3*f*v)*exp(-v/.05))*exp(-v/.16)*np.minimum(1,v/.002),at,.5)
     return x
 
-# ---- the campus behind it all: a long stereo loop, built round a circle so that it has no seam
-class Air:
-    def __init__(s,rng,length): s.rng,s.s,s.n=rng,length,int(length*SR); s.x=np.zeros((s.n,2))
-    def turn(s,rate): # a smooth wander that ends where it began
-        k=max(2,int(rate*s.s)); p=s.rng.uniform(-1,1,k); i=np.arange(s.n)*k/s.n; a=i.astype(int); w=(1-np.cos((i-a)*np.pi))/2; return p[a%k]*(1-w)+p[(a+1)%k]*w
-    def bed(s,lo,hi,g,rate,depth): # wide noise
-        over=SR
-        for c in (0,1): y=band(noise(s.rng,np.zeros(s.n+over)),lo,hi); w=np.sqrt(np.linspace(0,1,over)); z=y[:s.n].copy(); z[:over]=z[:over]*w+y[s.n:]*w[::-1]; s.x[:,c]+=g*z/z.std()*.2
-        m=1+depth*s.turn(rate); s.x*=m[:,None]
-def quad(rng): # a sunny, empty campus: air in the trees
-    a=Air(rng,30); a.bed(260,900,.16,.25,.5); b=Air(rng,30); b.bed(2200,5500,.045,.4,.75); return a.x+b.x
-AIR=(('air-quad',quad),); PAD=1. # seconds of the loop repeated at each end of the file
-
 SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),
      ('fly',fly,3),('snap',snap,5),('done',done,1),('ignite',ignite,2),('flames',flames,1),('hose',hose,1),('steam',steam,3),
      ('step-grass',lambda r:step(r,'grass'),5),('step-path',lambda r:step(r,'path'),5),('land',land,2),('punt',punt,3),
@@ -187,8 +174,5 @@ if __name__=='__main__':
             x=level(fn(np.random.default_rng(1000*sum(map(ord,name))+i)),-11. if name in ('boom','blast','finale') else -15.)
             if name not in LOOPS: m=min(len(x),480); x[-m:]*=np.linspace(1,0,m)
             save(f'{name}-{i+1}' if n>1 else name,x)
-    for name,fn in AIR:
-        if only and name not in only: continue
-        x=fn(np.random.default_rng(sum(map(ord,name)))); x*=1.437; m=int(PAD*SR); save(name,np.vstack([x[-m:],x,x[:m]]))
     for team,who in (('usc','trojan'),('ucla','bear')) if not only else (): S_=S.film(who); save(f'film-{team}',S_*(1.23 if team=='usc' else .87)) # levels match the approved mixes
     bad=[j.args[-1] for j in jobs if j.wait()]; assert not bad,bad; print(len(jobs),'sounds,',round(sum(os.path.getsize(j.args[-1]) for j in jobs)/1024),'KB')

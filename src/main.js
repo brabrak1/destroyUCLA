@@ -31,6 +31,7 @@ import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createSettings } from './ui/settings.js';
+import { createTips } from './ui/tips.js';
 import { createCredits } from './ui/credits.js';
 import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
@@ -61,12 +62,12 @@ async function start() {
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
   const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), site = createSiteCamera(camera, collision, terrain, events);
-  const hud = createHud({ stats, tools, events });
+  const hud = createHud({ stats, tools, events }), tips = createTips(events);
 
   // The player
   const wanted = []; // buildings somebody hit, whose cells are needed next
   if (online) await status('Joining the others…'); let link = online ? await connect({ url: serverUrl(), name: cleanName(query.get('name')) || savedName(), me: browserId(), team: 'usc' }).catch((e) => { e.joining = true; throw e; }) : null;
-  const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, flying: false, onFlung() {} };
+  const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, tapped: false, flying: false, onFlung() {} }; // tapped: pressed since the last frame, even if let go again before it
   player.mover.place(3, 34); const bodies = { usc: createFigure('usc', { tool: 'pickaxe' }), ucla: createFigure('ucla', { tool: 'wrench' }) }; let figure = bodies.usc; scene.add(figure.root);
   if (!online) { npcs.populate(); npcs.build = (s) => { if (!wanted.includes(s)) wanted.push(s); }; }
   destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false); npcs.players.push(player);
@@ -117,12 +118,12 @@ async function start() {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
-    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); player.using = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
+    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); player.using = player.tapped = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
   addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2) || site.out) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
-  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0 && player.tool) player.using = true; }); addEventListener('mouseup', () => { player.using = false; });
+  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0 && player.tool) { player.using = true; player.tapped = player.tool !== 'wrench'; } }); addEventListener('mouseup', () => { player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('keydown', (e) => {
@@ -163,7 +164,8 @@ async function start() {
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
     camera.position.copy(pivot).addScaledVector(dir, -camDist); camera.rotation.set(player.pitch, player.yaw, 0); eye.copy(pivot);
-    if (player.using && playing && !job && !s.flung) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); const ready = !tools.wait(player.actor, player.tool), did = tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s);
+    const pressed = player.using || player.tapped; player.tapped = false;
+    if (pressed && playing && !job && !s.flung) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); const ready = !tools.wait(player.actor, player.tool), did = tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s);
       if (online && ready && player.tool !== 'wrench' && (did !== null || player.tool === 'pickaxe')) link.send({ t: 'use', tool: player.tool, eye: list(eye), dir: list(dir), from: list(muzzle) });
       if (player.tool === 'wrench' && !site.out) { if (did) { job = did; rest = 2; site.start(did, s); } else { hud.say(did === false ? 'Nothing to repair here' : 'Get closer to a building'); player.using = false; } } }
     if ((aimSince += dt) > 0.08) {
@@ -177,7 +179,7 @@ async function start() {
     if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
-    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null); hud.update(dt, player.actor);
+    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null); hud.update(dt, player.actor); if (playing) tips.update(dt);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     return shown;
   }

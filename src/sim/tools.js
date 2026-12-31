@@ -40,8 +40,13 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
 
   // Points at a building and joins its crew. Returns the structure if there is something to repair, false if it is whole, null if nothing is in reach
   function wrench(actor, eye, dir, from) {
-    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 80, true), s = h?.structure; // how far you are from the building's edge counts, not how deep a hole you look into
-    if (!s || Math.hypot(registry.distanceTo(s, from.x, from.z), Math.max(0, from.y - s.box.y1, s.box.y0 - from.y)) > t.reach) return null;
+    const t = TOOLS.wrench, h = collision.raycast(eye, dir, t.reach + 80, true); let s = h?.structure; // how far you are from the building's edge counts, not how deep a hole you look into
+    const off = (b) => Math.hypot(registry.distanceTo(b, from.x, from.z), Math.max(0, from.y - b.box.y1, b.box.y0 - from.y));
+    if (!s || off(s) > t.reach) { // the view may go past what is left of a flattened building, or into the slope before it: then the nearest damaged one ahead
+      s = null; let d = t.reach; const l = Math.hypot(dir.x, dir.z) || 1;
+      for (const b of registry.near(from.x, from.z, t.reach)) { const x = b.place.x - from.x, z = b.place.z - from.z, e = off(b); if (e <= d && repairs.needs(b) && (x * dir.x + z * dir.z) / l > 0.7 * Math.hypot(x, z)) { d = e; s = b; } }
+      if (!s) return null;
+    }
     return repairs.join(s, actor, from) ? s : false;
   }
 

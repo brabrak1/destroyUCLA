@@ -10,7 +10,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms(sound);
   let now = 'welcome', back = { choose: 'welcome', deploy: 'choose' };
   function open(name) {
-    const from = now; now = name;
+    const from = now; now = name; if (from === 'play') sound.ui(name === 'pause' ? 'back' : 'tap');
     if (name === 'choose' && from !== 'choose') { back.choose = from === 'pause' ? 'pause' : 'welcome'; loadFilms(); }
     if (name === 'deploy' && from !== 'deploy') back.deploy = from === 'pause' || from === 'play' ? from : 'choose';
     for (const [k, el] of Object.entries(pages)) el.hidden = k !== name;
@@ -56,7 +56,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
     items.forEach((it, i) => { let e = old.get(it.key); if (e) old.delete(it.key); else { e = create(it); e.dataset.key = it.key; } update(e, it); if (parent.children[i] !== e) parent.insertBefore(e, parent.children[i] ?? null); });
     for (const e of old.values()) e.remove();
   }
-  const pick = (s) => { chosen = { building: s, name: s.name }; picked = true; refresh(); };
+  const pick = (s) => { sound.ui('choose'); chosen = { building: s, name: s.name }; picked = true; refresh(); };
   const found = () => { const q = input.value.trim().toLowerCase(); return q ? places.filter((s) => s.name.toLowerCase().includes(q)) : null; };
   const row = () => { const b = make('button', 'row'), t = make('span'); t.append(make('strong'), make('small')); b.append(t, make('em')); return b; };
   function refresh() {
@@ -99,11 +99,11 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   canvas.onmouseleave = () => { hover = null; say(''); draw(); };
   canvas.onclick = (e) => {
     const p = spot(e), s = under(p); if (s) return pick(s);
-    const q = openAt(p.x, p.z); if (!q) return say('That is outside the campus');
-    const by = nearest(q.x, q.z, 80); chosen = { ...q, name: by ? `Open ground by ${by.name}` : 'Open ground' }; picked = true; refresh();
+    const q = openAt(p.x, p.z); if (!q) { sound.ui('nope'); return say('That is outside the campus'); }
+    const by = nearest(q.x, q.z, 80); chosen = { ...q, name: by ? `Open ground by ${by.name}` : 'Open ground' }; picked = true; sound.ui('choose'); refresh();
   };
   canvas.ondblclick = () => go();
-  function go() { picked = true; deploy(chosen); open('play'); }
+  function go() { sound.ui('deploy'); picked = true; deploy(chosen); open('play'); }
   input.oninput = () => { refresh(); lists.scrollTop = 0; };
   input.onkeydown = (e) => { if (e.key !== 'Enter') return; const s = found()?.[0]; if (s) { input.value = ''; pick(s); $('#go').focus(); } };
   $('#go').onclick = go; $('#undeploy').onclick = () => open(back.deploy); $('#sides').onclick = () => open('choose');

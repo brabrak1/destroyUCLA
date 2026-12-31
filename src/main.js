@@ -38,6 +38,7 @@ import { createCredits } from './ui/credits.js';
 import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
 import { createSound } from './audio/sound.js';
+import { createClicks } from './ui/clicks.js';
 import { createSurface } from './audio/surface.js';
 
 const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
@@ -104,7 +105,7 @@ async function start() {
 
   // Input
   const keys = new Set(), canvas = $('#view'); let playing = false;
-  const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits();
+  const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain) }), settings = createSettings(applySettings); createCredits(); createClicks(sound);
   function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); if (screens.now === 'pause') frame(0); }
   const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({

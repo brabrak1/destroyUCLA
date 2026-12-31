@@ -23,6 +23,19 @@ export const KICK = { reach: 2.6, cooldown: 1.5, push: 13, lift: 7 };
 // Rebuilding a whole building takes one player `least` seconds plus `perRoot` for the square root of its missing blocks, `most` at the longest.
 // Strength 1 = one player. hose: a bot at a fire, on the flames near it. top: the most a crew reaches. Bots do not speed up the rebuilding, see BUILDERS
 export const REPAIR = { least: 3.5, perRoot: 0.27, most: 42, flight: 0.7, hose: 0.4, top: 5 };
+// The rhythm Bruins play while they repair, see sim/rhythm.js. fall: seconds a note is on its way, lead: before the first one, window and exact: seconds a hit may be off to count, and to be perfect.
+// start: the groove you begin with, 0 to 1; perfect and good: how much of what is still lacking each adds, missed: what one takes away, and stray: a key hit with no note near enough. more: how often a note comes between the beats, with none and with all of the groove.
+// slow and fast: times the ordinary speed with none and with all of it
+export const RHYTHM = { bpm: 96, fall: 1.9, lead: 1.6, window: 0.2, exact: 0.08, start: 0.5, perfect: 0.1, good: 0.06, missed: -0.08, stray: -0.02, more: [0.04, 0.3], slow: 0.5, fast: 1.7 };
+// What the shop sells, in the order of the keys that buy it, see sim/shop.js. price: in blocks. soon: shown, but not made yet
+export const SHOP = {
+  megamissile: { name: 'Mega missile', team: 'usc', price: 10000, kind: 'charge', radius: 20, damage: 600, about: 'Your next missile strike is far bigger and ready at once, but earns no blocks' },
+  fireball: { name: 'Fireballs', team: 'usc', price: 6000, soon: true, about: 'Set buildings alight from afar' },
+  bulldozer: { name: 'Bulldozer', team: 'usc', price: 10000, soon: true, about: 'Drive through walls for a while' },
+  shield: { name: 'Building shield', team: 'ucla', price: 6000, kind: 'shield', seconds: 180, about: 'Nothing can damage the building you look at for 3 minutes' },
+  crew: { name: 'Repair crew', team: 'ucla', price: 8000, soon: true, about: 'Three Bruins follow you and speed up your repairs' },
+};
+export const SHIELD_REACH = 60; // metres from the building you may shield
 // chance: that a missile starts a fire. engulf: about how many seconds until all of a building burns. burn: seconds a segment lasts.
 // near: metres from which a builder bot can put flames out, far: at most, where there is no getting closer.
 // One player puts out `hose` segments a second, and a big fire's worth in about `beat` seconds more. wet: seconds a doused segment cannot catch fire again

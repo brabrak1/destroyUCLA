@@ -34,16 +34,16 @@ export function createWeakPoints({ destruction, collision, terrain, events }) {
     return points;
   }
 
-  events.on('blasted', ({ at, radius, actor }) => {
-    for (const [s, w] of all) for (const p of w.points) {
+  events.on('blasted', ({ at, radius, actor, unpaid }) => {
+    for (const [s, w] of all) if (!destruction.guarded.has(s)) for (const p of w.points) {
       if (p.hit || Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > radius + WEAK.slack) continue; p.hit = true;
-      const left = w.points.filter((o) => !o.hit).length; events.emit('weakhit', { structure: s, point: p, actor, left }); if (!left) { finish(s, w, actor); break; }
+      const left = w.points.filter((o) => !o.hit).length; events.emit('weakhit', { structure: s, point: p, actor, left }); if (!left) { finish(s, w, actor, unpaid); break; }
     }
   });
-  function finish(s, w, actor) { // it goes from the weak points outwards, and from the bottom up
+  function finish(s, w, actor, unpaid) { // it goes from the weak points outwards, and from the bottom up
     const g = s.grid, list = [], at = new Map(), points = w.points; w.points = []; w.down = true;
     for (let k = 0; k < g.n; k++) if (g.hp[k] > 1 && !buried(g, k)) { const r = k % g.layer, iu = r % g.nu, u = g.u0 + (iu + 0.5) * g.c, v = g.v0 + ((r - iu) / g.nu + 0.5) * g.c, x = g.cx + u * g.ca - v * g.sa, z = g.cz + u * g.sa + v * g.ca; let d = Infinity; for (const p of points) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); at.set(k, d + ((k / g.layer) | 0) * g.c * 0.6 + Math.random() * 4); list.push(k); }
-    list.sort((a, b) => at.get(a) - at.get(b)); destruction.demolish(s, list, actor, WEAK.time); events.emit('demolished', { structure: s, actor });
+    list.sort((a, b) => at.get(a) - at.get(b)); destruction.demolish(s, list, actor, WEAK.time, unpaid); events.emit('demolished', { structure: s, actor });
   }
 
   function update(dt) {

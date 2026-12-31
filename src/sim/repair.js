@@ -14,13 +14,13 @@ export function createRepairs({ destruction, fires, events }) {
   const needs = (s) => destruction.damaged.has(s) || fires.on(s);
   const seconds = (blocks) => Math.min(REPAIR.most, REPAIR.least + Math.sqrt(blocks) * REPAIR.perRoot); // for one player alone
 
-  function join(s, actor, from, reach = Infinity) { // ask again every step to stay on
+  function join(s, actor, from, reach = Infinity, pace = 1) { // ask again every step to stay on. pace: how fast a player works, see rhythm.js
     if (!needs(s)) return false;
     let c = crews.get(s); if (!c) crews.set(s, c = { members: new Map(), total: 0, owed: 0, flying: [], held: new Set(), clock: 0, turn: 0, stuck: 0, from: 0 });
-    c.members.set(actor.id, { actor, from, reach, until: c.clock + HOLD }); return true;
+    c.members.set(actor.id, { actor, from, reach, pace, until: c.clock + HOLD }); return true;
   }
   function strength(c) {
-    let players = 0; for (const m of c.members.values()) if (m.actor.kind !== 'npc') players++; return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js, and fight only the flames beside them
+    let players = 0; for (const m of c.members.values()) if (m.actor.kind !== 'npc') players += m.pace; return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js, and fight only the flames beside them
   }
 
   function pick(s, c, count) { // the lowest blocks that would hold, in no obvious order within a few layers

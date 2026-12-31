@@ -1,12 +1,13 @@
 // Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
-import { TOOLS, KICK } from '../config.js';
+import { TOOLS, KICK, SHOP } from '../config.js';
 
-export function createTools({ collision, destruction, registry, repairs, scaffolds, events }) {
+export function createTools({ collision, destruction, registry, repairs, scaffolds, shop = null, events }) {
   const rockets = [], strikes = [];
   const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
   let now = 0;
   const key = (actor, tool) => `${actor.id}/${tool}`;
-  const wait = (actor, tool) => Math.max(0, (ready.get(key(actor, tool)) ?? 0) - now);
+  const mega = (actor) => !!shop?.holds(actor, 'megamissile');
+  const wait = (actor, tool) => tool === 'missile' && mega(actor) ? 0 : Math.max(0, (ready.get(key(actor, tool)) ?? 0) - now);
 
   // eye: where the ray starts; dir: unit direction
   function use(actor, tool, eye, dir, muzzle = eye, from = muzzle) {
@@ -30,13 +31,13 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
       events.emit('launch', { actor, tool, rocket });
     } else if (tool === 'missile') {
       if (!h) return null; // nothing to call it down on
-      strike(actor, h.point);
+      strike(actor, h.point, shop?.take(actor, 'megamissile') ? SHOP.megamissile.radius : t.radius);
     }
     ready.set(key(actor, tool), now + t.cooldown);
     return 0;
   }
 
-  function strike(actor, at) { const { delay } = TOOLS.missile; strikes.push({ actor, at, due: now + delay }); events.emit('strike', { actor, at, delay }); }
+  function strike(actor, at, radius = TOOLS.missile.radius) { const { delay } = TOOLS.missile; strikes.push({ actor, at, radius, due: now + delay }); events.emit('strike', { actor, at, radius, delay }); }
 
   // Points at a building and joins its crew. Returns the structure if there is something to repair, false if it is whole, null if nothing is in reach
   function wrench(actor, eye, dir, from) {
@@ -78,8 +79,8 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
       if (r.left < 0) rockets.splice(i, 1);
     }
     for (let i = strikes.length - 1; i >= 0; i--) if (now >= strikes[i].due) {
-      const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: TOOLS.missile.radius, actor: s.actor });
-      destruction.blast(s.at, TOOLS.missile.radius, TOOLS.missile.damage, s.actor, 'missile'); events.emit('landed', { at: s.at, actor: s.actor });
+      const [s] = strikes.splice(i, 1); events.emit('explosion', { at: s.at, radius: s.radius, actor: s.actor });
+      const big = s.radius > TOOLS.missile.radius; destruction.blast(s.at, s.radius, big ? SHOP.megamissile.damage : TOOLS.missile.damage, s.actor, 'missile', big); events.emit('landed', { at: s.at, actor: s.actor, unpaid: big }); // a bought one earns nothing
     }
   }
   return { use, strike, kick, update, wait, rockets, strikes, get now() { return now; } };

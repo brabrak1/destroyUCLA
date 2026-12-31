@@ -1,5 +1,6 @@
 // Who did what: live totals per actor, leaderboards, and the event feed's wording.
 // Everything comes from events, so a server can keep the same ledger later.
+import { SHOP } from '../config.js';
 const plural = (n) => (n === 1 ? '1 block' : `${n.toLocaleString()} blocks`);
 
 export function createStats(events) {
@@ -30,6 +31,8 @@ export function createStats(events) {
   events.on('exposed', ({ structure, points }) => say(`exposed/${structure.id}/${clock}`, () => `${structure.name} is failing: ${points.length} weak point${points.length === 1 ? '' : 's'}`, 'usc'));
   events.on('weakhit', ({ structure, actor, left }) => { if (left) say(`weak/${structure.id}/${clock}`, () => `${actor.name} broke a weak point of ${structure.name}, ${left} left`, actor.team); });
   events.on('demolished', ({ structure, actor }) => say(`down/${structure.id}/${clock}`, () => `${actor.name} brought down ${structure.name}`, actor.team));
+  events.on('bought', ({ actor, item, structure }) => say(`bought/${actor.id}/${clock}`, () => (structure ? `${actor.name} put a shield on ${structure.name}` : `${actor.name} bought: ${SHOP[item].name}`), actor.team));
+  events.on('unshielded', ({ structure }) => say(`unshielded/${structure.id}/${clock}`, () => `The shield on ${structure.name} is gone`, 'usc'));
   events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.kind === 'player' ? 'you' : target.name} across campus`, actor.team));
   return {
     ledger, feed, row, tick(dt) { clock += dt; }, get clock() { return clock; },

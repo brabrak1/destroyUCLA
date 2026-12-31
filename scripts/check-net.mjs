@@ -14,7 +14,7 @@ import { connect } from '../src/net/link.js';
 import { createReplica } from '../src/net/replica.js';
 import { packList, unpackList, TOOL_IDS, GROUNDED } from '../src/net/protocol.js';
 import { cellCenter } from '../src/sim/voxels.js';
-import { TOOLS } from '../src/config.js';
+import { TOOLS, RHYTHM } from '../src/config.js';
 
 let bad = 0; const ok = (name, pass, more = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more ? `: ${more}` : ''}`); if (!pass) bad++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (fn, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms; await sleep(20)) if (fn()) return true; return false; };
@@ -53,6 +53,13 @@ b.link.send({ t: 'work', s: royce.index }); await sleep(300); ok('wrenching star
 b.at(4, 9); a.link.send({ t: 'kick', dir: [0.7, 0, -0.7] }); await until(() => b.flung); await sleep(200); ok('a kick reaches the one kicked', b.flung === 1 && b.count('kick') === 1 && !room.world.repairs.working(room.players.get(b.replica.id).actor));
 b.at(8, 12); b.link.send({ t: 'work', s: royce.index }); await until(() => !royce.cells.missing && !royce.cells.hurt, 25000); await sleep(400); ok('a Bruin rebuilds it for everybody', !royce.cells.missing && !differ(a, room) && !differ(c, room) && !a.destruction.damaged.size, `${b.stats.total('restored')} blocks`);
 
+{ // the shop: the server sells, and everybody sees the shield
+  const me = room.players.get(b.replica.id), w = room.world, o = (p) => p.registry.list[royce.index], all = [a, b, c]; b.link.send({ t: 'work', s: -1, pace: 99 }); await sleep(150); const quick = me.pace; b.link.send({ t: 'work', s: -1, pace: 'x' }); await sleep(150); ok('how fast you say you play is kept within limits', quick === RHYTHM.fast && me.pace === 1);
+  await until(() => b.shop.purse(b.actor).points > 0); ok('a page is told what it has earned', b.shop.purse(b.actor).points === w.shop.purse(me.actor).points && b.shop.purse(b.actor).points > 100, `${b.shop.purse(b.actor).points}`);
+  w.shop.purse(me.actor).points = 0; b.link.send({ t: 'buy', item: 'shield', s: royce.index }); await sleep(250); const none = !w.shop.shields.size; w.shop.earn(me.actor, 7000); for (const m of [{ item: 'shield', s: 1e9 }, { item: '__proto__', s: royce.index }, { item: 7 }, { item: 'megamissile' }]) b.link.send({ t: 'buy', ...m }); await sleep(200); ok('no money, no shield, and no nonsense', none && !w.shop.shields.size && w.shop.purse(me.actor).points === 7000);
+  b.link.send({ t: 'buy', item: 'shield', s: royce.index }); await until(() => all.every((p) => p.shop.shields.has(o(p)))); await until(() => b.shop.purse(b.actor).points === 1000); ok('a shield goes up for everybody, and is paid for', all.every((p) => p.shop.shields.has(o(p))) && b.shop.purse(b.actor).points === 1000);
+  a.at(3, 10); await sleep(100); w.destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, room.players.get(a.replica.id).actor, 'missile'); await sleep(300); ok('and holds for everybody', !royce.cells.missing && !differ(a, room)); const e = await player('Di'); /* been here before, so not counted again */ ok('a latecomer sees it', Math.abs(e.shop.shields.get(o(e)) - w.shop.shields.get(royce)) < 2); e.link.close(); everyone.splice(everyone.indexOf(e), 1); clearInterval(e.timer); w.shop.clear(); for (const p of all) p.shop.clear();
+}
 { // a building brought to its weak points and down
   const s = room.world.registry.list.find((o) => o.name === 'Pritzker Hall'), w = room.world, g = w.registry.ensureGrid(s), l = [], actor = room.players.get(a.replica.id).actor; for (let k = g.n - 1; k >= 0; k--) if (g.hp[k] > 1 && g.y0 + (((k / g.layer) | 0) + 1) * g.c > g.ground[k % g.layer] + 0.05) l.push(k);
   w.destruction.burn(s, l.slice(0, Math.ceil(s.cells.total * 0.52)), actor); await until(() => a.count('exposed')); await sleep(200); const o = a.registry.list[s.index], n = a.weak.left(o); ok('weak points show for everybody', n > 0 && n === c.weak.left(c.registry.list[s.index]) && n === w.weak.left(s), `${n}`);

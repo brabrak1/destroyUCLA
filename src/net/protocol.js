@@ -1,14 +1,15 @@
 // What the page and the game server say to each other. Both sides use this file. Messages are JSON, with long lists of cells packed small.
 //
 // From the page:   hello { v, name, team, token, me }   move { p: [x, y, z, heading, pitch, flags, tool] }   team { team }   name { name }
-//                  use { tool, eye, dir, from }    kick { dir }    work { s } the building you hold the wrench on, -1 for none
+//                  use { tool, eye, dir, from }    kick { dir }    work { s, pace } the building you repair, -1 for none, and how fast your rhythm makes you
+//                  buy { item, s } from the shop, s the building it is for or -1
 //                  resync { s, shape } a building that came out differently here
-// From the server: welcome { v, id, token, name, players, bots, scaffolds, world, weak, ledger }   error { text }   join { player }   leave { id }   team { id, team }   name { id, name }
-//                  tick { e: [[type, data]], p: [[id, ...move]] who moved, b: bots that did, see packBot }  fling { dx, dz, push, lift }   raise { y }
+// From the server: welcome { v, id, token, name, players, bots, scaffolds, shields, world, weak, ledger }   error { text }   join { player }   leave { id }   team { id, team }   name { id, name }
+//                  tick { e: [[type, data]], p: [[id, ...move]] who moved, b: bots that did, see packBot }  fling { dx, dz, push, lift }   raise { y }   purse { points, charges } what you have to spend
 import { TOOLS } from '../config.js';
 import { rude } from './names.js';
 
-export const VERSION = 3; // raise it when either side would misread the other
+export const VERSION = 4; // raise it when either side would misread the other
 export const PATH = '/live', PORT = 8787;
 export const RATE = 20; // times a second the server steps and speaks, and a page says where it is
 export const MAX_PLAYERS = 40;
@@ -19,8 +20,9 @@ export const TOOL_IDS = [null, ...Object.keys(TOOLS)];
 
 // Events the server passes on, and which of their fields. 'cells' has its own form, see packCells
 export const EVENTS = {
-  swing: ['actor', 'tool'], hit: ['point', 'structure', 'actor', 'scaffold'], launch: ['actor', 'tool', 'rocket'], strike: ['actor', 'at'], explosion: ['at', 'radius', 'actor'], blasted: ['at', 'radius', 'actor', 'cause'], kick: ['actor', 'target', 'at'],
+  swing: ['actor', 'tool'], hit: ['point', 'structure', 'actor', 'scaffold'], launch: ['actor', 'tool', 'rocket'], strike: ['actor', 'at', 'radius'], explosion: ['at', 'radius', 'actor'], blasted: ['at', 'radius', 'actor', 'cause'], kick: ['actor', 'target', 'at'],
   damage: ['structure', 'actor', 'cells'], repair: ['structure', 'actor', 'cells'], level: ['structure', 'level', 'actor'], restored: ['structure', 'actor'], placing: ['structure', 'cells', 'time'], fix: ['point', 'actor'],
+  bought: ['actor', 'item', 'structure'], deflected: ['structure', 'at', 'actor'],
   exposed: ['structure', 'points'], weakhit: ['structure', 'point', 'actor', 'left'], demolished: ['structure', 'actor', 'falling'],
 };
 export const OWN = new Set(['swing', 'hit', 'launch', 'strike']); // your page has shown these already, so they only go to the others

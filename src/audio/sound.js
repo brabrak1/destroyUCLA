@@ -79,6 +79,8 @@ export function createSound({ events, tools, fires, surface }) {
     const size = Math.min(1, Math.log10(1 + s.cells.falling) / 4), b = s.place, h = start('finale', { at: { x: b.x, y: b.y, z: b.z }, rate: (1.25 - 0.4 * size) * vary(0.03), gain: 0.55 + 0.45 * size, must: true }); if (h) { finals.set(s, ctx.currentTime + 2); const f = falls.get(s); if (f) f.final = true; }
   });
   // Scaffolding: every level clicks together, or comes apart a little lower, and the whole tower clatters down
+  events.on('deflected', ({ at }) => start('clank', { at, rate: 0.7 * vary(0.05), mix: { ...MIX.clank, near: 25 } }));
+  events.on('bought', ({ structure: s }) => { if (s) start('done', { at: s.place, rate: 0.75, must: true }); });
   const mast = (c, y) => ({ x: c.x, y: c.base + y * SCAFFOLD.level, z: c.z });
   events.on('scaffold', ({ scaffold: c }) => start('scaffold', { at: mast(c, c.levels), rate: (c.state === 'packing' ? 0.82 : 1) * vary(0.05) }));
   events.on('toppled', ({ scaffold: c }) => start('topple', { at: mast(c, c.levels / 2), rate: Math.max(0.8, 1.15 - 0.05 * c.levels) * vary(0.04), gain: Math.min(1, 0.6 + 0.12 * c.levels), must: true }));
@@ -143,8 +145,11 @@ export function createSound({ events, tools, fires, surface }) {
   // ---- the film of the side you picked: its effects, and the fight song when there is one
   function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; for (const { s, amp } of f) { amp.gain.setTargetAtTime(0, t, fade / 3); s.stop(t + fade * 1.6); } }
 
+  // A note of the repair rhythm: each lane has its own pitch
+  const beat = (lane, how) => (how !== 'perfect' && how !== 'good' ? start('pick-dirt', { gain: 0.3, must: true }) : start('snap', { rate: [0.9, 1.12, 1.35][lane], gain: how === 'perfect' ? 1.3 : 0.9, must: true, mix: { gain: 0.8 } }));
+
   return {
-    update, walk, ui, filmEnd, title: music.title,
+    update, walk, beat, ui, filmEnd, title: music.title,
     level(v) { level = v; music.level(v); },
     effects(yes) { effects = yes; if (ctx) ramp(fx.gain, yes ? 1 : 0); }, // everything but the music
     playing(yes) { if (on && !yes) quiet(); on = yes; if (yes) filmEnd(0.8); }, // the game stands still, or carries on behind the map: either way its sounds stop

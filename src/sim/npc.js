@@ -36,13 +36,13 @@ export function createNpcs({ registry, destruction, repairs, fires, scaffolds, t
   }
 
   // ---- the raiders
-  const standing = (t) => t.cells.missing < (t.cells.total || 1) * 0.95 && !t.cells.falling, raiders = () => all.filter((n) => n.active && !n.team);
+  const standing = (t) => t.cells.missing < (t.cells.total || 1) * 0.95 && !t.cells.falling && !destruction.guarded.has(t), raiders = () => all.filter((n) => n.active && !n.team);
   const driven = (t) => builders.teams.some((o) => o.target === t && o.members.some((m) => m.state !== 'flung' && registry.distanceTo(t, m.mover.state.x, m.mover.state.z) < RAIDERS.off)); // a repair team is there
   function quit(npc, secs) { npc.avoid.set(npc.post.id, secs); npc.post = npc.target = null; npc.state = 'scan'; npc.busy = false; npc.wait = 0.5; }
   function pick(npc) { // a building to take on, away from those the others are at
     const s = npc.mover.state, taken = raiders().filter((n) => n !== npc && n.post).map((n) => n.post), list = [];
     for (const t of registry.near(s.x, s.z, RAIDERS.range)) {
-      if (t.nameSource === 'generated' || t.walkable || t.area < 150 || npc.avoid.has(t.id) || t.cells.missing > (t.cells.total || 1) * 0.5 || t.cells.falling || taken.includes(t) || driven(t) || (npc.zone !== undefined && quarter(t.place.x, t.place.z) !== npc.zone)) continue;
+      if (t.nameSource === 'generated' || t.walkable || t.area < 150 || npc.avoid.has(t.id) || t.cells.missing > (t.cells.total || 1) * 0.5 || t.cells.falling || destruction.guarded.has(t) || taken.includes(t) || driven(t) || (npc.zone !== undefined && quarter(t.place.x, t.place.z) !== npc.zone)) continue;
       list.push([registry.distanceTo(t, s.x, s.z) + (taken.some((o) => Math.hypot(o.place.x - t.place.x, o.place.z - t.place.z) < RAIDERS.apart) ? 400 : 0), t]);
     }
     list.sort((a, b) => a[0] - b[0]); return list[Math.floor(random() * Math.min(4, list.length))]?.[1] ?? null;
@@ -75,7 +75,7 @@ export function createNpcs({ registry, destruction, repairs, fires, scaffolds, t
   let strikeIn = RAIDERS.strikeEvery * 0.5;
   function callStrike(focus) { // on a building you can see but do not stand beside
     const by = all.filter((n) => n.active && n.actor.team === 'usc'); if (!by.length) return;
-    const near = registry.near(focus.x, focus.z, 140).filter((t) => t.area > 300 && (t.grid || !api.build) && registry.distanceTo(t, focus.x, focus.z) > 25 && t.cells.missing < (t.cells.total || 1) * 0.3); if (!near.length) return;
+    const near = registry.near(focus.x, focus.z, 140).filter((t) => t.area > 300 && !destruction.guarded.has(t) && (t.grid || !api.build) && registry.distanceTo(t, focus.x, focus.z) > 25 && t.cells.missing < (t.cells.total || 1) * 0.3); if (!near.length) return;
     const t = near[Math.floor(random() * near.length)], a = random() * 6.28, y = t.box.y1 + 30, h = collision.raycast({ x: t.place.x + Math.cos(a) * 6, y, z: t.place.z + Math.sin(a) * 6 }, { x: 0, y: -1, z: 0 }, 200);
     if (h?.structure) tools.strike(by[Math.floor(random() * by.length)].actor, h.point);
   }

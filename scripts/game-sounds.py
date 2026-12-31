@@ -1,6 +1,6 @@
 """Every sound in public/sounds but one, made entirely from code: cartoony, crisp, and free of anyone else's recordings.
 The exception is scream.m4a, the Wilhelm scream: a public-domain recording (CC0), commons.wikimedia.org/wiki/File:Wilhelm_Scream.ogg
-python scripts/game-sounds.py [wav folder to keep]     needs numpy, scipy, soundfile, and ffmpeg on the path"""
+python scripts/game-sounds.py [wav folder to keep] [only these names]     needs numpy, scipy, soundfile, and ffmpeg on the path"""
 import sys,os,subprocess,tempfile,importlib.util,numpy as np,soundfile as sf
 from scipy.signal import bilinear_zpk,zpk2sos,sosfilt
 HERE=os.path.dirname(os.path.abspath(__file__)); spec=importlib.util.spec_from_file_location('side',HERE+'/side-select-sounds.py'); S=importlib.util.module_from_spec(spec); spec.loader.exec_module(S)
@@ -110,21 +110,101 @@ def hose(rng): # water on its way, a loop: a steady rush with drops in it
 def steam(rng): # water on a hot wall
     s=1.1; t=T(s); return peak(swept(noise(rng,t),curve(t,(0,5200),(.25,3600),(s,2200)),.8)*curve(t,(0,0),(.02,1),(.2,.55),(s,0)))+.2*peak(crumbs(rng,s,26,1800,5200,1.6))
 
+# ---- scaffolding: hollow steel tubes and planks
+TUBE=[(1,1),(2.76,.6),(5.4,.32),(8.93,.14)] # how a loose pipe rings
+def pipe(rng,f,s,decay): t=T(s); return sum(a*np.sin(S.TAU*f*r*t+rng.uniform(0,6))*exp(-t/(decay/(1+k*.7))) for k,(r,a) in enumerate(TUBE))*np.minimum(1,t/.0008)
+def plank(rng,s=.2): t=T(s); f=rng.uniform(190,300); return modes(t,[(f,1),(f*2.1,.5),(f*3.4,.3)],.03)+.4*peak(band(noise(rng,t),600,3200)*exp(-t/.006))
+def clank(rng): # a pickaxe on a pole
+    t=T(.7); f=rng.uniform(430,560); return peak(pipe(rng,f,.7,.13))+.35*peak(pipe(rng,f*1.31,.7,.09))+.6*peak(high(noise(rng,t),2500)*exp(-t/.0022))
+def scaffold(rng): # one more level: a tube slides in, two quick turns of the clamp, a plank dropped on top
+    x=np.zeros(int(.85*SR)); f=rng.uniform(620,760); put(x,peak(pipe(rng,f,.4,.06)),.0,.8)
+    for at in (.16,.215,.27): u=T(.04); put(x,peak(high(noise(rng,u),2200)*exp(-u/.003)+.6*np.sin(S.TAU*2300*u)*exp(-u/.005)),at,.35)
+    put(x,peak(plank(rng)),.42,.9); put(x,peak(pipe(rng,f*.8,.35,.04)),.43,.3); return x
+def topple(rng): # it leans with a creak, then everything goes at once, and one last pipe wobbles to rest
+    s=2.9; x=np.zeros(int(s*SR)); u=T(.5); saw=(np.cumsum(curve(u,(0,46),(.3,85),(.5,60)))/SR%1)*2-1; put(x,peak(band(saw,500,1900)*curve(u,(0,0),(.1,.6),(.4,1),(.5,0))),0,.3)
+    for at in np.sort(.42+rng.beta(1.5,2.4,26)*1.35): put(x,peak(pipe(rng,rng.uniform(340,980),.6,rng.uniform(.04,.13))),at,rng.uniform(.25,.8)*(1.2-.35*at))
+    for at in .5+rng.random(9)*.95: put(x,peak(plank(rng)),at,rng.uniform(.4,.9))
+    at,g,f=1.75,.5,rng.uniform(520,640)
+    while g>.05: put(x,peak(pipe(rng,f,.3,.05)),at,g); at+=.16*(g/.5)**.45; g*=.78
+    return x
+
+# ---- the last of a building: it cracks, holds its breath, the floors drop one on another faster and faster, then all of it lands
+def finale(rng):
+    s=6.; t=T(s); n=len(t); x=np.zeros(n); land_=3.05
+    put(x,peak(crack(rng)),0,.75); u=T(1.); put(x,peak(np.tanh(2*tone(curve(u,(0,118),(.6,74),(1,66))))*curve(u,(0,0),(.2,1),(.7,.6),(1,0))),.12,.3)
+    at,gap,k=.85,.42,0
+    while at<land_-.3: # floors
+        v=T(.55); p=1.12-.035*k; put(x,peak(np.tanh(2*tone(p*curve(v,(0,240),(.05,125),(.55,70)))*exp(-v/.11)))+.6*peak(band(noise(rng,v),220,2400)*exp(-v/.05)),at,.2+.022*k); at+=gap; gap=max(.13,gap*.84); k+=1
+    fall=curve(t,(0,0),(.8,.1),(land_-.2,1),(land_-.13,.05),(land_,.05),(land_+.02,1),(land_+.3,.7),(4.8,.15),(s,0)); x+=.26*peak(band(noise(rng,t),180,2600)*(1+.5*slow(rng,n,14))*fall)
+    put(x,boom(rng,1.7),land_,1.35); v=T(1.2); put(x,np.tanh(2.2*tone(curve(v,(0,210),(.12,105),(1.2,62)))*exp(-v/.3)),land_,.6) # the slam
+    rest=s-land_-.2; r=T(rest); put(x,peak(crumbs(rng,rest,120,240,2600,1.9)),land_+.15,.42); put(x,peak(low(high(noise(rng,r),500),5200)*curve(r,(0,0),(.25,1),(1.1,.45),(rest,0))),land_+.1,.24) # rubble and a wave of dust
+    return x*curve(t,(0,1),(s*.85,1),(s,0))
+
+# ---- menus: small wooden pops that belong with the repair sounds
+def ui(rng,kind):
+    def pop(f0,f1,s=.12,d=.022): t=T(s); return peak(tone(curve(t,(0,f0),(.025,f1),(s,f1)))*exp(-t/d)*np.minimum(1,t/.0012))+.35*peak(modes(t,[(f1*1.7,1),(f1*2.9,.5)],.012))
+    x=np.zeros(int({'deploy':.95,'choose':.4,'nope':.32}.get(kind,.16)*SR))
+    if kind=='tap': put(x,pop(420,640),0)
+    if kind=='back': put(x,pop(560,360),0)
+    if kind=='tick': put(x,peak(modes(T(.05),[(1500,1),(2600,.4)],.007)),0)
+    if kind=='nope':
+        for at,f in ((0,250),(.12,196)): put(x,pop(f*1.05,f,.18,.045),at)
+    if kind=='choose': # a pin going into the map
+        put(x,pop(520,880),0); u=T(.3); put(x,(np.sin(S.TAU*1318.5*u)+.3*np.sin(S.TAU*2637*u)*exp(-u/.03))*exp(-u/.07)*np.minimum(1,u/.002),.045,.4)
+    if kind=='deploy': # off you go: a quick rush, a stamp, and two notes up
+        put(x,peak(whoosh(rng,.26,.2,600,3200,1.2,2.)),0,.4); u=T(.3); put(x,peak(np.tanh(2*tone(curve(u,(0,300),(.05,140),(.3,105)))*exp(-u/.07)))+.4*peak(band(noise(rng,u),500,4000)*exp(-u/.012)),.2,1.)
+        for at,f in ((.2,392.),(.31,587.33)): v=T(.6); put(x,(np.sin(S.TAU*f*v)+.4*np.sin(S.TAU*2*f*v)*exp(-v/.09)+.2*np.sin(S.TAU*3*f*v)*exp(-v/.05))*exp(-v/.16)*np.minimum(1,v/.002),at,.5)
+    return x
+
+# ---- the campus behind it all: a long stereo loop, built round a circle so that it has no seam
+class Air:
+    def __init__(s,rng,length): s.rng,s.s,s.n=rng,length,int(length*SR); s.x=np.zeros((s.n,2)); s.wet=np.zeros((s.n,2))
+    def put(s,y,at,pan=0.,g=1.,far=.5): i=(int(at*SR)+np.arange(len(y)))%s.n; y=S.stereo(y*g,pan); np.add.at(s.x,i,y*(1-far)); np.add.at(s.wet,i,y*far)
+    def turn(s,rate): # a smooth wander that ends where it began
+        k=max(2,int(rate*s.s)); p=s.rng.uniform(-1,1,k); i=np.arange(s.n)*k/s.n; a=i.astype(int); w=(1-np.cos((i-a)*np.pi))/2; return p[a%k]*(1-w)+p[(a+1)%k]*w
+    def bed(s,lo,hi,g,rate,depth): # wide noise
+        over=SR
+        for c in (0,1): y=band(noise(s.rng,np.zeros(s.n+over)),lo,hi); w=np.sqrt(np.linspace(0,1,over)); z=y[:s.n].copy(); z[:over]=z[:over]*w+y[s.n:]*w[::-1]; s.x[:,c]+=g*z/z.std()*.2
+        m=1+depth*s.turn(rate); s.x*=m[:,None]
+    def done(s,tail=1.6,dull=4200.):
+        m=int(tail*SR); r=s.rng.standard_normal((m,2))*exp(-np.arange(m)/SR/(tail/5))[:,None]; r=np.stack([low(r[:,c],dull,1) for c in (0,1)],1); r/=np.sqrt((r**2).sum(0)); return s.x+np.fft.irfft(np.fft.rfft(s.wet,axis=0)*np.fft.rfft(r,s.n,axis=0),s.n,axis=0)
+def bird(rng,kind): # one phrase
+    x=np.zeros(int(2.2*SR)); at=0.
+    if kind==0: # a robin-like run of slurred whistles
+        for _ in range(rng.integers(4,8)): d=rng.uniform(.09,.2); u=T(d); f=rng.uniform(2300,3600); put(x,tone(f+rng.uniform(-700,700)*np.sin(np.pi*u/d*rng.choice([1,1.5])))*np.sin(np.pi*u/d)**.7,at,rng.uniform(.6,1)); at+=d+rng.uniform(.03,.1)
+    elif kind==1: # a sparrow: two clear notes and a trill
+        f=rng.uniform(3300,4200)
+        for r in (1,.84): u=T(.16); put(x,tone(np.full(len(u),f*r))*np.sin(np.pi*u/.16)**.6,at,.8); at+=.2
+        for _ in range(9): u=T(.04); put(x,tone(curve(u,(0,f*1.25),(.04,f*.8)))*np.sin(np.pi*u/.04),at,.6); at+=.058
+    else: # chips
+        for _ in range(rng.integers(2,5)): u=T(.05); put(x,tone(curve(u,(0,5200),(.012,6100),(.05,3900)))*np.sin(np.pi*u/.05),at,.7); at+=rng.uniform(.13,.3)
+    return x[:int(min(2.2,at+.1)*SR)]
+def quad(rng): # a sunny, empty campus: air in the trees and now and then a bird, near or far
+    a=Air(rng,30); a.bed(260,900,.16,.25,.5); b=Air(rng,30); b.bed(2200,5500,.045,.4,.75); a.x+=b.x; where=[(-.7,0),(.55,1),(.1,2),(.85,0),(-.35,1)]
+    for i,at in enumerate(np.linspace(0,30,6,endpoint=False)+rng.uniform(0,3,6)): pan,k=where[rng.integers(5)]; a.put(peak(bird(rng,k)),at,pan,rng.uniform(.09,.24),rng.uniform(.35,.75))
+    return a.done(1.3,6500)
+AIR=(('air-quad',quad),); PAD=1. # seconds of the loop repeated at each end of the file
+
 SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),
      ('fly',fly,3),('snap',snap,5),('done',done,1),('ignite',ignite,2),('flames',flames,1),('hose',hose,1),('steam',steam,3),
-     ('step-grass',lambda r:step(r,'grass'),5),('step-path',lambda r:step(r,'path'),5),('land',land,2),('punt',punt,3)]
+     ('step-grass',lambda r:step(r,'grass'),5),('step-path',lambda r:step(r,'path'),5),('land',land,2),('punt',punt,3),
+     ('clank',clank,3),('scaffold',scaffold,3),('topple',topple,2),('finale',finale,2),*[(f'ui-{k}',lambda r,k=k:ui(r,k),1) for k in ('tap','back','tick','choose','deploy','nope')]]
 LOOPS={'motor','rumble','flames','hose'}
 def heard(x): # how loud the loudest 50 ms sound to an ear (A-weighted), in dB
     z,p,k=bilinear_zpk([0]*4,-S.TAU*np.array([20.6,20.6,107.7,737.9,12194,12194]),7.39705e9,SR); a=sosfilt(zpk2sos(z,p,k),x)**2; w=int(.05*SR); return 10*np.log10(np.convolve(a,np.ones(w)/w).max())
 def level(x,to=-15.): # every take equally loud, so that only the player's mix decides; peaks that stick out are rounded off
     x=x*10**((to-heard(x))/20); return np.where(np.abs(x)>.7,np.sign(x)*(.7+.25*np.tanh((np.abs(x)-.7)/.25)),x)
 if __name__=='__main__':
-    os.makedirs(OUT,exist_ok=True); keep=sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp(); os.makedirs(keep,exist_ok=True); jobs=[]
+    os.makedirs(OUT,exist_ok=True); keep=sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp(); os.makedirs(keep,exist_ok=True); jobs=[]; only=set(sys.argv[2:])
     def save(name,x): assert np.isfinite(x).all(),name; sf.write(f'{keep}/{name}.wav',x,SR); jobs.append(subprocess.Popen(['ffmpeg','-v','error','-y','-i',f'{keep}/{name}.wav','-c:a','aac','-b:a','160k' if x.ndim>1 else '96k',f'{OUT}/{name}.m4a']))
     for name,fn,n in SET:
+        if only and name not in only: continue
         for i in range(n):
-            x=level(fn(np.random.default_rng(1000*sum(map(ord,name))+i)),-11. if name in ('boom','blast') else -15.)
+            x=level(fn(np.random.default_rng(1000*sum(map(ord,name))+i)),-11. if name in ('boom','blast','finale') else -15.)
             if name not in LOOPS: m=min(len(x),480); x[-m:]*=np.linspace(1,0,m)
             save(f'{name}-{i+1}' if n>1 else name,x)
-    for team,who in (('usc','trojan'),('ucla','bear')): S_=S.film(who); save(f'film-{team}',S_*(1.23 if team=='usc' else .87)) # levels match the approved mixes
+    for name,fn in AIR:
+        if only and name not in only: continue
+        x=fn(np.random.default_rng(sum(map(ord,name)))); x*=1.437; m=int(PAD*SR); save(name,np.vstack([x[-m:],x,x[:m]]))
+    for team,who in (('usc','trojan'),('ucla','bear')) if not only else (): S_=S.film(who); save(f'film-{team}',S_*(1.23 if team=='usc' else .87)) # levels match the approved mixes
     bad=[j.args[-1] for j in jobs if j.wait()]; assert not bad,bad; print(len(jobs),'sounds,',round(sum(os.path.getsize(j.args[-1]) for j in jobs)/1024),'KB')

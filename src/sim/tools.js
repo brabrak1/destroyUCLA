@@ -17,7 +17,7 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
       ready.set(key(actor, tool), now + t.swing);
       events.emit('swing', { actor, tool });
       const h = collision.raycast(eye, dir, 14), w = scaffolds?.raycast(eye, dir, h?.t ?? 14);
-      if (w && Math.hypot(w.point.x - from.x, w.point.y - from.y - 1, w.point.z - from.z) <= t.reach) { events.emit('hit', { point: w.point, structure: null }); scaffolds.hit(w.scaffold, actor); return 0; }
+      if (w && Math.hypot(w.point.x - from.x, w.point.y - from.y - 1, w.point.z - from.z) <= t.reach) { events.emit('hit', { point: w.point, structure: null, scaffold: w.scaffold }); scaffolds.hit(w.scaffold, actor); return 0; }
       if (!h || Math.hypot(h.point.x - from.x, h.point.y - from.y - 1, h.point.z - from.z) > t.reach) return null;
       events.emit('hit', { point: h.point, structure: h.structure });
       return h.structure ? destruction.blast({ x: h.point.x + dir.x * 0.3, y: h.point.y + dir.y * 0.3, z: h.point.z + dir.z * 0.3 }, t.radius, t.damage, actor, 'pickaxe') : 0;

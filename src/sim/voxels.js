@@ -7,11 +7,10 @@
 // can be hit and what blocks walking always agree.
 // Inside the shell, floors and partition walls are filled in, so a hole shows rooms.
 import { CELL } from '../config.js';
+import { kitOf, layout } from './layouts.js';
 
 export const PUSH = 0.2;
-const STOREY = 4, ROOM = 8; // metres
 const LO = 40, HI = 200; // clip codes: (offset in cells + 0.25) * 160
-const FLOOR_COLOR = [0.62, 0.6, 0.57], WALL_COLOR = [0.86, 0.83, 0.76];
 const pack = (r, g, b) => (Math.min(31, r * 31.5) << 11) | (Math.min(63, g * 63.5) << 5) | Math.min(31, b * 31.5);
 
 export function buildGrid(s, terrain) {
@@ -104,13 +103,18 @@ export function buildGrid(s, terrain) {
     if (clip[q + 1] - clip[q] < 12) { const m = (clip[q] + clip[q + 1]) >> 1; clip[q] = Math.max(0, m - 8); clip[q + 1] = m + 8; } // thin things keep some thickness
   }
   const plan = s.interior ? readPlan(s.interior, { u0, v0, y0, c, nu, nv, ny, layer, n }) : null;
-  const storey = Math.round(STOREY / c), room = Math.round(ROOM / c), fc = pack(...(s.interior?.floorColor ?? FLOOR_COLOR)), wc = pack(...(s.interior?.wallColor ?? WALL_COLOR));
+  const kit = kitOf(s.kit), base = kit ?? kitOf('office'), own = s.interior, fc = pack(...(own?.floorColor ?? base.floor)), wc = pack(...(own?.wallColor ?? base.wall)), band = kit ? pack(...kit.band) : wc;
   // 3. the ground: cells under it hold everything up and cannot be dug out
   const ground = new Float32Array(layer);
   for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++) {
     const u = u0 + (iu + 0.5) * c, v = v0 + (iv + 0.5) * c;
     ground[iu + nu * iv] = terrain.heightAt(cx + u * ca - v * sa, cz + u * sa + v * ca);
   }
+  // The ground floor lies on the higher side of the slope, so the hill does not fill it; lower where the roof would leave no room to stand
+  const under = [], tops = []; for (let r = 0; r < layer; r++) { let top = 0; for (let k = r + layer; k < n - layer; k += layer) if (!hp[k] && !open[k]) top = (k / layer) | 0; if (top) { under.push(ground[r]); tops.push(top); } }
+  under.sort((a, b) => a - b); let from = 0;
+  if (!plan) for (const q of [0.97, 0.75, 0.5, 0.25]) { from = under.length ? Math.max(0, Math.round((under[Math.floor(under.length * q)] - y0) / c)) : 0; if (tops.filter((t) => t >= from + 2).length > tops.length * 0.7) break; }
+  const rooms = plan ? null : layout(base, { nu, nv, ny, c, from });
   const inner = new Uint8Array(n); // 1 = air inside, 2 = a floor or partition: drawn only once a hole shows it
   let total = 0;
   const anchors = [], segU = Math.ceil(nu / 4), segV = Math.ceil(nv / 4), segY = Math.ceil(ny / 4);
@@ -118,9 +122,8 @@ export function buildGrid(s, terrain) {
   for (let iy = 0, k = 0; iy < ny; iy++) for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++, k++) {
     if (!hp[k] && !open[k]) {
       inner[k] = 1;
-      if (plan) { if (plan[k]) { hp[k] = 255; color[k] = plan[k] === 1 ? fc : wc; } }
-      else if (iy % storey === 0) { hp[k] = 255; color[k] = fc; }
-      else if ((iu % room === 0 && (iv + 2) % room > 1) || (iv % room === 0 && (iu + 2) % room > 1)) { hp[k] = 255; color[k] = wc; }
+      const what = plan ? plan[k] : rooms(iu, iv, iy);
+      if (what) { hp[k] = 255; color[k] = what === 1 ? fc : iy > 0 && (plan ? plan[k - layer] : rooms(iu, iv, iy - 1)) === 1 ? band : wc; }
     }
     if (inner[k] && hp[k]) inner[k] = 2;
     if (!hp[k]) continue;

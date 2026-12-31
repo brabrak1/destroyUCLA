@@ -20,6 +20,7 @@ import { buildCampus, buildStairs } from './build/campus.js';
 import { createStage } from './render/stage.js';
 import { createCellsTexture } from './render/cells-texture.js';
 import { createMaterials } from './render/materials.js';
+import { createFurniture } from './render/furniture.js';
 import { createCampusMesh } from './render/campus-mesh.js';
 import { createGround } from './render/ground.js';
 import { decodeTrees, treeObstacles, createTrees } from './render/trees.js';
@@ -60,7 +61,7 @@ async function start() {
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), site = createSiteCamera(camera, collision, terrain, events);
+  const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events });
 
   // The player
@@ -161,7 +162,7 @@ async function start() {
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
+    if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
     const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null); hud.update(dt, player.actor);
@@ -176,7 +177,7 @@ async function start() {
   const prepare = () => {
     if (making >= 0) return; const s = player.mover.state; let best = null, d = 300;
     for (const t of registry.list) if (!t.grid) { const e = Math.hypot(Math.max(t.box.x0 - s.x, 0, s.x - t.box.x1), Math.max(t.box.z0 - s.z, 0, s.z - t.box.z1)); if (e < d) { d = e; best = t; } }
-    if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris, interior: best.interior } }); }
+    if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris, interior: best.interior, kit: best.kit } }); }
   };
   // Fewer pixels if the computer cannot keep up; put back if that did not help (the browser itself was the limit)
   let scale = Math.min(devicePixelRatio, 1.5), sum = 0, count = 0, before = 0; const full = scale;
@@ -197,7 +198,7 @@ async function start() {
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   await status(''); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

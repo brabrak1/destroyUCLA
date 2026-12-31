@@ -1,10 +1,16 @@
 // Development only: repeatable screenshots and test blasts for the building upgrades. Not in the production build.
 //   await campus.shot('royce/front', [x, y, z], [x, y, z], { fov, labels })   saves research/shots/royce/front.jpg
 //   await campus.sheet('batch/1', [ids])   two views and a blast for each building, all in one picture
+//   await campus.peek('kits/dorm-1', id, { level: 1, zoom: 1, side: [1, 1], at: [0.5, 0.5] })   lifts everything above that floor off and looks down into its rooms;
+//                                       zoom in on a part of it with zoom and at (shares of its length and width), look from another corner with side
+//   await campus.gallery('kits/dorm-props', 'dorm')   every piece of furniture of a kit ('shared' for the common ones), close up
 //   campus.fire([from], [to], 'rpg')    one RPG hit where that line meets a building, collapse finished
 //   campus.heal(id)                     puts a structure back
 //   campus.cost(id)                     triangles, cells, and milliseconds to draw the current view
+import * as THREE from 'three';
 import { TOOLS } from './config.js';
+import { KITS, PROPS } from './sim/kits/index.js';
+import { propMesh, place } from './render/furniture.js';
 export function addDevTools(c) {
   const W = 1280, H = 800, actor = { id: 'dev', name: 'Test', team: 'usc', kind: 'dev' }, find = (id) => c.registry.byId.get(id) ?? c.registry.list.find((s) => s.name === id);
   const xyz = (p) => ({ x: p[0], y: p[1], z: p[2] });
@@ -33,6 +39,20 @@ export function addDevTools(c) {
       for (const t of [...c.destruction.damaged]) c.heal(t.id); x.fillStyle = '#000a'; x.fillRect(0, row * h, w, 32); x.fillStyle = '#fff'; x.fillText(`${row + 1}. ${s.name}`, 10, row * h + 23); out.push(`${s.name}: ${hit ? `${hit.blocks} blocks` : 'no clear shot'}, missing ${s.cells.missing}`);
     }
     c.forest.group.visible = true; Object.assign(player, back); const r = await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: sheet.toDataURL('image/jpeg', 0.82) }); if (!r.ok) throw new Error(await r.text()); return out;
+  };
+  c.peek = async (name, id, { level = 1, zoom = 1, side = [1, 1], at = [0.5, 0.5], fov = 50 } = {}) => {
+    const s = find(id), g = c.registry.ensureGrid(s), floors = []; // rows that are mostly floor
+    for (let iy = 0; iy < g.ny; iy++) { let a = 0, b = 0; for (let k = iy * g.layer; k < (iy + 1) * g.layer; k++) if (g.inner[k]) { b++; if (g.inner[k] === 2) a++; } if (b > 6 && a > b * 0.6) floors.push(iy); }
+    const lo = floors[Math.min(level, floors.length - 1)] ?? 0, hi = floors.find((f) => f > lo) ?? g.ny, list = [], bodies = c.destruction.bodies.splice(0); for (let k = Math.min(hi, lo + 5) * g.layer; k < g.n; k++) if (g.hp[k] > 1) list.push(k);
+    c.destruction.burn(s, list, actor); c.debris.update(99); const u = g.u0 + g.nu * g.c * at[0], v = g.v0 + g.nv * g.c * at[1], R = (Math.max(g.nu, g.nv) * g.c * 0.62) / zoom, [x, z] = c.destruction.toWorld(g, u, v), [ex, ez] = c.destruction.toWorld(g, u + side[0] * R * 0.6, v + side[1] * R * 0.6), y = g.y0 + (lo + 1) * g.c;
+    c.forest.group.visible = false; const pic = await c.shot(name, [ex, y + R + 3, ez], [x, y, z], { fov }), out = { pic, building: s.name, kit: s.kit, floors: floors.length, shown: c.furniture.count, pieces: {} };
+    for (const o of c.furniture.homes.get(s)?.list ?? []) out.pieces[o.prop] = (out.pieces[o.prop] ?? 0) + 1; c.forest.group.visible = true; c.heal(id); c.destruction.bodies.push(...bodies); return out;
+  };
+  c.gallery = async (name, kit) => {
+    const names = Object.keys(kit === 'shared' ? PROPS : KITS[kit].props).filter((n) => kit !== 'shared' || !Object.values(KITS).some((k) => n in k.props)), { renderer } = c, W0 = 1600, col = Math.ceil(Math.sqrt(names.length * 1.6)), cell = Math.floor(W0 / col), rows = Math.ceil(names.length / col), sheet = Object.assign(document.createElement('canvas'), { width: col * cell, height: rows * cell }), x = sheet.getContext('2d'), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+    scene.background = new THREE.Color('#aeb7bf'); scene.add(new THREE.HemisphereLight('#cfe0f2', '#a89878', 2.3)); const sun = new THREE.DirectionalLight('#fff0d6', 3); sun.position.set(2, 4, 3); scene.add(sun); const was = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setSize(cell, cell, false); x.font = '18px sans-serif';
+    for (const [i, n] of names.entries()) { const p = PROPS[n], m = propMesh(n, 1), r = Math.hypot(p.w, p.h, p.d) / 2; place(m, 0, 0, 0, 0, 0, 0.05 + ((i * 0.37) % 1)); m.count = 1; scene.add(m); cam.position.set(r * 1.7, p.h / 2 + r * 1.7, r * 3.4); cam.lookAt(0, p.h / 2, 0); renderer.render(scene, cam); x.drawImage(renderer.domElement, (i % col) * cell, Math.floor(i / col) * cell); x.fillStyle = '#000'; x.fillText(n, (i % col) * cell + 8, Math.floor(i / col) * cell + 22); scene.remove(m); }
+    c.stage.setScale(was); const r = await fetch(`/__shot?name=${encodeURIComponent(name)}`, { method: 'POST', body: sheet.toDataURL('image/jpeg', 0.88) }); return r.text();
   };
   c.settle = () => { for (let i = 0; i < 4000 && !c.destruction.settled(); i++) c.destruction.update(0.05); for (let i = 0; i < 9; i++) c.debris.update(1); };
   c.fire = (from, to, tool = 'rpg') => {

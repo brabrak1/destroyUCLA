@@ -128,6 +128,7 @@ buildWooden.interior = () => {
 const R0 = { n: -48, s: -36.8 };
 
 buildWooden.grade = (u, v, h) => { // the ground stays under the podium and its steps, and meets the lowest one at the plaza's level
+  if (u > -2.5 && u < 41.5 && v > -32 && v < 26.8) return Math.min(h, PODIUM - 0.3); // no hill inside the great hall
   const k = Math.max(v - F1[1], (u - F1[0]) * N[0] + (v - F1[1]) * N[1]), s = (u - F1[0]) * D[0] + (v - F1[1]) * D[1]; if (u < -11 || v < 34 || k > 10.5 || k < -8 || s > 21) return h;
   return Math.min(h, k > STEP.k + STEP.run * (STEP.n - 1) - 0.2 ? PLAZA : k > STEP.k ? PODIUM - Math.ceil((k - STEP.k) / STEP.run) * STEP.rise - 0.3 : PODIUM - 0.3);
 };

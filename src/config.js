@@ -7,6 +7,9 @@ export const CELL = { landmark: 1, normal: 1, large: 1.5, largeAt: 700_000 }; //
 export const SEGMENT = 4; // a segment is 4 x 4 x 4 cells: it gives way as a whole once under FAIL_BELOW of it is left
 export const FAIL_BELOW = 0.25;
 export const CELL_HP = 100;
+// The ground floor holds a building up, so losing it costs more life than losing the same blocks higher up. height: metres above the ground that count as ground floor,
+// share: how much of its life a building loses with the whole ground floor, on top of the blocks themselves
+export const FOUNDATION = { height: 4, share: 0.75 };
 
 // One row per tool: everything the toolbar, cooldowns and damage code need.
 export const TOOLS = {
@@ -24,12 +27,13 @@ export const REPAIR = { least: 3.5, perRoot: 0.27, most: 42, flight: 0.7, hose: 
 // near: metres from which a builder bot can put flames out, far: at most, where there is no getting closer.
 // One player puts out `hose` segments a second, and a big fire's worth in about `beat` seconds more. wet: seconds a doused segment cannot catch fire again
 export const FIRE = { chance: 0.15, start: 5, engulf: 150, spread: 1, burn: 16, hose: 1, beat: 2.5, wet: 25, near: 9, far: 15 };
-// team: how many keep together, secondsPerCell: for each builder to place one block, armReach: metres above its feet it can build. run: their speed to a fire. help: how far they come to a fire or a building a player repairs
-export const BUILDERS = { count: 8, team: 4, secondsPerCell: 4, speed: 4.5, run: 8, search: 420, help: 160, armReach: 3.6 };
+// count: shared evenly by the four quarters of campus, as are the raiders. team: how many keep together, secondsPerCell: for each builder to place one block, armReach: metres above its feet it can build. run: their speed to a fire. help: how far they come to a fire or a building a player repairs
+export const BUILDERS = { count: 48, team: 4, secondsPerCell: 4, speed: 4.5, run: 8, search: 420, help: 160, armReach: 3.6 };
 // level: height of one, build: seconds one builder needs for it, pack: seconds to take one down, hits: with a pickaxe to bring it down (one explosion will do), reach: metres sideways before they move it along
 export const SCAFFOLD = { length: 4.6, depth: 1.5, level: 2.2, build: 10, pack: 0.35, hits: 3, reach: 9 };
-export const RAIDERS = { count: 3, secondsPerSwing: 2.2, speed: 4.2, strikeEvery: 80, chase: 60, kickEvery: 25 }; // chase: how far off one of them sees you repairing and comes to kick you, kickEvery: seconds of peace after that; strikeEvery: seconds between the missiles they call in while you play UCLA, 0 for none
-// at: share destroyed when a building's weak points show, gone: they are forgotten when it is rebuilt to less than this. sizes: blocks from which it has 2, 3, 4, 5 and 6 of them.
+export const RAIDERS = { count: 24, range: 350, apart: 90, swings: 10, off: 12, secondsPerSwing: 0.9, radius: 1.5, damage: 160, speed: 4.2, strikeEvery: 80, chase: 60, kickEvery: 25 }; // chase: how far off one of them sees you repairing and comes to kick you, kickEvery: seconds of peace after that; strikeEvery: seconds between the missiles they call in while you play UCLA, 0 for none.
+// range: how far one goes for its next building, apart: metres they like to keep between their buildings, swings: at one spot before it moves along the wall, radius, damage: of each swing, more than a player's pickaxe as they swing slower; off: how close to the building a repair team is when it drives them off
+// at: share of its life gone when a building's weak points show, gone: they are forgotten when it is repaired to less than this. sizes: blocks from which it has 2, 3, 4, 5 and 6 of them.
 // apart: least metres between two, slack: metres a blow may land beside one, time: seconds the final collapse takes
 export const WEAK = { at: 0.5, gone: 0.4, sizes: [1500, 6000, 14000, 25000, 40000], apart: 6, slack: 0.7, time: 3.2 };
 export const TEAMS = { usc: { name: 'USC', color: '#990000', accent: '#FFC72C' }, ucla: { name: 'UCLA', color: '#2774AE', accent: '#FFD100' } };

@@ -1,10 +1,14 @@
 # Destroy UCLA
 
-A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them back. Single-player, no server.
+A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them back. Play alone, or online with everybody else.
 
     npm install
     npm run dev      # play
+    npm run server   # the game server, for online play next to npm run dev
     npm run check    # headless checks of the data and simulation
+    npm run check:net  # online play, with a real server and several players
+    npm run check:bots # the bots of the online game
+    npm run bench:net  # how heavy a full game is
     npm run build    # static site in dist/
 
 ## Where things are
@@ -13,6 +17,14 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 - `src/sim/` is the simulation, with no drawing code. Only `destruction.js` changes cells; everything else listens to its events. The structure schema is at the top of `structures.js`.
 - `src/build/` makes the meshes: `buildings.js` for surveyed buildings, `styles.js` for facade styles, `landmarks/` for hand-made ones.
 - `src/render/` draws it, `src/ui/` is the HUD and the full-page screens (their pictures and films are in `public/art/`), `src/config.js` holds the tuning numbers.
+
+## Online play
+
+The game is online unless the address has `?offline`: everybody shares one campus, up to `MAX_PLAYERS` at a time. Without a server the title screen says so, and Play offline still works. The server (`server/`) runs the same simulation as the page (`src/sim/`) and alone decides about every block. Pages (`src/net/`) show their own shots at once and apply the exact changes the server sends. For each building that changes, the server also sends a fingerprint; a page whose copy differs asks for that building again. A lost connection is taken up again as the same player. The server also runs the bots and their scaffolding; pages only show them. They wait while nobody is on campus, and the Trojan raiders come only when at least one player is a Bruin. Fires are not online yet.
+
+Hosted on Fly.io as `destroy-ucla` (`fly.toml`, `Dockerfile`): `fly deploy --ha=false`. Keep it at one machine, as the game lives in its memory. Two minutes after the last player leaves the campus is whole again, and the machine sleeps while nobody is connected.
+
+`/health` says how many are playing and, as `everJoined`, how many different browsers have ever picked a side online. That count is kept on the Fly volume in `/data/players.txt`, one hashed random id and a date per line.
 
 ## Data
 

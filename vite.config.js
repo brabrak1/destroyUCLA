@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { PATH, PORT } from './src/net/protocol.js';
 
 // Lets src/dev.js save screenshots into research/shots/ while developing
 const shots = { name: 'shots', apply: 'serve', configureServer(server) {
@@ -13,4 +14,4 @@ const shots = { name: 'shots', apply: 'serve', configureServer(server) {
     });
   });
 } };
-export default defineConfig({ base: './', plugins: [shots], server: { watch: { ignored: [`${resolve('.claude')}/**`, '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });
+export default defineConfig({ base: './', plugins: [shots], server: { proxy: { [PATH]: { target: `ws://127.0.0.1:${process.env.GAME_PORT ?? PORT}`, ws: true } }, watch: { ignored: [`${resolve('.claude')}/**`, '**/research/**', '**/source-data/**', '**/pipeline/**'] } }, build: { chunkSizeWarningLimit: 1200 } });

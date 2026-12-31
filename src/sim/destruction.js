@@ -5,7 +5,7 @@
 //         'blasted' { at, radius, actor, cause } after every blow or explosion
 //         'restored' { structure, actor }      when the last cell is back
 import { CELL_HP, FAIL_BELOW } from '../config.js';
-import { toLocal, toWorld, segmentOf, buried, cellBox } from './voxels.js';
+import { toLocal, toWorld, segmentOf, buried, isFooting, cellBox } from './voxels.js';
 
 export function createDestruction(registry, events) {
   const checks = new Map(); // structure -> actor to credit: supports to look at again
@@ -15,11 +15,12 @@ export function createDestruction(registry, events) {
 
   function breakCell(s, k) {
     const g = s.grid;
-    if (g.hp[k] < 2) return false;
+    if (!(g.hp[k] > 1)) return false;
     if (g.hp[k] < 255) s.cells.hurt--;
-    g.hp[k] = 1; s.cells.missing++; g.segAlive[segmentOf(g, k)]--;
+    g.hp[k] = 1; s.cells.missing++; if (isFooting(g, k)) s.cells.footing++; g.segAlive[segmentOf(g, k)]--;
     return true;
   }
+  function mendCell(s, k) { const g = s.grid; s.cells.missing--; if (isFooting(g, k)) s.cells.footing--; g.segAlive[segmentOf(g, k)]++; g.hp[k] = 255; }
   function changed(s, actor, broken, cause) {
     if (!broken.length) return;
     damaged.add(s);
@@ -28,7 +29,7 @@ export function createDestruction(registry, events) {
     events.emit('damage', { structure: s, actor, cells: broken.length });
     const share = s.cells.missing / s.cells.total; s.level = share >= 0.9 ? 90 : share >= 0.75 ? 75 : share >= 0.5 ? 50 : share >= 0.25 ? 25 : 0;
     if (s.level > before) events.emit('level', { structure: s, level: s.level, actor });
-    checks.set(s, actor);
+    checks.set(s, actor); if (s.grid.broke) for (const k of broken) s.grid.broke.push(k);
   }
 
   // A blast (or a pickaxe blow) at a point: full damage at the middle, 40 % at the edge
@@ -66,22 +67,24 @@ export function createDestruction(registry, events) {
     return count;
   }
 
-  // Cells no longer joined to the ground come down
+  // Cells no longer joined to the ground come down. What stood before can only have lost its hold beside a cell that broke since, so from each of those
+  // the way down is looked for, downwards first, which is short. Only the first time, or after a lot broke at once, is everything gone over from the ground up
+  const HELD = 0xffffffff; let stack = new Int32Array(1024), seen = new Uint32Array(1024), stamp = 0; // shared by all buildings, as they are as big as the largest
+  function loose(g, broke = null) { // the cells that hang in the air, lowest first. broke: null for the whole building
+    const { hp, layer, nu, nv, n } = g; if (stack.length < n) { stack = new Int32Array(n); seen = new Uint32Array(n); } if (stamp > 4e9) { seen.fill(0); stamp = 0; }
+    for (const k of g.anchors) seen[k] = HELD; const done = () => { for (const k of g.anchors) seen[k] = 0; return list; };
+    const base = ++stamp, list = []; let top = 0, mark = base, held = false;
+    const visit = (k) => { if (hp[k] <= 1) return; const v = seen[k]; if (v >= base) { if (v !== mark) held = true; return; } seen[k] = mark; stack[top++] = k; };
+    const around = (k) => { const r = k % layer, iu = r % nu; if (k < n - layer) visit(k + layer); if (iu > 0) visit(k - 1); if (iu < nu - 1) visit(k + 1); if (r >= nu) visit(k - nu); if (r < nu * (nv - 1)) visit(k + nu); if (k >= layer) visit(k - layer); };
+    if (!broke) { for (const k of g.anchors) if (hp[k] > 1) around(k); while (top) around(stack[--top]); for (let k = 0; k < n; k++) if (hp[k] > 1 && seen[k] < base) list.push(k); return done(); }
+    const from = (k) => { // a search of its own: it ends at the ground or at cells an earlier one found to be held, or it has the whole loose piece
+      if (hp[k] <= 1 || seen[k] >= base) return; mark = ++stamp; held = false; top = 0; const piece = []; visit(k); while (top && !held) { const c = stack[--top]; piece.push(c); around(c); } if (!held) for (const c of piece) list.push(c);
+    };
+    for (const k of broke) { const r = k % layer, iu = r % nu; from(k); if (k >= layer) from(k - layer); if (iu > 0) from(k - 1); if (iu < nu - 1) from(k + 1); if (r >= nu) from(k - nu); if (r < nu * (nv - 1)) from(k + nu); if (k < n - layer) from(k + layer); }
+    list.sort((a, b) => a - b); return done();
+  }
   function checkSupport(s, actor) {
-    const g = s.grid; g.seen ??= new Uint8Array(g.n); g.stack ??= new Int32Array(g.n);
-    if (++g.stamp > 250) { g.seen.fill(0); g.stamp = 1; }
-    const { hp, seen, stamp, stack, layer, nu, nv, n } = g;
-    let top = 0;
-    const visit = (k) => { if (hp[k] > 1 && seen[k] !== stamp) { seen[k] = stamp; stack[top++] = k; } };
-    for (const k of g.anchors) visit(k);
-    while (top) {
-      const k = stack[--top], r = k % layer, iu = r % nu;
-      if (iu > 0) visit(k - 1); if (iu < nu - 1) visit(k + 1);
-      if (r >= nu) visit(k - nu); if (r < nu * (nv - 1)) visit(k + nu);
-      if (k >= layer) visit(k - layer); if (k < n - layer) visit(k + layer);
-    }
-    const list = [];
-    for (let k = 0; k < n; k++) if (hp[k] > 1 && seen[k] !== stamp) list.push(k); // already lowest first
+    const g = s.grid, broke = g.broke; g.broke = []; const list = loose(g, broke && broke.length < 600 ? broke : null);
     if (list.length) { falls.push({ structure: s, actor, list, at: 0 }); s.cells.falling += list.length; }
   }
 
@@ -106,9 +109,8 @@ export function createDestruction(registry, events) {
     const g = s.grid; if (!list.length) return 0;
     const back = [], healed = [];
     for (const k of list) {
-      if (g.hp[k] === 1) { s.cells.missing--; g.segAlive[segmentOf(g, k)]++; back.push(k); }
-      else if (g.hp[k] < 255) { s.cells.hurt--; healed.push(k); } else continue;
-      g.hp[k] = 255;
+      if (g.hp[k] === 1) { mendCell(s, k); back.push(k); }
+      else if (g.hp[k] < 255) { s.cells.hurt--; g.hp[k] = 255; healed.push(k); }
     }
     if (!quiet) announce(s, back, actor, healed);
     return back.length;
@@ -118,6 +120,25 @@ export function createDestruction(registry, events) {
     if (back.length) events.emit('repair', { structure: s, actor, cells: back.length });
     const share = s.cells.missing / s.cells.total; s.level = share >= 0.9 ? 90 : share >= 0.75 ? 75 : share >= 0.5 ? 50 : share >= 0.25 ? 25 : 0;
     if (!s.cells.missing && !s.cells.hurt && damaged.delete(s)) { events.emit('restored', { structure: s, actor }); }
+  }
+  // Playing online: does to these cells what the server says happened to them. hp: what is left of each of the hurt ones
+  function apply(s, { broken, rebuilt, hurt, hp, cause }) {
+    const g = registry.ensureGrid(s), down = broken.filter((k) => breakCell(s, k)), up = rebuilt.filter((k) => g.hp[k] === 1 && (mendCell(s, k), true)), marks = [];
+    hurt.forEach((k, i) => { if (!(g.hp[k] > 1)) return; s.cells.hurt += (hp[i] < 255) - (g.hp[k] < 255); g.hp[k] = hp[i]; marks.push(k); });
+    if (s.cells.missing || s.cells.hurt) damaged.add(s); else damaged.delete(s);
+    events.emit('cells', { structure: s, broken: down, rebuilt: up, hurt: marks, cause });
+  }
+  // The same for a whole structure at once, whatever state it was in here. shape: every cell it has, if this copy was built differently
+  function restate(s, { broken, hurt, hp, shape = null, cause = 'join' }) {
+    const g = registry.ensureGrid(s), c = s.cells, want = new Map(), has = shape && new Set(shape), down = [], up = [], marks = []; for (const k of broken) want.set(k, 1); hurt.forEach((k, i) => want.set(k, hp[i]));
+    for (let k = 0; k < g.n; k++) {
+      const was = g.hp[k], to = (has ? has.has(k) : was > 0) ? want.get(k) ?? 255 : 0; if (was === to) continue;
+      if (!was) g.color[k] = g.plaster; g.hp[k] = to; (to === 1 ? down : was === 1 && to ? up : marks).push(k);
+    }
+    if (has) g.shape = undefined; g.segAlive.fill(0); g.segTotal.fill(0); g.total = g.footing = 0; Object.assign(c, { missing: 0, hurt: 0, footing: 0 }); // counted afresh
+    for (let k = 0; k < g.n; k++) { const v = g.hp[k]; if (!v || buried(g, k)) continue; const q = segmentOf(g, k), low = isFooting(g, k); g.total++; g.segTotal[q]++; if (low) g.footing++; if (v === 1) { c.missing++; if (low) c.footing++; } else { g.segAlive[q]++; if (v < 255) c.hurt++; } }
+    c.total = g.total; if (c.missing || c.hurt) damaged.add(s); else damaged.delete(s);
+    if (down.length || up.length || marks.length) events.emit('cells', { structure: s, broken: down, rebuilt: up, hurt: marks, cause });
   }
   // Brings all of these down, in this order
   function demolish(s, list, actor, time) { if (list.length) { falls.push({ structure: s, actor, list, at: 0, time }); s.cells.falling += list.length; } }
@@ -159,5 +180,5 @@ export function createDestruction(registry, events) {
       if (f.at >= f.list.length) falls.splice(i, 1);
     }
   }
-  return { blast, burn, demolish, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
+  return { blast, loose, apply, restate, burn, demolish, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
 }

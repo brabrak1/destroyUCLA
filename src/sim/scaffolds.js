@@ -4,7 +4,7 @@
 import { SCAFFOLD } from '../config.js';
 
 export function createScaffolds({ registry, terrain, paths, inside, events }) {
-  const list = [], { length, depth, level } = SCAFFOLD;
+  let serial = 0; const list = [], { length, depth, level } = SCAFFOLD;
   const top = (c) => c.base + c.levels * level;
 
   // Room for one against a building, as near as can be to a point of it: { x, z, angle, nx, nz } or null
@@ -26,7 +26,7 @@ export function createScaffolds({ registry, terrain, paths, inside, events }) {
     }
     return null;
   }
-  function add(spot) { const c = { ...spot, base: terrain.heightAt(spot.x, spot.z), levels: 0, part: 0, hp: SCAFFOLD.hits, state: 'up', packing: 0, riders: new Set() }; list.push(c); return c; }
+  function add(spot) { const c = { id: ++serial, ...spot, base: terrain.heightAt(spot.x, spot.z), levels: 0, part: 0, hp: SCAFFOLD.hits, state: 'up', packing: 0, riders: new Set() }; list.push(c); return c; }
   function raise(c, by) { c.part += by; if (c.part >= 1) { c.part = 0; c.levels++; events.emit('scaffold', { scaffold: c }); } }
   // A point on it: u metres along the wall from the middle, v away from the wall
   const spot = (c, u, v = 0) => ({ x: c.x + Math.cos(c.angle) * u + c.nx * v, z: c.z + Math.sin(c.angle) * u + c.nz * v });

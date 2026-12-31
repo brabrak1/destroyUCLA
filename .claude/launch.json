@@ -15,6 +15,15 @@
       "port": 5188
     },
     {
+      "name": "game-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "server"
+      ],
+      "port": 8787
+    },
+    {
       "name": "campus-build",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

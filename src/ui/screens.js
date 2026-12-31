@@ -71,13 +71,13 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
       set($('strong', e), it.s.name); set($('small', e), it.note); set($('em', e), `${standing(it.s)}%`); e.setAttribute('aria-pressed', it.s === chosen.building); e.onclick = () => pick(it.s); e.ondblclick = go;
     });
     sync(marks, news.map((o) => ({ key: o.structure.id, ...o })), () => { const b = make('button'); b.tabIndex = -1; const i = make('i'); i.append(make('b')); b.append(i, make('span')); return b; }, (e, o) => {
-      const s = o.structure; e.className = `${o.kind}${s === chosen.building ? ' on' : ''}`; e.style.left = `${px(s.place.x)}px`; e.style.top = `${pz(s.place.z)}px`; set($('b', e), o.count ? String(o.count) : ''); set(e.lastChild, s.name); e.setAttribute('aria-label', `${s.name}, ${o.left}% standing, ${o.note}`); e.onclick = () => pick(s);
+      const s = o.structure; e.className = `${o.kind}${s === chosen.building ? ' on' : ''}`; e.style.left = `${px(s.place.x)}px`; e.style.top = `${pz(s.place.z)}px`; set($('b', e), o.count ? String(o.count) : ''); set(e.lastChild, s.name); e.setAttribute('aria-label', `${s.name}, ${o.left}% life, ${o.note}`); e.onclick = () => pick(s);
     });
     spread(); draw();
     const a = of('attack').length, r = news.length - a, n = (c) => `${c} building${c === 1 ? '' : 's'}`;
     set($('#sum'), a || r ? [a && `${n(a)} under attack`, r && (a ? `${r} damaged` : `${n(r)} damaged`)].filter(Boolean).join(', ') : 'Every building is standing');
     const s = chosen.building, left = s ? standing(s) : 100, o = about.get(s);
-    set($('#where'), chosen.name); set($('#left'), s ? `${left}% standing` : ''); $('#bar').style.width = `${left}%`; $('#bar').parentElement.hidden = !s;
+    set($('#where'), chosen.name); set($('#left'), s ? `${left}% life` : ''); $('#bar').style.width = `${left}%`; $('#bar').parentElement.hidden = !s;
     set($('#go'), team() === 'usc' ? (s ? 'Deploy to attack' : 'Deploy here') : !s ? 'Deploy here' : o && o.kind !== 'attack' ? 'Deploy to rebuild' : 'Deploy to defend');
   }
   function spread() { // each name goes right of its marker, else left, else waits until its marker is chosen

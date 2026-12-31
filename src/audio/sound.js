@@ -76,7 +76,7 @@ export function createSound({ events, tools, fires, surface }) {
   events.on('strike', ({ actor }) => { if (actor.kind === 'player') start('call'); });
   events.on('explosion', ({ at, radius }) => start(radius >= TOOLS.missile.radius ? 'blast' : 'boom', { at, rate: vary(0.05), must: true }));
   events.on('cells', ({ structure: s, broken, rebuilt, hurt, cause }) => {
-    if (cause === 'repair') return void mended(s, rebuilt); if (broken.length) holes.delete(s); if (!on) return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
+    if (cause === 'join' || !ctx) return; if (cause === 'repair') return void mended(s, rebuilt); if (broken.length) holes.delete(s); if (!on) return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
     if (cause === 'pickaxe') return void start(`pick-${material(g, list[0])}`, { at: cellCenter(g, list[0]), rate: vary() });
     if (cause !== 'collapse') { if (broken.length > 25) start('settle', { at: mid, delay: 0.45, rate: vary(0.12), gain: Math.min(1, broken.length / 250) }); return; }
     if (!broken.length) return; let f = falls.get(s);

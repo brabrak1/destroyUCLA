@@ -1,0 +1,12 @@
+# Only what the image needs goes up
+*
+!package.json
+!package-lock.json
+!vite.config.js
+!index.html
+!src
+!public
+!server
+!scripts
+**/.DS_Store
+**/* [0-9].*

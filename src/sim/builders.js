@@ -5,9 +5,9 @@ import { cellCenter, toLocal } from './voxels.js';
 
 const SLOTS = [-1.5, -0.5, 0.5, 1.5], CLIMB = 1.7;
 
-export function createBuilders({ registry, destruction, repairs, fires, scaffolds, collision, paths, events, route, random }) {
+export function createBuilders({ registry, destruction, repairs, fires, scaffolds, collision, paths, events, route, random, quarter }) {
   const teams = [];
-  function enlist(npc, i) { const t = Math.floor(i / BUILDERS.team); teams[t] ??= { members: [], target: null, site: null, wait: 1 + random() * 2, avoid: new Map(), check: 0, regroup: null, cell: -1, look: 0 }; teams[t].members.push(npc); npc.team = teams[t]; npc.slot = i % BUILDERS.team; }
+  function enlist(npc, i) { const t = Math.floor(i / BUILDERS.team); teams[t] ??= { members: [], target: null, site: null, wait: 1 + random() * 2, avoid: new Map(), check: 0, regroup: null, cell: -1, look: 0, home: { x: npc.mover.state.x, z: npc.mover.state.z } }; teams[t].members.push(npc); npc.team = teams[t]; npc.slot = i % BUILDERS.team; }
   const middle = (team) => { let x = 0, z = 0; for (const m of team.members) { x += m.mover.state.x; z += m.mover.state.z; } return { x: x / team.members.length, z: z / team.members.length }; };
   const busyElsewhere = (team, s) => !fires.on(s) && teams.some((t) => t !== team && t.target === s);
   const urgent = (s) => fires.on(s) || [...(repairs.crews.get(s)?.members.values() ?? [])].some((m) => m.actor.kind !== 'npc');
@@ -17,16 +17,19 @@ export function createBuilders({ registry, destruction, repairs, fires, scaffold
     const at = middle(team); let best = null, score = Infinity;
     for (const s of destruction.damaged) {
       if (team.avoid.has(s) || busyElsewhere(team, s) || (s.cells.falling && !fires.on(s))) continue;
-      const d = Math.hypot(s.place.x - at.x, s.place.z - at.z), v = d * (1 - 0.4 * (s.cells.missing / s.cells.total)) - (d < BUILDERS.help && urgent(s) ? 500 : 0); if (d < BUILDERS.search * 5 && v < score) { score = v; best = s; }
+      const d = Math.hypot(s.place.x - at.x, s.place.z - at.z); const away = (t) => (t.zone !== undefined && quarter(s.place.x, s.place.z) !== t.zone ? 600 : 0); if (teams.some((t) => { if (t === team || t.target || t.avoid.has(s)) return false; const o = middle(t); return Math.hypot(s.place.x - o.x, s.place.z - o.z) + away(t) < d + away(team) - 5; })) continue; // for the idle team that is nearest
+      const v = d * (1 - 0.4 * (s.cells.missing / s.cells.total)) + away(team) - (d < BUILDERS.help && urgent(s) ? 500 : 0); if (d < BUILDERS.search * 5 && v < score) { score = v; best = s; }
     }
     if (best) { team.target = best; team.regroup = null; for (const m of team.members) m.target = best; return; }
-    const a = random() * 6.28, r = 15 + random() * 40; team.regroup = paths.free(at.x + Math.cos(a) * r, at.z + Math.sin(a) * r, 20); team.wait = 14 + random() * 8; // nothing to do: a stroll together
+    const a = random() * 6.28, r = 15 + random() * 40; team.regroup = paths.free(team.home.x + Math.cos(a) * r, team.home.z + Math.sin(a) * r, 20); team.wait = 14 + random() * 8; // nothing to do: a stroll together, in their own part of campus
   }
 
+  // The cells of a building that need something, looked for all over it every two seconds at most, as they are asked for at every block
+  let clock = 0; const holes = new Map(); const wanting = (s) => { let h = holes.get(s); if (!h || clock > h.until) { const { hp, n } = s.grid, list = []; for (let k = 0; k < n; k++) if (hp[k] && hp[k] !== 255) list.push(k); holes.set(s, h = { until: clock + 2, list }); } return h.list; };
   // The next block: near the scaffold and low down first, only what would hold
   function next(s, at) {
     const g = s.grid, held = repairs.crews.get(s)?.held, [u, v] = toLocal(g, at.x, at.z); let best = -1, score = Infinity;
-    for (let k = 0; k < g.n; k++) {
+    for (const k of wanting(s)) {
       const h = g.hp[k]; if (!h || h === 255 || held?.has(k)) continue; const r = k % g.layer, iu = r % g.nu, far = Math.hypot(g.u0 + (iu + 0.5) * g.c - u, g.v0 + ((r - iu) / g.nu + 0.5) * g.c - v), y = ((k / g.layer) | 0) * g.c, q = far + y * 1.5;
       if (q < score && (h > 1 || (destruction.buildable(g, k) && !destruction.occupied(g, k)))) { score = q; best = k; }
     }
@@ -123,5 +126,5 @@ export function createBuilders({ registry, destruction, repairs, fires, scaffold
     return false;
   }
   events.on('toppled', ({ scaffold }) => { for (const t of teams) if (t.site?.scaffold === scaffold) { t.site = null; t.cell = -1; t.wait = 3; } }); // they have to begin again
-  return { teams, enlist, think, update(dt) { for (const t of teams) plan(t, dt); } };
+  return { teams, enlist, think, update(dt) { clock += dt; for (const [s, h] of holes) if (clock > h.until + 10) holes.delete(s); for (const t of teams) plan(t, dt); } };
 }

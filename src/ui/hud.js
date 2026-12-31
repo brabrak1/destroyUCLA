@@ -38,7 +38,7 @@ export function createHud({ stats, tools, events }) {
     const now = performance.now(), b = busy && now < busy.until ? busy : null, s = job?.structure ?? b?.structure ?? aimed ?? near;
     target.classList.toggle('on', !!s); if (!s) return null;
     const kind = job ? job.text : b ? b.kind : aimed ? 'Aiming at' : 'Next to', c = s.cells, left = standing(s), points = weak?.(s) ?? 0; $('i i', target).style.width = `${left}%`;
-    set($('b', target), s.name); set($('span', target), (c.missing ? `${kind}, ${left}% standing` : kind) + (points ? `, ${points} weak point${points === 1 ? '' : 's'} left` : '')); return { name: s.name, kind };
+    set($('b', target), s.name); set($('span', target), (c.missing ? `${kind}, ${left}% life` : kind) + (points ? `, ${points} weak point${points === 1 ? '' : 's'} left` : '')); return { name: s.name, kind };
   }
   let slow = 0;
   function update(dt, actor) {

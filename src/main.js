@@ -1,21 +1,17 @@
 // Loads the campus, wires the simulation to the drawing, and runs the frame loop.
 import * as THREE from 'three';
-import { PLAYER, JETPACK, LOADOUT, BUILDERS, RAIDERS, TOOLS } from './config.js';
+import { PLAYER, JETPACK, LOADOUT, TOOLS } from './config.js';
 import { decodeTerrain } from './sim/terrain.js';
 import { createEvents } from './sim/events.js';
 import { createRegistry } from './sim/structures.js';
-import { createDestruction } from './sim/destruction.js';
-import { createCollision } from './sim/collision.js';
 import { createMover } from './sim/mover.js';
 import { createBounds } from './sim/bounds.js';
-import { createPaths } from './sim/paths.js';
-import { createFires } from './sim/fire.js';
-import { createRepairs } from './sim/repair.js';
-import { createScaffolds } from './sim/scaffolds.js';
-import { createWeakPoints } from './sim/weakpoints.js';
-import { createTools } from './sim/tools.js';
-import { createStats } from './sim/stats.js';
-import { createNpcs } from './sim/npc.js';
+import { createWorld } from './sim/world.js';
+import { browserId, savedName, saveName } from './net/me.js';
+import { connect, serverUrl } from './net/link.js';
+import { createReplica } from './net/replica.js';
+import { RATE, FLYING, USING, GROUNDED, TOOL_IDS, cleanName } from './net/protocol.js';
+import { createOthers } from './render/others.js';
 import { buildCampus, buildStairs } from './build/campus.js';
 import { createStage } from './render/stage.js';
 import { createCellsTexture } from './render/cells-texture.js';
@@ -42,6 +38,7 @@ import { createSound } from './audio/sound.js';
 import { createClicks } from './ui/clicks.js';
 import { createSurface } from './audio/surface.js';
 
+const online = !new URLSearchParams(location.search).has('offline'); // online unless the address says ?offline
 const $ = (q) => document.querySelector(q), base = `${import.meta.env.BASE_URL}data/`;
 const status = (t) => { $('#status').textContent = t; return new Promise((r) => setTimeout(r)); };
 const get = async (name, as) => { const r = await fetch(base + name); if (!r.ok) throw new Error(`${name}: ${r.status}`); return r[as](); };
@@ -54,8 +51,9 @@ async function start() {
   const terrain = await decodeTerrain(tgz, data.terrain, data.extent), trees = await decodeTrees(fgz);
   await status(`Putting up ${data.structures.length} buildings…`);
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
-  const collision = createCollision(registry, terrain, treeObstacles(trees)), destruction = createDestruction(registry, events), fires = createFires({ registry, destruction, events }), repairs = createRepairs({ destruction, fires, events }), paths = createPaths(registry, terrain, inside), scaffolds = createScaffolds({ registry, terrain, paths, inside, events }), weak = createWeakPoints({ destruction, collision, terrain, events }), tools = createTools({ collision, destruction, registry, repairs, scaffolds, events }), stats = createStats(events);
-  const npcs = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events });
+  // Online everybody is on the same campus. The server decides what happens; this page has a copy, see net/replica.js
+  const query = new URLSearchParams(location.search);
+  const sim = createWorld({ registry, terrain, inside, events, trees: treeObstacles(trees), replica: online }), { collision, destruction, fires, repairs, paths, scaffolds, weak, tools, stats, npcs } = sim;
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
   const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
@@ -66,13 +64,16 @@ async function start() {
   const hud = createHud({ stats, tools, events });
 
   // The player
+  const wanted = []; // buildings somebody hit, whose cells are needed next
+  if (online) await status('Joining the others…'); let link = online ? await connect({ url: serverUrl(), name: cleanName(query.get('name')) || savedName(), me: browserId(), team: 'usc' }).catch((e) => { e.joining = true; throw e; }) : null;
   const player = { actor: { id: 'player', name: 'You', team: 'usc', kind: 'player' }, mover: createMover(collision, terrain, inside), yaw: 0, pitch: -0.03, tool: 'pickaxe', heading: Math.PI, using: false, flying: false, onFlung() {} };
   player.mover.place(3, 34); const bodies = { usc: createFigure('usc', { tool: 'pickaxe' }), ucla: createFigure('ucla', { tool: 'wrench' }) }; let figure = bodies.usc; scene.add(figure.root);
-  for (let i = 0; i < BUILDERS.count; i++) npcs.add('ucla', i, (i < BUILDERS.team ? -25 : 45) + (i % BUILDERS.team) * 2, 28);
-  for (let i = 0; i < RAIDERS.count; i++) npcs.add('usc', i, -60 + i * 40, 45);
-  for (const [seed, n] of npcs.all.entries()) { n.figure = createFigure(n.actor.team, { npc: true, seed, tool: n.actor.team === 'ucla' ? 'wrench' : 'pickaxe' }); scene.add(n.figure.root); }
+  if (!online) { npcs.populate(); npcs.build = (s) => { if (!wanted.includes(s)) wanted.push(s); }; }
   destruction.bodies.push(player.mover.state, ...npcs.all.map((n) => n.mover.state)); npcs.setRaiders(false); npcs.players.push(player);
-  player.onFlung = () => { player.using = false; hud.say(job ? 'You got kicked off the repair' : 'You got kicked'); if (job) player.mover.state.flung = 1.8; leaveJob(0.3); };
+  player.onFlung = () => { player.using = false; const flew = player.flying; if (flew) { setFlying(false); player.downed = true; } hud.say(job ? 'You got kicked off the repair' : flew ? 'You got kicked out of the air' : 'You got kicked'); if (job) player.mover.state.flung = 1.8; leaveJob(0.3); };
+  const replica = online ? createReplica({ world: sim, welcome: link.welcome, me: () => player.actor, body: player.mover, send: (m) => link.send(m), build: (s) => wanted.push(s), onFling: () => player.onFlung() }) : null, crowd = online ? createOthers(scene, events, replica) : null;
+  for (const [seed, n] of npcs.all.entries()) { n.figure = createFigure(n.actor.team, { npc: true, seed, tool: n.actor.team === 'ucla' ? 'wrench' : 'pickaxe' }); scene.add(n.figure.root); } // online the server moves them
+  if (online) { events.on('arrived', ({ player: p }) => hud.say(`${p.actor.name} joined`)); events.on('left', ({ player: p, quiet }) => { if (!quiet && p.here) hud.say(`${p.actor.name} left`); }); }
   events.on('swing', ({ actor }) => { if (actor === player.actor) figure.swing(); });
   for (const e of ['launch', 'strike']) events.on(e, ({ actor }) => { if (actor === player.actor) figure.fire(); });
 
@@ -84,9 +85,9 @@ async function start() {
 
   function setTeam(team) {
     leaveJob();
-    player.actor = { id: `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
+    player.actor = { id: online ? replica.id : `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
     scene.remove(figure.root); figure = bodies[team]; figure.hold(player.tool); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
-    npcs.setRaiders(team === 'ucla'); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
+    if (!online) npcs.setRaiders(team === 'ucla'); link?.send({ t: 'team', team }); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
   }
   // Repairing: hold the wrench on any part of a building. It stays on that building while the view is pulled back, until you let go or it is whole
   let job = null, rest = 0;
@@ -96,7 +97,7 @@ async function start() {
     if (!player.using || !playing) { leaveJob(); return; }
     if (more) rest = 2; else site.finish(); if (!more && (rest -= dt) <= 0) { player.using = false; leaveJob(); } // a moment to look at the finished building
   }
-  function setFlying(on) { player.flying = on; figure.jetpack(on); hud.jet(on); }
+  function setFlying(on) { if (on && player.downed) { hud.say('Your jetpack is out until you land'); return; } player.flying = on; figure.jetpack(on); hud.jet(on); }
   function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); if (!id) { player.using = false; if (job) leaveJob(); ghosts.show(null, []); } } // null: empty-handed
   function goTo(s) { // stand on open ground beside it, looking at it
     let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
@@ -128,9 +129,7 @@ async function start() {
     if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); /* Tab would move to the browser's own buttons, let go of the mouse and so pause */ if (e.repeat) return; keys.add(e.code);
     if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
     else if (e.code === 'KeyH') settings.set({ feed: !settings.value.feed });
-    else if (e.code === 'KeyN') { settings.set({ sound: !settings.value.sound }); hud.say(settings.value.sound ? 'Sound on' : 'Sound off'); }
-    else if (e.code === 'KeyT') setTeam(player.actor.team === 'usc' ? 'ucla' : 'usc');
-    else if (e.code === 'KeyF') tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active));
+    else if (e.code === 'KeyF') { if (!tools.wait(player.actor, 'kick')) link?.send({ t: 'kick', dir: [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)] }); tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active)); }
     else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
     else if (e.code === 'KeyJ') setFlying(!player.flying);
@@ -139,11 +138,22 @@ async function start() {
 
   // One frame
   const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
-  function world(dt) { npcs.update(dt, player.mover.state); tools.update(dt); fires.update(dt); repairs.update(dt); destruction.update(dt); weak.update(dt); stats.tick(dt); }
+  function world(dt) { sim.step(dt, player.mover.state); }
+  // Online: takes in what the server says, and tells it where you are and what you work on
+  let tellIn = 0, told = -1, retry = 0, tries = 0, entered = false; /* nobody sees you before you are on campus */ const list = (p) => [p.x, p.y, p.z];
+  function sync(dt) {
+    replica.update(dt, link.inbox); const s = player.mover.state, on = playing && job ? job.index : -1; if (on !== told) link.send({ t: 'work', s: told = on });
+    if (playing) entered = true; if (entered && (tellIn -= dt) <= 0) { tellIn = Math.max(0, tellIn + 1 / RATE); link.send({ t: 'move', p: [...list(s), player.heading, player.pitch, (player.flying ? FLYING : 0) | (player.using && playing ? USING : 0) | (s.grounded ? GROUNDED : 0), Math.max(0, TOOL_IDS.indexOf(player.tool))] }); }
+    if (!link.open && !retry) { retry = 1; hud.say('Connection lost. Joining again…', 3600); rejoin(link.welcome.token); }
+  }
+  async function rejoin(token) {
+    const next = await connect({ url: serverUrl(), name: replica.name, me: browserId(), team: player.actor.team, token }).catch((e) => { if (e.final) hud.say(e.message, 3600); else retry = setTimeout(rejoin, Math.min(8000, 1000 * 2 ** Math.min(3, tries++)), token); return null; });
+    if (!next) return; link = next; replica.enter(link.welcome); player.actor = { ...player.actor, id: replica.id }; told = -1; tellIn = retry = tries = 0; hud.say('You are back');
+  }
   function frame(dt) {
-    const s = player.mover.state, run = keys.has('ShiftLeft') || keys.has('ShiftRight'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
-    const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (player.flying ? (run ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && keys.has('Space'),
-      fly: player.flying, lift: playing && !still ? ((keys.has('Space') ? 1 : 0) - (keys.has('KeyC') ? 1 : 0)) * (run ? JETPACK.fastLift : JETPACK.lift) : 0 };
+    const s = player.mover.state; if (player.downed && s.grounded) player.downed = false; const run = keys.has('ShiftLeft') || keys.has('ShiftRight'), boost = keys.has('KeyC'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (player.flying ? (boost ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && keys.has('Space'),
+      fly: player.flying, lift: playing && !still ? ((keys.has('Space') ? 1 : 0) - (run ? 1 : 0)) * (boost ? JETPACK.fastLift : JETPACK.lift) : 0 };
     player.mover.step(dt, intent);
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile'; // these are held up to the target, so the body keeps facing it
@@ -153,14 +163,15 @@ async function start() {
     pivot.set(s.x + cy * 0.75, s.y + 1.62, s.z - sy * 0.75);
     const back = collision.raycast(pivot, v.copy(dir).negate(), 4.4), room = back ? Math.max(0.3, back.t - 0.35) : 4; camDist = Math.min(room, camDist + dt * 8);
     camera.position.copy(pivot).addScaledVector(dir, -camDist); camera.rotation.set(player.pitch, player.yaw, 0); eye.copy(pivot);
-    if (player.using && playing && !job && !s.flung) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); const did = tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s);
+    if (player.using && playing && !job && !s.flung) { const muzzle = player.tool === 'rpg' ? figure.muzzle(v) : v.set(s.x + cy * 0.4 + dir.x * 0.8, s.y + 1.45 + dir.y * 0.8, s.z - sy * 0.4 + dir.z * 0.8); const ready = !tools.wait(player.actor, player.tool), did = tools.use(player.actor, player.tool, { x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z }, { x: muzzle.x, y: muzzle.y, z: muzzle.z }, s);
+      if (online && ready && player.tool !== 'wrench' && (did !== null || player.tool === 'pickaxe')) link.send({ t: 'use', tool: player.tool, eye: list(eye), dir: list(dir), from: list(muzzle) });
       if (player.tool === 'wrench' && !site.out) { if (did) { job = did; rest = 2; site.start(did, s); } else { hud.say(did === false ? 'Nothing to repair here' : 'Get closer to a building'); player.using = false; } } }
     if ((aimSince += dt) > 0.08) {
       aimSince = 0; aim = collision.raycast(eye, dir, 260, player.actor.team === 'ucla'); near = registry.nearest(s.x, s.z, 14);
       if (player.tool === 'wrench') ghosts.show(aim?.structure, aim?.structure && !job && registry.distanceTo(aim.structure, s.x, s.z) < TOOLS.wrench.reach ? destruction.nextRepairs(aim.structure, aim.point, 5, 200) : []);
     }
     figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, player.using && player.tool === 'wrench', player.pitch); const pulled = free ? 0 : site.update(dt); figure.root.visible = !free && (camDist > 0.9 || pulled > 0.1);
-    for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase);
+    for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free) sound.walk(s, figure.phase); crowd?.update(dt, s, !!free, sound.walk);
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
     if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); if (towers.update(dt)) stage.damaged();
@@ -177,7 +188,8 @@ async function start() {
   worker.onmessage = ({ data: { index, grid } }) => { making = -1; const t = registry.list[index]; if (!t.grid) { t.grid = grid; t.cells.total = grid.total; } };
   const prepare = () => {
     if (making >= 0) return; const s = player.mover.state; let best = null, d = 300;
-    for (const t of registry.list) if (!t.grid) { const e = Math.hypot(Math.max(t.box.x0 - s.x, 0, s.x - t.box.x1), Math.max(t.box.z0 - s.z, 0, s.z - t.box.z1)); if (e < d) { d = e; best = t; } }
+    while (wanted[0]?.grid) wanted.shift(); if (wanted.length) best = wanted.shift(); else for (const t of registry.list) if (!t.grid) { const e = Math.hypot(Math.max(t.box.x0 - s.x, 0, s.x - t.box.x1), Math.max(t.box.z0 - s.z, 0, s.z - t.box.z1)); if (e < d) { d = e; best = t; } }
+    if (!best) best = npcs.unready(); // then what the bots are coming to
     if (best) { making = best.index; worker.postMessage({ index: best.index, structure: { place: best.place, landmark: best.landmark, parts: best.parts, tris: best.tris, interior: best.interior, kit: best.kit } }); }
   };
   // Fewer pixels if the computer cannot keep up; put back if that did not help (the browser itself was the limit)
@@ -189,18 +201,23 @@ async function start() {
   }
   let last = performance.now(), n = 0; const times = [];
   function loop(now) {
-    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
+    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (online) sync(dt);
     if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
     else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); towers.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
+    else if (online) world(dt); // the others play on while you look at a menu
     if (n % 2 === 0) prepare();
     requestAnimationFrame(loop);
   }
   ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
-  await status(''); sound.title(true); $('#start').hidden = false; $('#start').focus();
+  const username = $('#username'), rename = () => { const name = cleanName(username.value); username.value = name; saveName(name); link?.send({ t: 'name', name }); }; username.value = (online && cleanName(query.get('name'))) || savedName(); username.placeholder = online ? link.welcome.name : 'For online games';
+  username.onchange = rename; username.onkeydown = (e) => { if (e.key === 'Enter') { rename(); $('#start').focus(); } }; $('#who').hidden = false;
+  const crowdSize = () => { const n = [...replica.others.values()].filter((p) => p.here).length; if (screens.now === 'welcome') $('#status').textContent = n ? `${n} other${n > 1 ? 's' : ''} playing now` : 'Nobody else is here yet'; }; 
+  await status(''); if (online) { crowdSize(); setInterval(crowdSize, 1000); } sound.title(true); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sim, get link() { return link; }, replica, crowd, sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }
-start().catch((e) => { console.error(e); $('#status').textContent = `Could not load the campus: ${e.message}`; });
+{ const b = $('#play-online'); $('#start').textContent = online ? 'Play online' : 'Play offline'; b.textContent = online ? 'Play offline' : 'Play online'; b.onclick = () => { location.href = online ? `${location.pathname}?offline` : location.pathname; }; b.hidden = false; } // loads the page again. Before the campus, so there is a way out if joining fails
+start().catch((e) => { console.error(e); $('#status').textContent = e.joining ? e.message : `Could not load the campus: ${e.message}`; });

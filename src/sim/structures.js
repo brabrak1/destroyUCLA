@@ -12,13 +12,14 @@
 //     footprint, parts                     outline and roof levels
 //     tris        { position, normal, color }   its slice of the detailed mesh (world metres)
 //     grid        null until first needed, then the cells (see voxels.js)
-//     cells       { total, missing, hurt, falling }
+//     cells       { total, missing, hurt, falling, footing }  footing: how many of the missing ones are ground floor
 //   }
-import { buildGrid } from './voxels.js';
+import { buildGrid, copyGrid } from './voxels.js';
 
 const BUCKET = 40;
 
-export function createRegistry(terrain) {
+// from: another registry with the same structures, all undamaged, whose cells are copied instead of made again
+export function createRegistry(terrain, from = null) {
   const list = [], byId = new Map(), buckets = new Map();
   const key = (i, j) => (i + 5000) * 10000 + j + 5000;
 
@@ -30,7 +31,7 @@ export function createRegistry(terrain) {
       if (p[i + 1] < y0) y0 = p[i + 1]; if (p[i + 1] > y1) y1 = p[i + 1];
       if (p[i + 2] < z0) z0 = p[i + 2]; if (p[i + 2] > z1) z1 = p[i + 2];
     }
-    const s = { ...def, index: list.length, tris, box: { x0, y0, z0, x1, y1, z1 }, grid: null, cells: { total: 0, missing: 0, hurt: 0, falling: 0 } };
+    const s = { ...def, index: list.length, tris, box: { x0, y0, z0, x1, y1, z1 }, grid: null, cells: { total: 0, missing: 0, hurt: 0, falling: 0, footing: 0 } };
     list.push(s); byId.set(s.id, s);
     for (let i = Math.floor(x0 / BUCKET); i <= Math.floor(x1 / BUCKET); i++) for (let j = Math.floor(z0 / BUCKET); j <= Math.floor(z1 / BUCKET); j++) {
       if (!buckets.has(key(i, j))) buckets.set(key(i, j), []);
@@ -41,7 +42,7 @@ export function createRegistry(terrain) {
 
   // Makes the cells the first time anything needs them (a few milliseconds)
   function ensureGrid(s) {
-    if (!s.grid) { s.grid = buildGrid(s, terrain); s.cells.total = s.grid.total; }
+    if (!s.grid) { const g = from?.list[s.index].grid; s.grid = g ? copyGrid(g) : buildGrid(s, terrain); s.cells.total = s.grid.total; }
     return s.grid;
   }
 

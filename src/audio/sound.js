@@ -12,7 +12,7 @@ const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, la
   step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 }, punt: { gain: 0.75, near: 12 }, scream: { gain: 0.8, near: 18 },
   clank: { gain: 0.6, near: 5, gap: 0.05 }, scaffold: { gain: 0.45, near: 14, gap: 0.12 }, topple: { gain: 0.9, near: 26, gap: 0.12 }, finale: { gain: 1.3, near: 75 } };
 const UI = { tap: 0.4, back: 0.4, tick: 0.16, choose: 0.4, deploy: 0.6, nope: 0.35 };
-// The campus behind it all: a breeze and birds, on a loop. PAD: seconds of the loop repeated at each end of its file, so the join is never at the edge
+// The campus behind it all: a soft breeze, on a loop. PAD: seconds of the loop repeated at each end of its file, so the join is never at the edge
 const AIR = 0.8, PAD = 1;
 const TITLE = { gain: 0.7, start: 2, length: 48 }; // the march repeats after 48 s; two more seconds of it stand either side, so the join is never at the edge of the file
 const VOICES = 26, RUMBLES = 4, FIRES = 3;

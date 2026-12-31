@@ -14,7 +14,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
     if (name === 'choose' && from !== 'choose') { back.choose = from === 'pause' ? 'pause' : 'welcome'; loadFilms(); }
     if (name === 'deploy' && from !== 'deploy') back.deploy = from === 'pause' || from === 'play' ? from : 'choose';
     for (const [k, el] of Object.entries(pages)) el.hidden = k !== name;
-    titleLoop(name === 'welcome');
+    titleLoop(name === 'welcome'); if (name === 'welcome') sound.title(true); else if (name !== 'choose') sound.title(false); // the march carries on while you choose a side
     if (name === 'deploy') openDeploy(); if (name === 'pause') tally();
     if (name === 'play') document.activeElement?.blur(); else if (pages[name]) $(first[name], pages[name]).focus({ preventScroll: true });
     changed(name);

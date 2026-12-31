@@ -195,7 +195,7 @@ async function start() {
   }
   ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
-  await status(''); $('#start').hidden = false; $('#start').focus();
+  await status(''); sound.title(true); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
     window.campus = { sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);

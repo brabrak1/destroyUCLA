@@ -25,3 +25,5 @@ Facade styles and landmark window layouts are by eye, not surveyed. Buildings wi
 ## Fight songs
 
 The short fight songs on the side-select films are excerpts from recordings owned by others, credited on the game's credits page. To take them out, delete `src/audio/songs/` (or one file in it) and build again: the films play with their sound effects alone, and the credits entry goes too. Nothing else needs to change. The files stay in git history until that is rewritten.
+
+The title music, `public/sounds/title.m4a`, uses no recording of either song: it is a new march on their two melodies, played with the CC0 samples of VSCO 2 Community Edition. It is one 48-second loop with two spare seconds at each end (`TITLE` in `src/audio/sound.js`). Delete the file and the title screen is silent.

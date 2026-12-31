@@ -89,6 +89,8 @@ export function createSound({ events, tools, fires, surface }) {
   events.on('demolished', ({ structure: s }) => {
     const size = Math.min(1, Math.log10(1 + s.cells.falling) / 4), b = s.place, h = start('finale', { at: { x: b.x, y: b.y, z: b.z }, rate: (1.25 - 0.4 * size) * vary(0.03), gain: 0.55 + 0.45 * size, must: true }); if (h) { finals.set(s, ctx.currentTime + 2); const f = falls.get(s); if (f) f.final = true; }
   });
+  // The letters of a sign: the loose ones clatter down one by one, the rest click into place
+  events.on('sign', ({ swapped, at }) => { for (let i = 0; i < 6; i++) start('block', { at, delay: swapped ? 0.75 + i * 0.09 : 0.1 + i * 0.09, rate: vary(0.2) + 0.5, gain: 0.8, mix: { ...MIX.block, gap: 0 } }); for (let i = 0; i < 3; i++) start('snap', { at, delay: (swapped ? 1.35 : 0.35) + i * 0.09, rate: 0.9 + i * 0.12, mix: { ...MIX.snap, gap: 0 } }); });
   // Scaffolding: every level clicks together, or comes apart a little lower, and the whole tower clatters down
   const mast = (c, y) => ({ x: c.x, y: c.base + y * SCAFFOLD.level, z: c.z });
   events.on('scaffold', ({ scaffold: c }) => start('scaffold', { at: mast(c, c.levels), rate: (c.state === 'packing' ? 0.82 : 1) * vary(0.05) }));

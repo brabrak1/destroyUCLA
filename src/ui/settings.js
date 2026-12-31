@@ -1,6 +1,6 @@
 // The player's own settings, kept in this browser. The dialog also lists the controls.
 const KEY = 'destroy-ucla/settings', DEFAULTS = { mouse: 5, fov: 62, names: true, feed: true, volume: 8, sound: true, effects: true };
-const CONTROLS = [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Mouse', 'Aim, hold to use a tool'], ['1 2 3', 'Choose a tool, again to put it away'], ['F', 'Kick a rival'], ['H', 'Show or hide events'], ['J', 'Jetpack: Space up, C down, Shift fast'], ['M', 'Deploy map'], ['T', 'Switch sides'], ['L', 'Building names on or off'], ['N', 'Sound on or off'], ['Esc', 'Pause']];
+const CONTROLS = [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Mouse', 'Aim, hold to use a tool'], ['1 2 3', 'Choose a tool, again to put it away'], ['F', 'Kick a rival'], ['E', 'Use what is in front of you'], ['H', 'Show or hide events'], ['J', 'Jetpack: Space up, C down, Shift fast'], ['M', 'Deploy map'], ['T', 'Switch sides'], ['L', 'Building names on or off'], ['N', 'Sound on or off'], ['Esc', 'Pause']];
 
 export function createSettings(changed) {
   const dialog = document.querySelector('#settings'), field = (name) => dialog.querySelector(`[name=${name}]`), value = { ...DEFAULTS };

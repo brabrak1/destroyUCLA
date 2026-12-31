@@ -18,6 +18,8 @@ const meet = (off, back) => { let u = 10; for (let i = 0; i < 9; i++) u = east(n
 const NE = meet(0, 0), IN = meet(SIDE, FRONT), LOW = meet(3, 4.5);
 const GLYPHS = { W: ['#   #', '#   #', '# # #', '## ##', '#   #'], A: [' ## ', '#  #', '####', '#  #', '#  #'], S: ['####', '#   ', '####', '   #', '####'], E: ['###', '#  ', '## ', '#  ', '###'], R: ['### ', '#  #', '### ', '# # ', '#  #'], M: ['#   #', '## ##', '# # #', '#   #', '#   #'], N: ['#  #', '## #', '# ##', '#  #', '#  #'], F: ['###', '#  ', '## ', '#  ', '#  '], O: ['####', '#  #', '#  #', '#  #', '####'], T: ['###', ' # ', ' # ', ' # ', ' # '], B: ['### ', '#  #', '### ', '#  #', '### '], L: ['#  ', '#  ', '#  ', '#  ', '###'], C: ['####', '#   ', '#   ', '#   ', '####'] };
 
+const ROWS = [{ e: 0.098, y: -16.75, s: 0.68 }, { e: 0.064, y: -17.32, s: 0.68 }]; // the plaque's two lines: size of a square, foot, left end
+
 export function buildWasserman(mesh, d) {
   const b = builderFor(mesh, d), dir = (n) => [n[0] * b.cos + n[2] * b.sin, n[1], -n[0] * b.sin + n[2] * b.cos], style = (s) => KIND.facade + STYLE_NAMES.indexOf(s);
   const field = style('wassermanGlass'), fins = style('wassermanFins'), base = style('wassermanBase');
@@ -78,7 +80,7 @@ export function buildWasserman(mesh, d) {
   wall(g(S), LOW, FOOT, BOT, ...brick, [red(3, 8.6), [9.4, 12, GROUND, -16, KIND.glass, PALE], [13.5, 22, GROUND, BOT - 0.15, base, GLASS], [22, 34, GROUND, BOT - 0.15, base, GLASS], [34, 48.5, GROUND, BOT - 0.15, base, GLASS], door(50, 51.4), red(60, 66)]);
   const Ln = plane(LOW, nwLow).l, A = plane(LOW, nwLow); wall(LOW, nwLow, FOOT, BOT, ...brick, [red(0.3, 5.7, FOOT, -17.55), [0.3, 0.45, -17.55, -16.1, KIND.brick, RED], [0.45, 5.7, -17.55, -16.1, KIND.stone, PLAQUE], red(0.3, 5.7, -16.1, -15.2), light(0, 5.9), [6, 14.6, GROUND, -13.35, base, GLASS], light(14.8, Ln)]);
   for (const s of [9.3, 10.4, 11.5]) piece(A, s - 0.07, s + 0.07, GROUND, -16.1, KIND.plain, PALE, 0.08); piece(A, 9.23, 11.57, -16.1, -15.95, KIND.plain, PALE, 0.08); // the doors
-  ['WASSERMAN', 'FOOTBALL CENTER'].forEach((text, i) => { const e = [0.098, 0.064][i], y = [-16.75, -17.32][i]; let o = 0.68; for (const c of text) { const k = GLYPHS[c]; k?.forEach((row, r) => { for (const m of row.matchAll(/#+/g)) piece(A, o + m.index * e, o + (m.index + m[0].length) * e, y + (4 - r) * e, y + (5 - r) * e, KIND.plain, INK, 0.08); }); o += ((k?.[0].length ?? 2) + 1) * e; } });
+  { const { e, y, s } = ROWS[1]; let o = s; for (const c of 'FOOTBALL CENTER') { const k = GLYPHS[c]; k?.forEach((row, r) => { for (const m of row.matchAll(/#+/g)) piece(A, o + m.index * e, o + (m.index + m[0].length) * e, y + (4 - r) * e, y + (5 - r) * e, KIND.plain, INK, 0.08); }); o += ((k?.[0].length ?? 2) + 1) * e; } } // the name above it is .sign below: its letters move
   { const off = (p, k) => [p[0] - A.n[0] * k, p[1] - A.n[2] * k], tip = [LOW[0] + 6.4, LOW[1] + 6.4 * 0.12285]; prism([tip, LOW, off(LOW, 1), off(tip, 1)], FOOT, -15.4, DARK, { kind: KIND.brick, top: BEIGE }); } // the wall between plaza and field
 
   // ---- south porch, with a red brick entrance let into it
@@ -97,4 +99,16 @@ buildWasserman.interior = () => {
   };
   up.forEach(([y, top], k) => { line(-5.2, -34, -5.2, S - 1, y, top, 8); for (let v = -26; v < S - 2; v += k > 0 ? 8 : 12) { walls.push([W + 2, v, -5.2, v, y, top]); line(-5.2, v, east(v) - 2, v, y, top, 16); } });
   return { floors: [GROUND + 0.3, LEDGE, UPPER, ROOF], walls, columns: [], floorColor: C('#8E8F90').toArray(), wallColor: C('#DAD7CF').toArray() };
+};
+
+// WASSERMAN on the plaque as loose letters (sim/sign.js, render/sign.js). s, y: middle of a letter along the wall and in height;
+// to: where it stands when rearranged, null for a letter that is left over; bars: its boxes round that middle
+buildWasserman.sign = (d) => {
+  const [cx, cz] = d.center, cos = Math.cos(d.angle), sin = Math.sin(d.angle), out = ([u, v]) => [cx + u * cos - v * sin, cz + u * sin + v * cos];
+  const p = out(LOW), q = out([W + 1, north(W + 1) + 4.5]), l = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], { e: size, y, s } = ROWS[0], keep = [1, 2, 3]; let o = s, to = s;
+  const letters = [...'WASSERMAN'].map((char, i) => {
+    const rows = GLYPHS[char], w = rows[0].length * size, bars = rows.flatMap((row, r) => [...row.matchAll(/#+/g)].map((m) => [m.index * size - w / 2, (m.index + m[0].length) * size - w / 2, (1.5 - r) * size, (2.5 - r) * size]));
+    const c = { char, s: o + w / 2, y: y + 2.5 * size, to: null, bars }; o += w + size; if (keep.includes(i)) { c.to = to + w / 2; to += w + size; } return c;
+  });
+  return { p, e, n: [-e[1], e[0]], letters };
 };

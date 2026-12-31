@@ -9,6 +9,7 @@
 //     use, kit    what it is for, and how its inside is laid out and furnished (build/uses.js)
 //     place       { x, y, z, angle }       y = measured ground height at the base; angle = main wall direction
 //     top, groundHigh, heightSource        measured roof top, and where the height came from
+//     sign        letters that can be rearranged (sim/sign.js), on one building only
 //     footprint, parts                     outline and roof levels
 //     tris        { position, normal, color }   its slice of the detailed mesh (world metres)
 //     grid        null until first needed, then the cells (see voxels.js)

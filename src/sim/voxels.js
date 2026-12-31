@@ -6,7 +6,7 @@
 // The cut shader (render/materials.js) uses the same rule, so what is drawn, what
 // can be hit and what blocks walking always agree.
 // Inside the shell, floors and partition walls are filled in, so a hole shows rooms.
-import { CELL } from '../config.js';
+import { CELL, FOUNDATION } from '../config.js';
 import { kitOf, layout } from './layouts.js';
 
 export const PUSH = 0.2;
@@ -116,7 +116,7 @@ export function buildGrid(s, terrain) {
   if (!plan) for (const q of [0.97, 0.75, 0.5, 0.25]) { from = under.length ? Math.max(0, Math.round((under[Math.floor(under.length * q)] - y0) / c)) : 0; if (tops.filter((t) => t >= from + 2).length > tops.length * 0.7) break; }
   const rooms = plan ? null : layout(base, { nu, nv, ny, c, from });
   const inner = new Uint8Array(n); // 1 = air inside, 2 = a floor or partition: drawn only once a hole shows it
-  let total = 0;
+  let total = 0, footing = 0;
   const anchors = [], segU = Math.ceil(nu / 4), segV = Math.ceil(nv / 4), segY = Math.ceil(ny / 4);
   const segTotal = new Uint8Array(segU * segV * segY);
   for (let iy = 0, k = 0; iy < ny; iy++) for (let iv = 0; iv < nv; iv++) for (let iu = 0; iu < nu; iu++, k++) {
@@ -129,11 +129,11 @@ export function buildGrid(s, terrain) {
     if (!hp[k]) continue;
     const g = ground[iu + nu * iv];
     if (y0 + (iy + 0.5) * c < g + 0.35 || iy === 0) anchors.push(k);
-    if (y0 + (iy + 1) * c > g + 0.05) { total++; segTotal[(iu >> 2) + segU * ((iv >> 2) + segV * (iy >> 2))]++; }
+    if (y0 + (iy + 1) * c > g + 0.05) { total++; if (y0 + (iy + 0.5) * c < g + FOUNDATION.height) footing++; segTotal[(iu >> 2) + segU * ((iv >> 2) + segV * (iy >> 2))]++; }
   }
   return {
-    u0, v0, y0, c, nu, nv, ny, layer, n, ca, sa, cx, cz, hp, color, clip, skin, inner, plaster: wc, ground, total, anchors: Int32Array.from(anchors),
-    segU, segV, segTotal, segAlive: segTotal.slice(), offset: -1, seen: null, stamp: 0,
+    u0, v0, y0, c, nu, nv, ny, layer, n, ca, sa, cx, cz, hp, color, clip, skin, inner, plaster: wc, ground, total, footing, anchors: Int32Array.from(anchors),
+    segU, segV, segTotal, segAlive: segTotal.slice(), offset: -1,
   };
 }
 
@@ -158,6 +158,16 @@ function readPlan(P, g) {
 export const toLocal = (g, x, z) => { const dx = x - g.cx, dz = z - g.cz; return [dx * g.ca + dz * g.sa, -dx * g.sa + dz * g.ca]; };
 export const toWorld = (g, u, v) => [g.cx + u * g.ca - v * g.sa, g.cz + u * g.sa + v * g.ca];
 export const segmentOf = (g, k) => { const r = k % g.layer; return ((r % g.nu) >> 2) + g.segU * ((((r / g.nu) | 0) >> 2) + g.segV * (((k / g.layer) | 0) >> 2)); };
+// On the ground floor, see FOUNDATION; grid.footing counts them
+export const isFooting = (g, k) => g.y0 + (((k / g.layer) | 0) + 0.5) * g.c < g.ground[k % g.layer] + FOUNDATION.height;
+// Share of a structure's life that is gone, 0 to 1: its missing blocks, and more for those of the ground floor
+export const lifeLost = ({ cells: c, grid: g }) => (c.total ? 1 - (1 - c.missing / c.total) * (1 - (g?.footing ? (FOUNDATION.share * c.footing) / g.footing : 0)) : 0);
+// A fresh copy of undamaged cells. Only what play changes is copied, the rest is shared
+export const copyGrid = (g) => ({ ...g, hp: g.hp.slice(), segAlive: g.segTotal.slice(), offset: -1 });
+// Fingerprints, to tell whether two copies of a structure are the same: stateOf of what is broken or hurt, shapeOf of which cells there are at all
+const mix = (h, n) => Math.imul(h ^ n, 16777619) >>> 0;
+export function stateOf({ hp, n }) { let h = 2166136261; for (let k = 0; k < n; k++) { const v = hp[k]; if (v && v !== 255) h = mix(mix(h, k), v); } return h; }
+export function shapeOf(g) { if (g.shape === undefined) { let h = mix(2166136261, g.n); for (let k = 0; k < g.n; k++) if (g.hp[k]) h = mix(h, k); g.shape = h; } return g.shape; }
 // Under the ground: never destroyed, never counted
 export const buried = (g, k) => g.y0 + (((k / g.layer) | 0) + 1) * g.c <= g.ground[k % g.layer] + 0.05;
 

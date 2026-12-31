@@ -1,8 +1,8 @@
-// The way to finish a building off. Once half of it is gone a few weak points show, more on a bigger building, low down where a pickaxe
+// The way to finish a building off. Once half of its life is gone (see lifeLost) a few weak points show, more on a bigger building, low down where a pickaxe
 // can reach them. When Trojans have hit every one, with any weapon, all that is left comes down.
 // Events: 'exposed' { structure, points }, 'weakhit' { structure, point, actor, left }, 'demolished' { structure, actor }
 import { WEAK } from '../config.js';
-import { cellCenter, buried } from './voxels.js';
+import { cellCenter, buried, lifeLost } from './voxels.js';
 
 const LOOK = 0.5; // seconds between looks at the damaged buildings
 
@@ -10,7 +10,6 @@ export function createWeakPoints({ destruction, collision, terrain, events }) {
   const all = new Map(); // structure -> { points: [{ k, x, y, z, hit }], down }  down: finished off, and not yet rebuilt far enough to do it again
   let since = 0;
   const count = (s) => 1 + WEAK.sizes.filter((n) => s.cells.total >= n).length;
-  const share = (s) => s.cells.missing / (s.cells.total || 1);
 
   // Places on what still stands: { k, x, y, z } on the face of the block. The good ones are at arm's height with room to stand in front
   function places(s) {
@@ -49,12 +48,12 @@ export function createWeakPoints({ destruction, collision, terrain, events }) {
 
   function update(dt) {
     if ((since += dt) < LOOK) return; since = 0;
-    for (const [s, w] of all) if (share(s) < WEAK.gone) all.delete(s); // rebuilt far enough to hold again
+    for (const [s, w] of all) if (lifeLost(s) < WEAK.gone) all.delete(s); // rebuilt far enough to hold again
       else if (!s.cells.falling && w.points.some((p) => !p.hit && s.grid.hp[p.k] < 2)) { // its block fell or burnt: the weak point is now the nearest place that stands
         const from = places(s); if (!from.length) { w.points = []; continue; }
         for (const p of w.points) if (!p.hit && s.grid.hp[p.k] < 2) { let best = null, d = Infinity; for (const q of from) { const e = Math.hypot(p.x - q.x, p.z - q.z); if (e < d && !w.points.some((o) => o.k === q.k)) { d = e; best = q; } } if (best) Object.assign(p, { k: best.k, x: best.x, y: best.y, z: best.z }); }
       }
-    for (const s of destruction.damaged) if (!s.cells.falling && share(s) >= WEAK.at && !all.get(s)?.down && !all.get(s)?.points.length) { // not in the middle of a fall
+    for (const s of destruction.damaged) if (!s.cells.falling && lifeLost(s) >= WEAK.at && !all.get(s)?.down && !all.get(s)?.points.length) { // not in the middle of a fall
       const points = choose(s); if (!points.length) continue; all.set(s, { points, down: false }); events.emit('exposed', { structure: s, points });
     }
   }

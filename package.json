@@ -5,15 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server/index.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
+    "check:net": "node scripts/check-net.mjs", "check:bots": "node scripts/check-bots.mjs",
+    "bench:net": "node scripts/bench-net.mjs",
     "map": "node scripts/progress-map.mjs",
     "data": "cd pipeline && .venv/bin/python process.py"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^6.0.2",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "vite": "^8.4.0"

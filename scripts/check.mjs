@@ -1,5 +1,6 @@
 // Headless checks of the data and the simulation. Run: npm run check
 import { loadWorld } from './world.mjs';
+import { lifeLost, copyGrid } from '../src/sim/voxels.js';
 import { createEvents } from '../src/sim/events.js';
 import { createDestruction } from '../src/sim/destruction.js';
 import { createCollision } from '../src/sim/collision.js';
@@ -9,7 +10,7 @@ import { createPaths } from '../src/sim/paths.js';
 import { createFires } from '../src/sim/fire.js';
 import { createRepairs } from '../src/sim/repair.js';
 import { createScaffolds } from '../src/sim/scaffolds.js';
-import { TOOLS } from '../src/config.js';
+import { TOOLS, RAIDERS, BUILDERS } from '../src/config.js';
 import { createWeakPoints } from '../src/sim/weakpoints.js';
 import { createTools } from '../src/sim/tools.js';
 import { furnish } from '../src/sim/rooms.js';
@@ -108,12 +109,19 @@ ok('teams cannot use each other\'s tools', tools.use(ucla, 'missile', eye, north
   for (const s of L.filter((o, i) => i % 9 === 0 || o === royce)) {
     log.length = 0; const g = s.grid, standing = []; for (let k = g.n - 1; k >= 0; k--) if (g.hp[k] > 1 && g.y0 + (((k / g.layer) | 0) + 1) * g.c > g.ground[k % g.layer] + 0.05) standing.push(k); // from the top down, as if shot away
     destruction.burn(s, standing.slice(0, Math.floor(s.cells.total * 0.45)), usc); settle(); weak.update(1); const early = weak.left(s); destruction.burn(s, standing.filter((k) => g.hp[k] > 1).slice(0, Math.ceil(s.cells.total * 0.51) - s.cells.missing), usc); settle(); weak.update(1);
-    const w = weak.all.get(s), n = w?.points.length ?? 0; counts.push([s.cells.total, n]); if (early && s.cells.missing < s.cells.total * 0.5) bad.push(`${s.name} early`); if (!n) { bad.push(`${s.name} none`); fix(s); continue; }
+    const w = weak.all.get(s), n = w?.points.length ?? 0; counts.push([s.cells.total, n]); if (early && lifeLost(s) < 0.5) bad.push(`${s.name} early`); if (!n) { bad.push(`${s.name} none`); fix(s); continue; }
     const list = [...w.points]; points += n; for (const [i, p] of list.entries()) { const high = p.y - terrain.heightAt(p.x, p.z); if (high < 3.6) within++; if (!p.hit) destruction.blast(p, TOOLS[['pickaxe', 'rpg', 'missile'][i % 3]].radius, 420, usc, 'x'); }
     settle(); if (s.cells.missing !== s.cells.total || log.at(-1) !== 'demolished' || !same(s)) bad.push(`${s.name} ${s.cells.missing}/${s.cells.total}`); weak.update(1); if (weak.left(s)) bad.push(`${s.name} again`); fix(s); if (weak.all.has(s) || s.cells.missing) bad.push(`${s.name} kept`);
   }
   for (const s of [...destruction.damaged]) fix(s); counts.sort((a, b) => a[0] - b[0]);
   ok('hitting every weak point brings the whole building down', !bad.length, bad.slice(0, 5).join('; ') || `${counts.length} buildings`); ok('bigger buildings have more weak points, 1 to 6', counts[0][1] === 1 && counts.at(-1)[1] === 6 && counts.every((c) => c[1] >= 1 && c[1] <= 6), counts.map((c) => c[1]).join(' ')); ok('nearly all are low enough for a pickaxe', within / points > 0.9, `${within} of ${points}`);
+}
+{ // The ground floor counts for more: the same hit costs more life there, and repairs give it all back
+  const put = (s) => { settle(); for (let i = 0; i < 40 && destruction.damaged.has(s); i++) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); } }, out = {}; let wrong = 0; for (const s of [...destruction.damaged]) put(s);
+  for (const tool of ['pickaxe', 'rpg', 'missile']) { const sum = [0, 0, 0, 0]; let n = 0; for (const s of L.filter((o) => o.box.y1 - o.box.y0 > 20)) {
+    const hit = (up) => { const x = s.box.x1 + 1, z = (s.box.z0 + s.box.z1) / 2, h = collision.raycast({ x, y: terrain.heightAt(x, z) + up, z }, { x: -1, y: 0, z: 0 }, 60); if (h?.structure !== s) return null; destruction.blast({ x: h.point.x - 0.3, y: h.point.y, z }, TOOLS[tool].radius, TOOLS[tool].damage, usc, tool); settle(); const r = [s.cells.missing / s.cells.total, lifeLost(s)]; for (const o of [...destruction.damaged]) put(o); if (s.cells.footing || lifeLost(s)) wrong++; return r; };
+    const a = hit(1.5), b = hit(TOOLS[tool].radius + 5); if (a?.[0] && b?.[0]) { n++; [...a, ...b].forEach((v, i) => { sum[i] += v; }); } } out[tool] = [...sum.map((v) => (100 * v) / n), n]; }
+  ok('a hit at the ground floor costs more life than the same blocks higher up', !wrong && Object.values(out).every(([a, b, c, d, n]) => n > 9 && b / a > 1.5 * (d / c)), Object.entries(out).map(([t, [a, b, c, d]]) => `${t} ${a.toFixed(2)}% of blocks, ${b.toFixed(2)}% of life; high ${c.toFixed(2)}%, ${d.toFixed(2)}%`).join('. '));
 }
 { // Trojans against scaffolding
   const put = () => { const c = scaffolds.add(scaffolds.room(royce, { x: 26, z: -10 })); c.levels = 2; return c; }, aim = (c, far, h) => [{ x: c.x + c.nx * far, y: c.base + h, z: c.z + c.nz * far }, { x: -c.nx, y: 0, z: -c.nz }];
@@ -133,6 +141,29 @@ let lit = 0; roll.next = null; for (let i = 0; i < 2000; i++) { events.emit('cel
   const hit = { actor: crew(1)[0], mover: createMover(collision, terrain, inside), flung: 0, onFlung() { this.flung++; } }; hit.mover.place(3, 20); npcs.players.push(hit); for (const n of npcs.all) n.active = false; const foe = npcs.add('usc', 0, 30, 30);
   destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); let t = 0; for (; t < 40 && !hit.flung; t += 1 / 30) { if (!repairs.needs(royce)) { destruction.blast({ x: 4, y: 4, z: -16 }, 12, 420, usc, 'x'); settle(); } repairs.join(royce, hit.actor, hit.mover.state); npcs.update(1 / 30, hit.mover.state); tools.update(1 / 30); repairs.update(1 / 30); destruction.update(1 / 30); }
   ok('a raider kicks you off a repair', hit.flung === 1 && !repairs.working(hit.actor) && hit.mover.state.flung > 0, `after ${t.toFixed(1)} s`); foe.active = false; npcs.players.length = 0; settle(); mend(crew(2));
+}
+{ // a raider keeps at one building, along its walls, until a repair team comes
+  for (const n of npcs.all) n.active = false; const mates = crewA.members, foe = npcs.add('usc', 1, 30, 60), spots = new Set(); foe.wait = 0; let post = null, strayed = 0, t = 0; const go = (secs, until = () => false) => { for (const end = t + secs; t < end && !until(); t += 1 / 20) { npcs.update(1 / 20, { x: 0, y: 0, z: 0 }); repairs.update(1 / 20); destruction.update(1 / 20); tools.update(1 / 20); if (foe.post) { post ??= foe.post; if (foe.post !== post) strayed++; if (foe.busy) spots.add(`${Math.round(foe.mover.state.x / 4)} ${Math.round(foe.mover.state.z / 4)}`); } } };
+  for (const o of npcs.teams) { o.target = null; o.site = null; o.wait = 1e9; o.regroup = null; } go(150); const lost = post?.cells.missing; ok('a raider keeps at the same building, moving along its walls', post && !strayed && spots.size >= 3 && lost > 20, `${post?.name}: ${lost} blocks from ${spots.size} places`);
+  foe.onFlung(); go(12, () => foe.busy); ok('kicked away, it comes back to it', foe.post === post);
+  for (const n of mates) { n.active = true; n.on = null; } crewA.wait = 0; const from = t; go(400, () => foe.post !== post); const near = Math.min(...mates.map((n) => registry.distanceTo(post, n.mover.state.x, n.mover.state.z))); go(6); ok('it leaves when a repair team gets there, for another building', crewA.target === post && near < 13 && foe.post !== post, `after ${Math.round(t - from)} s, on to ${foe.post?.name}`);
+  foe.active = false; for (const o of npcs.teams) o.wait = 1; for (const n of npcs.all) n.active = n.team === crewA || n.team === crewB; for (const s of [...destruction.damaged]) if (s !== royce) { const l = []; for (let k = 0; k < s.grid.n; k++) if (s.grid.hp[k] && s.grid.hp[k] < 255) l.push(k); destruction.rebuild(s, l, ucla); } live(5); for (const n of npcs.all) n.active = false;
+}
+{ // the quick look at what lost its hold finds the same as going over the whole building
+  let off = 0, fell = 0, rounds = 0, seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (const name of ['Royce Hall', 'Bunche Hall', 'Powell Library', 'Haines Hall']) {
+    const g = copyGrid(registry.ensureGrid(L.find((s) => s.name === name))); for (let k = 0; k < g.n; k++) if (g.hp[k]) g.hp[k] = 255; const held = new Set(g.anchors); for (const k of destruction.loose(g)) g.hp[k] = 1;
+    for (let i = 0; i < 40; i++) {
+      let c = 0; do c = Math.floor(rnd() * g.n * (i % 2 ? 1 : 0.4)); while (g.hp[c] < 2); const R = 2 + Math.floor(rnd() * 6), r = c % g.layer, iu = r % g.nu, iv = (r - iu) / g.nu, iy = (c / g.layer) | 0, broke = [];
+      for (let y = Math.max(0, iy - R); y <= Math.min(g.ny - 1, iy + R); y++) for (let v = Math.max(0, iv - R); v <= Math.min(g.nv - 1, iv + R); v++) for (let u = Math.max(0, iu - R); u <= Math.min(g.nu - 1, iu + R); u++) { const k = u + g.nu * v + g.layer * y; if (g.hp[k] > 1 && !held.has(k)) { g.hp[k] = 1; broke.push(k); } }
+      const quick = destruction.loose(g, broke), whole = destruction.loose(g); if (quick.join() !== whole.join()) off++; fell += whole.length; rounds++; for (const k of whole) g.hp[k] = 1;
+    }
+  }
+  ok('the quick check of what still holds agrees with the thorough one', !off && fell > 100, `${rounds} holes, ${fell} blocks left hanging, ${off} times different`);
+}
+{ // everybody starts all over campus, as many in every quarter
+  const all = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events: createEvents() }); all.populate(); const gap = (l) => Math.min(...l.map((a, i) => Math.min(...l.filter((_, j) => j !== i).map((b) => Math.hypot(a.mover.state.x - b.mover.state.x, a.mover.state.z - b.mover.state.z))))), foes = all.all.filter((n) => !n.team), leads = all.teams.map((o) => o.members[0]), per = (l) => [0, 1, 2, 3].map((q) => l.filter((n) => all.quarter(n.mover.state.x, n.mover.state.z) === q).length);
+  ok('bots start spread over campus, as many in every quarter', new Set(per(foes)).size === 1 && new Set(per(leads)).size === 1 && foes.length === RAIDERS.count && all.all.length === RAIDERS.count + BUILDERS.count && gap(leads) > 80 && gap(foes) > 50, `${per(leads).join('/')} teams at least ${Math.round(gap(leads))} m apart, ${per(foes).join('/')} raiders ${Math.round(gap(foes))} m`);
 }
 { // builder bots have to be beside the flames
   const b = royce.box, west = { x: b.x0 + 3, y: 4, z: (b.z0 + b.z1) / 2 }, bot = crew(1, 'npc'), n = () => fires.all.get(royce)?.burning.size ?? 0; fires.ignite(royce, west, usc); const had = n(); let sprayed = 0, wrongSide = 0; const heard = (e) => { sprayed++; if (Math.hypot(e.point.x - e.from.x, e.point.z - e.from.z) > 21) wrongSide++; }; events.on('spray', heard);

@@ -1,7 +1,8 @@
 // What is happening where: which buildings are being attacked or rebuilt right now, and by how many. Reads the simulation, never changes it.
 const FRESH = 20; // seconds a hit still counts as an attack
+import { lifeLost } from '../sim/voxels.js';
 const people = (n, who) => `${n ? n : 'no'} ${who}${n === 1 ? '' : 's'}`;
-export const standing = (s) => (s.cells.total ? Math.floor(100 * (1 - s.cells.missing / s.cells.total)) : 100);
+export const standing = (s) => Math.floor(100 * (1 - lifeLost(s)));
 
 export function createSituation({ destruction, fires, npcs, events, stats }) {
   const hits = new Map(); // structure -> actor id -> when

@@ -158,31 +158,15 @@ def ui(rng,kind):
 
 # ---- the campus behind it all: a long stereo loop, built round a circle so that it has no seam
 class Air:
-    def __init__(s,rng,length): s.rng,s.s,s.n=rng,length,int(length*SR); s.x=np.zeros((s.n,2)); s.wet=np.zeros((s.n,2))
-    def put(s,y,at,pan=0.,g=1.,far=.5): i=(int(at*SR)+np.arange(len(y)))%s.n; y=S.stereo(y*g,pan); np.add.at(s.x,i,y*(1-far)); np.add.at(s.wet,i,y*far)
+    def __init__(s,rng,length): s.rng,s.s,s.n=rng,length,int(length*SR); s.x=np.zeros((s.n,2))
     def turn(s,rate): # a smooth wander that ends where it began
         k=max(2,int(rate*s.s)); p=s.rng.uniform(-1,1,k); i=np.arange(s.n)*k/s.n; a=i.astype(int); w=(1-np.cos((i-a)*np.pi))/2; return p[a%k]*(1-w)+p[(a+1)%k]*w
     def bed(s,lo,hi,g,rate,depth): # wide noise
         over=SR
         for c in (0,1): y=band(noise(s.rng,np.zeros(s.n+over)),lo,hi); w=np.sqrt(np.linspace(0,1,over)); z=y[:s.n].copy(); z[:over]=z[:over]*w+y[s.n:]*w[::-1]; s.x[:,c]+=g*z/z.std()*.2
         m=1+depth*s.turn(rate); s.x*=m[:,None]
-    def done(s,tail=1.6,dull=4200.):
-        m=int(tail*SR); r=s.rng.standard_normal((m,2))*exp(-np.arange(m)/SR/(tail/5))[:,None]; r=np.stack([low(r[:,c],dull,1) for c in (0,1)],1); r/=np.sqrt((r**2).sum(0)); return s.x+np.fft.irfft(np.fft.rfft(s.wet,axis=0)*np.fft.rfft(r,s.n,axis=0),s.n,axis=0)
-def bird(rng,kind): # one phrase
-    x=np.zeros(int(2.2*SR)); at=0.
-    if kind==0: # a robin-like run of slurred whistles
-        for _ in range(rng.integers(4,8)): d=rng.uniform(.09,.2); u=T(d); f=rng.uniform(2300,3600); put(x,tone(f+rng.uniform(-700,700)*np.sin(np.pi*u/d*rng.choice([1,1.5])))*np.sin(np.pi*u/d)**.7,at,rng.uniform(.6,1)); at+=d+rng.uniform(.03,.1)
-    elif kind==1: # a sparrow: two clear notes and a trill
-        f=rng.uniform(3300,4200)
-        for r in (1,.84): u=T(.16); put(x,tone(np.full(len(u),f*r))*np.sin(np.pi*u/.16)**.6,at,.8); at+=.2
-        for _ in range(9): u=T(.04); put(x,tone(curve(u,(0,f*1.25),(.04,f*.8)))*np.sin(np.pi*u/.04),at,.6); at+=.058
-    else: # chips
-        for _ in range(rng.integers(2,5)): u=T(.05); put(x,tone(curve(u,(0,5200),(.012,6100),(.05,3900)))*np.sin(np.pi*u/.05),at,.7); at+=rng.uniform(.13,.3)
-    return x[:int(min(2.2,at+.1)*SR)]
-def quad(rng): # a sunny, empty campus: air in the trees and now and then a bird, near or far
-    a=Air(rng,30); a.bed(260,900,.16,.25,.5); b=Air(rng,30); b.bed(2200,5500,.045,.4,.75); a.x+=b.x; where=[(-.7,0),(.55,1),(.1,2),(.85,0),(-.35,1)]
-    for i,at in enumerate(np.linspace(0,30,6,endpoint=False)+rng.uniform(0,3,6)): pan,k=where[rng.integers(5)]; a.put(peak(bird(rng,k)),at,pan,rng.uniform(.09,.24),rng.uniform(.35,.75))
-    return a.done(1.3,6500)
+def quad(rng): # a sunny, empty campus: air in the trees
+    a=Air(rng,30); a.bed(260,900,.16,.25,.5); b=Air(rng,30); b.bed(2200,5500,.045,.4,.75); return a.x+b.x
 AIR=(('air-quad',quad),); PAD=1. # seconds of the loop repeated at each end of the file
 
 SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),

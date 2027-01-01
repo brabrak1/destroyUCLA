@@ -36,7 +36,7 @@ import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createMinimap } from './ui/minimap.js';
 import { createSettings } from './ui/settings.js';
-import { createTips } from './ui/tips.js';
+import { createPamphlet } from './ui/pamphlet.js';
 import { createRhythm, LANES } from './sim/rhythm.js';
 import { createBeat } from './ui/beat.js';
 import { createShopPanel } from './ui/shop.js';
@@ -74,7 +74,7 @@ async function start() {
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
   const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), outposts = createOutposts(scene, events, camps, terrain), marks = createWeakShow(scene, events, weak), domes = createShieldShow(scene, events, shop), forms = createForms(scene, shop), site = createSiteCamera(camera, collision, terrain, events);
-  const hud = createHud({ stats, tools, events }), tips = createTips(events, !online), rhythm = createRhythm(), beat = createBeat(), sign = createSign({ registry, terrain, events }), plaque = createSignShow(scene, sign); // the letters are this page's own: online the others do not see them move
+  const hud = createHud({ stats, tools, events }), rhythm = createRhythm(), beat = createBeat(), sign = createSign({ registry, terrain, events }), plaque = createSignShow(scene, sign); // the letters are this page's own: online the others do not see them move
 
   // The player
   const wanted = []; // buildings somebody hit, whose cells are needed next
@@ -129,7 +129,7 @@ async function start() {
     if (!job) return; if (!playing) { leaveJob(); return; } rhythm.update(dt); const more = repairs.join(job, player.actor, player.mover.state, Infinity, rhythm.pace);
     if (more) rest = 2; else { site.finish(); rhythm.rest(); } if (!more && (rest -= dt) <= 0) leaveJob(); // a moment to look at the finished building
   }
-  function setFlying(on) { if (on && player.downed) { hud.say('Your jetpack is out until you land'); return; } player.flying = on; figure.jetpack(on); hud.flying(on); if (on) tips.flew(); hud.keys(on ? [['Space', 'up'], ['Shift', 'down'], ['Space twice', 'drop']] : null); }
+  function setFlying(on) { if (on && player.downed) { hud.say('Your jetpack is out until you land'); return; } player.flying = on; figure.jetpack(on); hud.flying(on); hud.keys(on ? [['Space', 'up'], ['Shift', 'down'], ['Space twice', 'drop']] : null); }
   function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); if (!id) { player.using = false; if (job) leaveJob(); ghosts.show(null, []); } } // null: empty-handed
   function goTo(s) { // stand on open ground beside it, looking at it
     let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
@@ -146,13 +146,13 @@ async function start() {
   const maps = { data, structures: registry.list, aerial: aerial.image, camps: camps.list, outposts, situation: createSituation({ destruction, fires, npcs, events, stats }) };
   const mini = createMinimap({ ...maps, people: () => [...npcs.all.filter((n) => n.active).map((n) => ({ x: n.mover.state.x, z: n.mover.state.z, team: n.actor.team })), ...[...(replica?.others.values() ?? [])].filter((p) => p.here).map((p) => ({ x: p.state.x, z: p.state.z, team: p.actor.team }))] });
   const screens = createScreens({
-    ...maps, nearest: registry.nearest, stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    ...maps, nearest: registry.nearest, stats, sound, guide: createPamphlet({ free: !online, camps: camps.list, buildings: registry.list.length, where: () => player.mover.state, close: () => screens.back() }), team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
     join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
     deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
-    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); else { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); touch.reset(); if (name !== 'welcome') touch.fill(); if (playing) lock(); else document.exitPointerLock?.(); },
+    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (!playing) { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); touch.reset(); if (name !== 'welcome') touch.fill(); if (name === 'guide') frame(0); /* the place you deployed to, behind it */ if (playing) lock(); else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
@@ -235,7 +235,7 @@ async function start() {
     if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); if ((storeSince += dt) > 0.1) { storeSince = 0; store.update(); hud.bought(store.bought()); } if (towers.update(dt)) stage.damaged(); if (plaque.update(dt)) stage.damaged(); if (outposts.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio(), named);
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure;
-    const shown = hud.showTarget(aim?.structure ?? null, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) { tips.update(dt); mini.update(dt, s, player.yaw); }
+    const shown = hud.showTarget(aim?.structure ?? null, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) mini.update(dt, s, player.yaw);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     hud.act(playing && !site.out && sign.near(s) ? (sign.swapped ? 'Put the letters back' : 'Rearrange the letters') : null);
     named = shown?.structure ?? null; return shown;
@@ -267,7 +267,7 @@ async function start() {
     else if (online) { world(dt); outposts.update(dt); } // the others play on while you look at a menu
     if (n % 2 === 0) prepare();
   }
-  ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });
+  ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause' || screens.now === 'guide') frame(0); });
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading
   const username = $('#username'), rename = () => { const name = cleanName(username.value); username.value = name; saveName(name); link?.send({ t: 'name', name }); }; username.value = (online && cleanName(query.get('name'))) || savedName(); username.placeholder = online ? link.welcome.name : 'For online games';
   username.onchange = rename; username.onkeydown = (e) => { if (e.key === 'Enter') { rename(); $('#start').focus(); } }; $('#who').hidden = false;

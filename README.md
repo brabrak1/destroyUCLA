@@ -26,6 +26,8 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 
 Click a damaged building as a Bruin and play a rhythm on A, S and D (`src/sim/rhythm.js`, `RHYTHM` in `src/config.js`). How well it goes sets how fast they rebuild. Online the page says how well, within limits the server sets.
 
+The first time anybody plays in a browser, a pamphlet explains the controls and the campus, in an edition for each side (`src/ui/pamphlet.js`, pictures in `public/guide`, made by `research/ui-mockups/pamphlet/ink.py`). After that it is in the pause menu.
+
 Players are paid a point for every block they destroy as Trojans or rebuild as Bruins, and spend them in the shop (B). Playing offline, everything in it is free. `SHOP` in `src/config.js` is the list; `src/sim/shop.js` sells, and says how to add an item. Items marked `soon` are shown but cannot be bought. Points last as long as the visit: loading the page again starts from nothing. Fireballs, the bulldozer, the Colossus and the repair crew are powers: one is in use at a time, for some seconds. Buying one again adds its time; another one waits with its clock stopped. Reinforcements are a busload of raiders that stay near the Trojan who bought them. `src/sim/powers.js` lets the big ones break what they walk into, `src/render/forms.js` and `src/render/mates.js` draw them. Nothing a bought thing destroys is paid for.
 
 ## Bots

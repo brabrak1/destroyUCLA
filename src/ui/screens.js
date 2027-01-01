@@ -1,4 +1,4 @@
-// The full-page screens: welcome, choose, film, deploy and pause. One is open at a time; 'play' means none is.
+// The full-page screens: welcome, choose, film, deploy, pause and the pamphlet. One is open at a time; 'play' means none is.
 import { createFilms, titleLoop, loadFilms } from './films.js';
 import { standing } from './situation.js';
 import { VIEW, TONE, paintCampus, outline, drawCamp, drawBus } from './campus-map.js';
@@ -7,22 +7,23 @@ const $ = (q, r = document) => r.querySelector(q), make = (tag, cls, text = '') 
 const FAMOUS = ['Royce Hall', 'Powell Library', 'Edwin W. Pauley Pavilion', 'Ackerman Union', 'Kerckhoff Hall', 'Bunche Hall'];
 
 // join(team) puts the player on a side; deploy({ building } or { x, z }) puts them on campus; openAt(x, z) is the nearest open ground or null
-export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, camps, outposts, situation, stats, sound, changed }) {
-  const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms(sound);
+export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, camps, outposts, situation, stats, sound, guide, changed }) {
+  const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause'), guide: $('#guide') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume', guide: '.go' }, films = createFilms(sound);
   let now = 'welcome', back = { choose: 'welcome', deploy: 'choose' };
   function open(name) {
+    if (name === 'play' && !guide.seen) name = 'guide'; // once, before the first game
     const from = now; now = name; if (from === 'play') sound.ui(name === 'pause' ? 'back' : 'tap');
     if (name === 'choose' && from !== 'choose') { back.choose = from === 'pause' ? 'pause' : 'welcome'; loadFilms(); }
     if (name === 'deploy' && from !== 'deploy') back.deploy = from === 'pause' || from === 'play' ? from : 'choose';
     for (const [k, el] of Object.entries(pages)) el.hidden = k !== name;
     titleLoop(name === 'welcome'); if (name === 'welcome') sound.title(true); else if (name !== 'choose') sound.title(false); // the march carries on while you choose a side
-    if (name === 'deploy') openDeploy(); if (name === 'pause') tally();
+    if (name === 'deploy') { openDeploy(); if (!guide.seen) guide.fetch(team()); } if (name === 'guide') { back.guide = from === 'pause' ? 'pause' : 'play'; guide.open(team(), from === 'pause'); } if (name === 'pause') tally();
     if (name === 'play') document.activeElement?.blur(); else if (pages[name]) $(first[name], pages[name]).focus({ preventScroll: true });
     changed(name);
   }
   $('#start').onclick = () => open('choose'); $('#unchoose').onclick = () => open(back.choose);
   for (const b of pages.choose.querySelectorAll('[data-team]')) b.onclick = () => { if (b.dataset.team !== team()) picked = false; join(b.dataset.team); open('film'); films.play(b.dataset.team, () => open('deploy')); };
-  $('#resume').onclick = () => open('play'); $('#redeploy').onclick = () => open('deploy'); $('#swap').onclick = () => open('choose'); $('#quit').onclick = () => open('welcome');
+  $('#resume').onclick = () => open('play'); $('#redeploy').onclick = () => open('deploy'); $('#swap').onclick = () => open('choose'); $('#quit').onclick = () => open('welcome'); $('[data-guide]').onclick = () => open('guide');
   function tally() { // both teams and their best players
     for (const [side, kind] of [['usc', 'destroyed'], ['ucla', 'restored']]) { set($(`#pause .${side} b`), stats.total(kind).toLocaleString()); $(`#pause .${side} ol`).replaceChildren(...stats.board(kind).slice(0, 3).map((r) => { const li = make('li'); li.append(make('span', '', r.actor.name), make('span', '', r[kind].toLocaleString())); return li; })); }
   }
@@ -142,5 +143,5 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   pages.deploy.addEventListener('keydown', (e) => { if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.target === input || back.deploy !== 'play') return; e.preventDefault(); e.stopPropagation(); open('play'); }); // the key that opened the map closes it
   for (const [name, el] of Object.entries(pages)) el.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !back[name]) return; e.stopPropagation(); if (name === 'deploy' && input.value) { input.value = ''; refresh(); } else open(back[name]); }); // or the game would take the same key press as a pause
   let since = 0;
-  return { open, get now() { return now; }, update(dt) { if (now !== 'deploy') return; if ((since += dt) > 0.4) { since = 0; refresh(); } else if (moving) settle(); else if (outposts.buses.length) draw(); } };
+  return { open, back() { open(back[now]); }, get now() { return now; }, update(dt) { if (now !== 'deploy') return; if ((since += dt) > 0.4) { since = 0; refresh(); } else if (moving) settle(); else if (outposts.buses.length) draw(); } };
 }

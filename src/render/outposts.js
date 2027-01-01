@@ -26,18 +26,18 @@ export function createOutposts(scene, events, camps, terrain) {
     return stale;
   }
   // ---- buses, along the z axis
-  const red = flat('#990000'), glass = new THREE.MeshStandardMaterial({ color: '#1c2833', roughness: 0.25 }), tyre = flat('#1a1a1c'), yellow = flat('#FFC72C'), wheel = new THREE.CylinderGeometry(0.55, 0.55, 0.35, 14).rotateZ(Math.PI / 2), buses = [];
+  const red = flat('#990000'), glass = new THREE.MeshStandardMaterial({ color: '#1c2833', roughness: 0.25 }), tyre = flat('#1a1a1c'), yellow = flat('#FFC72C'), wheel = new THREE.CylinderGeometry(0.55, 0.55, 0.35, 14).rotateZ(Math.PI / 2), buses = [], drops = []; // drops: where one let its raiders out a short while ago, for the maps
   function coach() {
     const g = new THREE.Group(); part(box(2.7, 2.5, 11), red, 0, 1.95, 0, g); part(box(2.5, 0.25, 10.4), yellow, 0, 3.3, 0, g); part(box(2.76, 0.3, 11.06), yellow, 0, 1.35, 0, g); part(box(2.4, 1.3, 0.1), glass, 0, 2.35, 5.5, g); part(box(2, 0.9, 0.1), glass, 0, 2.45, -5.5, g);
     for (let i = 0; i < 6; i++) part(box(2.78, 0.95, 1.3), glass, 0, 2.5, -4.4 + i * 1.6, g); part(box(2.8, 2, 1), glass, 0, 1.75, 4.55, g); for (const x of [-0.85, 0.85]) part(box(0.5, 0.3, 0.1), yellow, x, 1, 5.55, g); for (const x of [-1.2, 1.2]) for (const z of [-3.4, 3.3]) part(wheel, tyre, x, 0.55, z, g); return g;
   }
   events.on('bus', (e) => { const root = coach(); scene.add(root); buses.push({ ...e, root, age: 0, state: { x: e.x, y: 0, z: e.z, moved: 0 } }); });
   function drawBuses(dt) {
-    const { drive, stay, run } = BUSES; for (let i = buses.length - 1; i >= 0; i--) {
-      const b = buses[i]; b.age += dt; const out = b.age - drive - stay; if (out > drive) { scene.remove(b.root); buses.splice(i, 1); continue; }
+    for (const o of drops) o.left -= dt; while (drops[0]?.left <= 0) drops.shift(); const { drive, stay, run } = BUSES; for (let i = buses.length - 1; i >= 0; i--) {
+      const b = buses[i]; b.age += dt; const out = b.age - drive - stay; if (out > drive) { scene.remove(b.root); buses.splice(i, 1); drops.push({ x: b.x, z: b.z, left: BUSES.seen }); continue; }
       const at = b.age < drive ? -run * (1 - b.age / drive) ** 2 : out < 0 ? 0 : run * (out / drive) ** 2, sx = Math.sin(b.angle), sz = Math.cos(b.angle), x = b.x + sx * at, z = b.z + sz * at, lo = terrain.heightAt(x - sx * 3.4, z - sz * 3.4), hi = terrain.heightAt(x + sx * 3.4, z + sz * 3.4);
       b.state.moved = Math.hypot(x - b.state.x, z - b.state.z); Object.assign(b.state, { x, y: (lo + hi) / 2, z }); b.root.position.set(x, (lo + hi) / 2, z); b.root.rotation.set(-Math.atan2(hi - lo, 6.8), b.angle, 0, 'YXZ');
     } return buses.length > 0;
   }
-  return { buses, update(dt) { const a = drawCamps(dt), b = drawBuses(dt); return a || b; } };
+  return { buses, drops, update(dt) { const a = drawCamps(dt), b = drawBuses(dt); return a || b; } };
 }

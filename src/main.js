@@ -34,6 +34,7 @@ import { createSignShow } from './render/sign.js';
 import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
+import { createMinimap } from './ui/minimap.js';
 import { createSettings } from './ui/settings.js';
 import { createTips } from './ui/tips.js';
 import { createRhythm, LANES } from './sim/rhythm.js';
@@ -142,8 +143,10 @@ async function start() {
   const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain), engines }), settings = createSettings(applySettings); createCredits(); createClicks(sound);
   function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.feed(v.feed); sound.level(v.sound ? v.volume / 10 : 0); sound.effects(v.effects); if (screens.now === 'pause') frame(0); }
   const lock = () => { if (thumbs()) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
+  const maps = { data, structures: registry.list, aerial: aerial.image, camps: camps.list, outposts, situation: createSituation({ destruction, fires, npcs, events, stats }) };
+  const mini = createMinimap({ ...maps, people: () => [...npcs.all.filter((n) => n.active).map((n) => ({ x: n.mover.state.x, z: n.mover.state.z, team: n.actor.team })), ...[...(replica?.others.values() ?? [])].filter((p) => p.here).map((p) => ({ x: p.state.x, z: p.state.z, team: p.actor.team }))] });
   const screens = createScreens({
-    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, camps: camps.list, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    ...maps, nearest: registry.nearest, stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
     join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
     deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
@@ -232,7 +235,7 @@ async function start() {
     if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); if ((storeSince += dt) > 0.1) { storeSince = 0; store.update(); hud.bought(store.bought()); } if (towers.update(dt)) stage.damaged(); if (plaque.update(dt)) stage.damaged(); if (outposts.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio(), named);
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure;
-    const shown = hud.showTarget(aim?.structure ?? null, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) tips.update(dt);
+    const shown = hud.showTarget(aim?.structure ?? null, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) { tips.update(dt); mini.update(dt, s, player.yaw); }
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     hud.act(playing && !site.out && sign.near(s) ? (sign.swapped ? 'Put the letters back' : 'Rearrange the letters') : null);
     named = shown?.structure ?? null; return shown;
@@ -260,8 +263,8 @@ async function start() {
     requestAnimationFrame(loop); // first, so an error in one frame does not stop the game for good
     const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (online) sync(dt);
     if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
-    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); towers.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
-    else if (online) world(dt); // the others play on while you look at a menu
+    else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); towers.update(dt); outposts.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
+    else if (online) { world(dt); outposts.update(dt); } // the others play on while you look at a menu
     if (n % 2 === 0) prepare();
   }
   ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });

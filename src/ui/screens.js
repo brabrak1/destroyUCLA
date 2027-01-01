@@ -1,12 +1,13 @@
 // The full-page screens: welcome, choose, film, deploy and pause. One is open at a time; 'play' means none is.
 import { createFilms, titleLoop, loadFilms } from './films.js';
 import { standing } from './situation.js';
+import { VIEW, TONE, paintCampus, outline, drawCamp, drawBus } from './campus-map.js';
+import { at } from './sideways.js';
 const $ = (q, r = document) => r.querySelector(q), make = (tag, cls, text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; }, set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 const FAMOUS = ['Royce Hall', 'Powell Library', 'Edwin W. Pauley Pavilion', 'Ackerman Union', 'Kerckhoff Hall', 'Bunche Hall'];
-const VIEW = { x: -393, z: 158.7, w: 1740, h: 1600 }; // the part of campus the map shows, in metres around its middle
 
 // join(team) puts the player on a side; deploy({ building } or { x, z }) puts them on campus; openAt(x, z) is the nearest open ground or null
-export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, camps, situation, stats, sound, changed }) {
+export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, camps, outposts, situation, stats, sound, changed }) {
   const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms(sound);
   let now = 'welcome', back = { choose: 'welcome', deploy: 'choose' };
   function open(name) {
@@ -27,31 +28,40 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   }
 
   // ---- deploy: a live map to click, and the same places as a list
-  const page = pages.deploy, canvas = $('canvas', page), ctx = canvas.getContext('2d'), input = $('input', page), lists = $('#lists'), marks = $('#marks'), [x0, z0, x1, z1] = data.extent;
+  const page = pages.deploy, canvas = $('canvas', page), ctx = canvas.getContext('2d'), input = $('input', page), lists = $('#lists'), marks = $('#marks'), head = $('.map header', page), legend = $('.key', page);
   const byName = new Map(); for (const s of structures) if (s.nameSource !== 'generated' && !(byName.get(s.name)?.area >= s.area)) byName.set(s.name, s); // one entry for a place mapped in several pieces
   const places = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name)), famous = FAMOUS.map((n) => byName.get(n)).filter(Boolean);
   let chosen = famous[0] ? { building: famous[0], name: famous[0].name } : { x: 3, z: 34, name: 'Royce Quad' }, picked = false, hover = null, news = [], W = 0, H = 0, k = 1, base = null;
-  const px = (x) => W / 2 + (x - VIEW.x) * k, pz = (z) => H / 2 + (z - VIEW.z) * k;
-  const trace = (c, ring) => { for (let i = 0; i < ring.length; i += 2) c[i ? 'lineTo' : 'moveTo'](px(ring[i]), pz(ring[i + 1])); c.closePath(); };
-  function measure() { // the parts that change only with the window
+  // The view: zoom 1 shows all of campus, mid is what lies in the middle
+  const CLOSEST = 7, mid = { x: VIEW.x, z: VIEW.z }, fit = () => Math.min(W / VIEW.w, H / VIEW.h); let zoom = 1, moving = false;
+  const px = (x) => W / 2 + (x - mid.x) * k, pz = (z) => H / 2 + (z - mid.z) * k, view = { get W() { return W; }, get H() { return H; }, get k() { return k; }, px, pz };
+  const within = (v, c, room) => Math.max(c - room, Math.min(c + room, v)), home = () => zoom <= 1 && Math.hypot(mid.x - VIEW.x, mid.z - VIEW.z) < 1;
+  function measure() { // what changes only with the window
     const { clientWidth: w, clientHeight: h } = canvas.parentElement, d = Math.min(devicePixelRatio, 2); if (!w || !h) return;
-    W = w; H = h; k = Math.min(W / VIEW.w, H / VIEW.h); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
-    base = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }); const c = base.getContext('2d'); c.scale(d, d);
-    c.fillStyle = '#0c0d10'; c.fillRect(0, 0, W, H); c.drawImage(aerial, px(x0), pz(z0), (x1 - x0) * k, (z1 - z0) * k);
-    c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgba(128,128,128,.75)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#6b6b6e'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
-    c.fillStyle = 'rgba(12,13,16,.8)'; c.beginPath(); c.rect(0, 0, W, H); trace(c, data.boundary); c.fill('evenodd'); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); trace(c, data.boundary); c.stroke();
-    c.fillStyle = 'rgba(214,216,214,.88)'; for (const s of structures) { c.beginPath(); for (const f of s.footprint) trace(c, f); c.fill(); }
+    W = w; H = h; base ??= document.createElement('canvas'); for (const c of [canvas, base]) { c.width = Math.round(W * d); c.height = Math.round(H * d); } moveTo(mid.x, mid.z);
   }
-  const TONE = { attack: '#ff4a3a', rebuild: '#4aa8ff', damaged: '#ffb35c' };
+  // Any spot on campus can be brought to the middle, at every zoom. back: zooming out, which leads back to all of campus in the middle
+  function moveTo(x, z, back = false) {
+    k = fit() * zoom; const room = (all, seen) => (back ? Math.max(0, all - seen) : all) / 2; mid.x = within(x, VIEW.x, room(VIEW.w, W / k)); mid.z = within(z, VIEW.z, room(VIEW.h, H / k)); moving = true;
+    $('#closer').disabled = zoom >= CLOSEST; $('#wider').disabled = home(); canvas.parentElement.classList.toggle('near', !home());
+  }
+  const pan = (dx, dy) => moveTo(mid.x - dx / k, mid.z - dy / k);
+  function scale(by, x = W / 2, y = H / 2) { const gx = mid.x + (x - W / 2) / k, gz = mid.z + (y - H / 2) / k; zoom = Math.max(1, Math.min(CLOSEST, zoom * by)); const n = fit() * zoom; moveTo(gx - (x - W / 2) / n, gz - (y - H / 2) / n, by < 1); } // what is under the pointer stays there
+  function settle() { // draws a view that has moved
+    if (!moving || !base) return; moving = false; const c = base.getContext('2d'), d = canvas.width / W; c.setTransform(d, 0, 0, d, 0, 0); paintCampus(c, { data, structures, aerial, places }, view);
+    for (const o of news) { const e = [...marks.children].find((m) => m.dataset.key === String(o.structure.id)); if (e) pinTo(e, o.structure); } spread(); draw();
+  }
+  const pinTo = (e, s) => { e.style.left = `${px(s.place.x)}px`; e.style.top = `${pz(s.place.z)}px`; };
   function draw() {
-    if (!base) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); ctx.scale(canvas.width / W, canvas.height / H);
-    const paint = (s, color, line) => { ctx.beginPath(); for (const f of s.footprint) trace(ctx, f); if (color) { ctx.fillStyle = color; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); } };
-    for (const o of news) paint(o.structure, TONE[o.kind], '#0b0709'); if (hover) paint(hover, null, '#ffd100'); if (chosen.building) paint(chosen.building, null, '#ffffff');
-    for (const c of camps) { const x = px(c.x), y = pz(c.z); ctx.globalAlpha = c.down ? 0.45 : 1; ctx.fillStyle = '#4aa8ff'; ctx.strokeStyle = '#0b0709'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 10, y + 7); ctx.lineTo(x, y - 9); ctx.lineTo(x + 10, y + 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#0b0709'; ctx.beginPath(); ctx.moveTo(x - 3.5, y + 7); ctx.lineTo(x, y - 1); ctx.lineTo(x + 3.5, y + 7); ctx.fill(); ctx.globalAlpha = 1; } // tents
+    if (!base || !W) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); ctx.scale(canvas.width / W, canvas.height / H);
+    for (const o of news) outline(ctx, o.structure, view, TONE[o.kind], '#0b0709'); if (hover) outline(ctx, hover, view, null, '#ffd100'); if (chosen.building) outline(ctx, chosen.building, view, null, '#ffffff');
+    for (const c of camps) drawCamp(ctx, px(c.x), pz(c.z), c.down);
     if (!news.some((o) => o.structure === chosen.building)) { // a pin, where no marker stands already
       const at = chosen.building?.place ?? chosen, x = px(at.x), y = pz(at.z);
       ctx.fillStyle = '#ffd100'; ctx.strokeStyle = '#0b0709'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y - 20); ctx.arc(x, y - 25, 11, Math.PI * 0.85, Math.PI * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    const bus = (x, z, gone, label) => { const x0 = px(x), y0 = pz(z), X = Math.max(28, Math.min(W - 28, x0)); let Y = Math.max(24, Math.min(H - 24, y0)); if ((X !== x0 || Y !== y0) && X < head.offsetLeft + head.offsetWidth) Y = Math.max(head.offsetTop + head.offsetHeight + 24, Math.min(legend.offsetTop - 24, Y)); else if ((X !== x0 || Y !== y0) && X > W - 90) Y = Math.min(H - 150, Y); drawBus(ctx, X, Y, { gone, size: 1.1, label, left: X > W * 0.7 }); }; // one out of the view shows at its edge, clear of the words there
+    for (const o of outposts.drops) bus(o.x, o.z, true, 'Trojans got off here'); for (const o of outposts.buses) bus(o.state.x, o.state.z, false, 'Trojan bus');
   }
   // Keeps the elements that are already there, so a click or the focus is never lost while the news changes
   function sync(parent, items, create, update) {
@@ -59,7 +69,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
     items.forEach((it, i) => { let e = old.get(it.key); if (e) old.delete(it.key); else { e = create(it); e.dataset.key = it.key; } update(e, it); if (parent.children[i] !== e) parent.insertBefore(e, parent.children[i] ?? null); });
     for (const e of old.values()) e.remove();
   }
-  const pick = (s) => { sound.ui('choose'); chosen = { building: s, name: s.name }; picked = true; refresh(); };
+  const pick = (s) => { sound.ui('choose'); chosen = { building: s, name: s.name }; picked = true; const x = px(s.place.x), y = pz(s.place.z); if (x < 30 || x > W - 30 || y < 45 || y > H - 30) moveTo(s.place.x, s.place.z); refresh(); };
   const found = () => { const q = input.value.trim().toLowerCase(); return q ? places.filter((s) => s.name.toLowerCase().includes(q)) : null; };
   const row = () => { const b = make('button', 'row'), t = make('span'); t.append(make('strong'), make('small')); b.append(t, make('em')); return b; };
   function refresh() {
@@ -74,9 +84,9 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
       set($('strong', e), it.s.name); set($('small', e), it.note); set($('em', e), `${standing(it.s)}%`); e.setAttribute('aria-pressed', it.s === chosen.building); e.onclick = () => pick(it.s); e.ondblclick = go;
     });
     sync(marks, news.map((o) => ({ key: o.structure.id, ...o })), () => { const b = make('button'); b.tabIndex = -1; const i = make('i'); i.append(make('b')); b.append(i, make('span')); return b; }, (e, o) => {
-      const s = o.structure; e.className = `${o.kind}${s === chosen.building ? ' on' : ''}`; e.style.left = `${px(s.place.x)}px`; e.style.top = `${pz(s.place.z)}px`; set($('b', e), o.count ? String(o.count) : ''); set(e.lastChild, s.name); e.setAttribute('aria-label', `${s.name}, ${o.left}% life, ${o.note}`); e.onclick = () => pick(s);
+      const s = o.structure; e.className = `${o.kind}${s === chosen.building ? ' on' : ''}`; pinTo(e, s); set($('b', e), o.count ? String(o.count) : ''); set(e.lastChild, s.name); e.setAttribute('aria-label', `${s.name}, ${o.left}% life, ${o.note}`); e.onclick = () => pick(s);
     });
-    spread(); draw();
+    settle(); spread(); draw();
     const a = of('attack').length, r = news.length - a, n = (c) => `${c} building${c === 1 ? '' : 's'}`;
     set($('#sum'), a || r ? [a && `${n(a)} under attack`, r && (a ? `${r} damaged` : `${n(r)} damaged`)].filter(Boolean).join(', ') : 'Every building is standing');
     const s = chosen.building, left = s ? standing(s) : 100, o = about.get(s);
@@ -92,13 +102,31 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   }
   function openDeploy() {
     const side = team(); page.dataset.team = side; set($('#ask'), side === 'usc' ? 'Where will you strike?' : 'Where will you defend?'); set($('#side'), side === 'usc' ? 'Trojans' : 'Bruins'); $('#portrait').src = `${import.meta.env.BASE_URL}art/cut-${side === 'usc' ? 'trojan' : 'bear'}.webp`;
-    $('#undeploy').hidden = back.deploy === 'choose'; input.value = ''; hover = null; say(''); measure(); refresh(); lists.scrollTop = 0;
+    $('#undeploy').hidden = back.deploy === 'choose'; input.value = ''; hover = null; say(''); zoom = 1; mid.x = VIEW.x; mid.z = VIEW.z; fingers.clear(); measure(); refresh(); lists.scrollTop = 0;
   }
   const say = (t) => { set($('#hover'), t); $('#hover').hidden = !t; };
-  const spot = (e) => ({ x: VIEW.x + (e.offsetX - W / 2) / k, z: VIEW.z + (e.offsetY - H / 2) / k });
+  const spot = (e) => ({ x: mid.x + (e.offsetX - W / 2) / k, z: mid.z + (e.offsetY - H / 2) / k });
   const inRing = (f, x, z) => { let hit = false; for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) if (f[i + 1] > z !== f[j + 1] > z && x < f[i] + ((z - f[i + 1]) * (f[j] - f[i])) / (f[j + 1] - f[i + 1])) hit = !hit; return hit; };
   const under = ({ x, z }) => structures.find((s) => s.footprint.some((f) => inRing(f, x, z))) ?? null;
-  canvas.onmousemove = (e) => { const s = under(spot(e)); if (s !== hover) { hover = s; say(s?.name ?? ''); draw(); } };
+  // Moving the map: drag it. Closer: scroll with a wheel or two fingers, pinch, or the buttons. It starts at the page's corner, so at() is a place on it
+  const map = canvas.parentElement, fingers = new Map(); let dragged = false, wheel = { mouse: false, at: -1e9 }, pinch = 1;
+  map.addEventListener('pointerdown', (e) => { if (e.button || e.target.closest('#zoom')) return; if (!fingers.size) dragged = false; fingers.set(e.pointerId, { ...at(e), from: at(e) }); });
+  addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId); if (!f || now !== 'deploy') return; const p = at(e), other = [...fingers.values()].find((o) => o !== f);
+    if (!dragged && !other && Math.hypot(p.x - f.from.x, p.y - f.from.y) < (e.pointerType === 'mouse' ? 4 : 9)) return; dragged = true; map.classList.add('held');
+    if (other) { const was = Math.hypot(f.x - other.x, f.y - other.y), is = Math.hypot(p.x - other.x, p.y - other.y); pan((p.x - f.x) / 2, (p.y - f.y) / 2); if (was > 10 && is > 10) scale(is / was, (p.x + other.x) / 2, (p.y + other.y) / 2); } else pan(p.x - f.x, p.y - f.y);
+    f.x = p.x; f.y = p.y;
+  });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { fingers.delete(e.pointerId); if (!fingers.size) map.classList.remove('held'); });
+  map.addEventListener('click', (e) => { if (dragged) { e.stopPropagation(); dragged = false; } }, true); // letting go of the map chooses nothing
+  map.addEventListener('wheel', (e) => {
+    e.preventDefault(); const p = at(e), t = performance.now(); if (e.ctrlKey) { scale(Math.exp(-Math.max(-50, Math.min(50, e.deltaY)) * 0.012), p.x, p.y); return; } // browsers report a pinch this way
+    if (t - wheel.at > 250) wheel.mouse = !!e.deltaMode || (!e.deltaX && !!e.wheelDeltaY && Math.abs(e.wheelDeltaY + 3 * e.deltaY) > 1); wheel.at = t; // a trackpad reports exactly three to one
+    if (!e.deltaY) return; scale(wheel.mouse ? (e.deltaY < 0 ? 1.18 : 1 / 1.18) : Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.005), p.x, p.y);
+  }, { passive: false });
+  map.addEventListener('gesturestart', (e) => { e.preventDefault(); pinch = 1; }); map.addEventListener('gesturechange', (e) => { e.preventDefault(); if (fingers.size) return; const p = at(e); scale(e.scale / pinch, p.x, p.y); pinch = e.scale; }); // Safari's own way for a trackpad
+  $('#closer').onclick = () => scale(1.6); $('#wider').onclick = () => scale(1 / 1.6);
+  canvas.onmousemove = (e) => { if (fingers.size) return; const s = under(spot(e)); if (s !== hover) { hover = s; say(s?.name ?? ''); draw(); } };
   canvas.onmouseleave = () => { hover = null; say(''); draw(); };
   canvas.onclick = (e) => {
     const p = spot(e), s = under(p); if (s) return pick(s);
@@ -114,5 +142,5 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   pages.deploy.addEventListener('keydown', (e) => { if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.target === input || back.deploy !== 'play') return; e.preventDefault(); e.stopPropagation(); open('play'); }); // the key that opened the map closes it
   for (const [name, el] of Object.entries(pages)) el.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !back[name]) return; e.stopPropagation(); if (name === 'deploy' && input.value) { input.value = ''; refresh(); } else open(back[name]); }); // or the game would take the same key press as a pause
   let since = 0;
-  return { open, get now() { return now; }, update(dt) { if (now === 'deploy' && (since += dt) > 0.4) { since = 0; refresh(); } } };
+  return { open, get now() { return now; }, update(dt) { if (now !== 'deploy') return; if ((since += dt) > 0.4) { since = 0; refresh(); } else if (moving) settle(); else if (outposts.buses.length) draw(); } };
 }

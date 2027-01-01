@@ -15,8 +15,9 @@
   <canvas id="view"></canvas>
   <div id="hud" hidden>
     <div id="cross"></div>
-    <div id="war" class="glass" aria-label="Blocks destroyed against blocks repaired"><b class="usc">0</b><i></i><b class="ucla">0</b></div>
+    <div id="war" class="glass" aria-label="Blocks destroyed against blocks repaired"><p><b class="usc">0</b><small>blocks destroyed</small></p><i></i><p><b class="ucla">0</b><small>blocks rebuilt</small></p></div>
     <div id="target" aria-live="off"><p><b></b><span></span></p><i><i></i></i><small></small></div>
+    <div id="mini" class="glass" aria-hidden="true"><canvas></canvas><kbd>M</kbd></div>
     <p id="tip" class="glass" hidden></p>
     <ul id="feed" aria-label="Events"></ul>
     <section id="beat" hidden aria-label="Repair rhythm: hit A, S and D in time"><p><b></b><span></span></p><div><button class="glass" data-key="KeyA"><kbd>A</kbd></button><button class="glass" data-key="KeyS"><kbd>S</kbd></button><button class="glass" data-key="KeyD"><kbd>D</kbd></button><canvas></canvas></div></section>
@@ -59,8 +60,8 @@
     <div class="map">
       <canvas aria-label="Campus map. The list beside it has the same places."></canvas><div id="marks"></div>
       <header><h1 id="ask"></h1><p id="sum"></p></header>
-      <p id="hover" hidden></p>
-      <div class="key"><p class="attack">Trojans attacking</p><p class="rebuild">Bruins rebuilding</p><p class="camp">Bruin camp</p><small>© OpenStreetMap contributors. Aerial: USDA NAIP</small></div>
+      <p id="hover" hidden></p><div id="zoom"><button id="closer" aria-label="Zoom in">+</button><button id="wider" aria-label="Zoom out">−</button></div>
+      <div class="key"><p class="attack">Trojans attacking</p><p class="rebuild">Bruins rebuilding</p><p class="camp">Bruin camp</p><p class="bus">Trojan bus</p><small>© OpenStreetMap contributors. Aerial: USDA NAIP</small></div>
     </div>
     <aside>
       <div class="portrait"><img id="portrait" alt=""><b id="side"></b></div>

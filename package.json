@@ -11,6 +11,7 @@
     "check": "node scripts/check.mjs",
     "check:net": "node scripts/check-net.mjs", "check:bots": "node scripts/check-bots.mjs",
     "check:shop": "node scripts/check-shop.mjs",
+    "check:camps": "node scripts/check-camps.mjs",
     "test:load": "node scripts/load-test.mjs",
     "test:shop": "vite build && FREE_SHOP=1 PORT=8790 node server/index.mjs",
     "bench:net": "node scripts/bench-net.mjs",

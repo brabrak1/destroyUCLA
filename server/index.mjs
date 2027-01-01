@@ -44,7 +44,7 @@ export async function startServer({ port = PORT, host = '127.0.0.1', log = conso
     }
   }, 1000 / RATE / 2);
   await new Promise((done, fail) => { http.once('error', fail); http.listen(port, host, done); });
-  { const { data, terrain, registry } = await loadWorld(), inside = createBounds(data); campus = await prepare({ registry, terrain, inside, paths: createPaths(registry, terrain, inside) }); game = createGame(campus, { bots, free }); last = performance.now(); open(); }
+  { const { data, terrain, registry } = await loadWorld(), inside = createBounds(data); campus = await prepare({ registry, terrain, inside, boundary: data.boundary, paths: createPaths(registry, terrain, inside) }); game = createGame(campus, { bots, free }); last = performance.now(); open(); }
   log(`Game server on ${host}:${http.address().port}`);
   return { port: http.address().port, get game() { return game; }, visitors, close() { clearInterval(clock); for (const c of wss.clients) c.terminate(); wss.close(); http.close(); } };
 }

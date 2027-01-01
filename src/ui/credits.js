@@ -6,5 +6,5 @@ export function createCredits() {
   for (const e of dialog.querySelectorAll('[data-song]')) e.hidden = !SONGS[e.dataset.song];
   dialog.querySelector('#songs').hidden = !Object.keys(SONGS).length;
   dialog.querySelector('button').onclick = () => dialog.close(); dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
-  for (const b of document.querySelectorAll('[data-open=credits]')) b.onclick = () => { dialog.showModal(); dialog.scrollTop = 0; };
+  for (const b of document.querySelectorAll('[data-open=credits]')) b.onclick = () => { dialog.showModal(); dialog.firstElementChild.scrollTop = 0; };
 }

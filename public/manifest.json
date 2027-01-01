@@ -1,0 +1,10 @@
+{
+  "name": "Destroy UCLA",
+  "short_name": "Destroy UCLA",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0709",
+  "theme_color": "#0b0709",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "/icon.png", "sizes": "512x512", "type": "image/png" }]
+}

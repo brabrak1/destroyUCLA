@@ -32,6 +32,8 @@ export function createStats(events) {
   events.on('weakhit', ({ structure, actor, left }) => { if (left) say(`weak/${structure.id}/${clock}`, () => `${actor.name} broke a weak point of ${structure.name}, ${left} left`, actor.team); });
   events.on('demolished', ({ structure, actor }) => say(`down/${structure.id}/${clock}`, () => `${actor.name} brought down ${structure.name}`, actor.team));
   events.on('bought', ({ actor, item, structure }) => say(`bought/${actor.id}/${clock}`, () => (structure ? `${actor.name} put a shield on ${structure.name}` : `${actor.name} bought: ${SHOP[item].name}`), actor.team));
+  events.on('camp', ({ camp, actor, up }) => say(`camp/${camp.id}/${clock}`, () => (up ? 'A Bruin camp is back up' : `${actor.name} wrecked a Bruin camp`), up ? 'ucla' : 'usc'));
+  events.on('bus', ({ riders }) => say(`bus/${clock}`, () => `A bus brings ${riders} Trojan${riders === 1 ? '' : 's'}`, 'usc'));
   events.on('unshielded', ({ structure }) => say(`unshielded/${structure.id}/${clock}`, () => `The shield on ${structure.name} is gone`, 'usc'));
   events.on('kick', ({ actor, target }) => say(`kick/${actor.id}/${clock}`, () => `${actor.name} kicked ${target.kind === 'player' ? 'you' : target.name} across campus`, actor.team));
   return {

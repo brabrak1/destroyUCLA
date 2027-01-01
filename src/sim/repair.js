@@ -41,7 +41,7 @@ export function createRepairs({ destruction, fires, events, boost = () => 1 }) {
     if (fires.on(s)) {
       const spray = (k, m) => { if (k >= 0 && m.from) events.emit('spray', { structure: s, point: cellCenter(g, k), from: m.from }); }, players = list.filter((m) => m.actor.kind !== 'npc');
       if (players.length) { const k = fires.douse(s, strength(c), dt, lead.actor); for (const m of players) spray(k, m); }
-      for (const m of list) if (m.actor.kind === 'npc') spray(fires.douseNear(s, REPAIR.hose, dt, m.actor, m.from, m.reach), m);
+      for (const m of list) if (m.actor.kind === 'npc') spray(fires.douseNear(s, dt, m.actor, m.from, m.reach), m);
       return;
     }
     const hands = list.filter((m) => m.actor.kind !== 'npc'); if (!hands.length || s.cells.falling || !destruction.damaged.has(s)) return;

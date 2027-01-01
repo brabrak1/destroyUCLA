@@ -34,8 +34,8 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   const px = (x) => W / 2 + (x - VIEW.x) * k, pz = (z) => H / 2 + (z - VIEW.z) * k;
   const trace = (c, ring) => { for (let i = 0; i < ring.length; i += 2) c[i ? 'lineTo' : 'moveTo'](px(ring[i]), pz(ring[i + 1])); c.closePath(); };
   function measure() { // the parts that change only with the window
-    const r = canvas.parentElement.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2); if (!r.width || !r.height) return;
-    W = r.width; H = r.height; k = Math.min(W / VIEW.w, H / VIEW.h); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement, d = Math.min(devicePixelRatio, 2); if (!w || !h) return;
+    W = w; H = h; k = Math.min(W / VIEW.w, H / VIEW.h); canvas.width = Math.round(W * d); canvas.height = Math.round(H * d);
     base = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }); const c = base.getContext('2d'); c.scale(d, d);
     c.fillStyle = '#0c0d10'; c.fillRect(0, 0, W, H); c.drawImage(aerial, px(x0), pz(z0), (x1 - x0) * k, (z1 - z0) * k);
     c.globalCompositeOperation = 'saturation'; c.fillStyle = 'rgba(128,128,128,.75)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#6b6b6e'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
@@ -95,7 +95,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
     $('#undeploy').hidden = back.deploy === 'choose'; input.value = ''; hover = null; say(''); measure(); refresh(); lists.scrollTop = 0;
   }
   const say = (t) => { set($('#hover'), t); $('#hover').hidden = !t; };
-  const spot = (e) => { const r = canvas.getBoundingClientRect(); return { x: VIEW.x + (e.clientX - r.left - W / 2) / k, z: VIEW.z + (e.clientY - r.top - H / 2) / k }; };
+  const spot = (e) => ({ x: VIEW.x + (e.offsetX - W / 2) / k, z: VIEW.z + (e.offsetY - H / 2) / k });
   const inRing = (f, x, z) => { let hit = false; for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) if (f[i + 1] > z !== f[j + 1] > z && x < f[i] + ((z - f[i + 1]) * (f[j] - f[i])) / (f[j + 1] - f[i + 1])) hit = !hit; return hit; };
   const under = ({ x, z }) => structures.find((s) => s.footprint.some((f) => inRing(f, x, z))) ?? null;
   canvas.onmousemove = (e) => { const s = under(spot(e)); if (s !== hover) { hover = s; say(s?.name ?? ''); draw(); } };

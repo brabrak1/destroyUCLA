@@ -34,6 +34,10 @@ Bruin teams wait in camps (`src/sim/camps.js`, `CAMPS`) and walk from there to a
 
 Every flame of a fire (`src/sim/fire.js`, `FIRE`) spreads and is put out by itself, and a big fire can reach the building next door. Bots have to stand near a flame to put it out, and go through the building to reach one inside (`src/sim/inside.js`). Players can fight a whole fire from one spot.
 
+## Phones
+
+The game is always wide. On a phone that is held upright `src/ui/sideways.js` turns the whole page a quarter, as iPhones cannot be told to; Android goes to full screen and turns for good. So sizes in `style.css` are `cqw` and `cqh`, those of the game's own screen, and whatever reads the pointer goes through `at()`.
+
 ## Online play
 
 The game is online unless the address has `?offline`: everybody shares one campus, up to `MAX_PLAYERS` at a time. Without a server the title screen says so, and Play offline still works. The server (`server/`) runs the same simulation as the page (`src/sim/`) and alone decides about every block. Pages (`src/net/`) show their own shots at once and apply the exact changes the server sends. For each building that changes, the server also sends a fingerprint; a page whose copy differs asks for that building again. A lost connection is taken up again as the same player. The server also runs the bots and their scaffolding; pages only show them. They wait while nobody is on campus.

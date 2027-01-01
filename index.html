@@ -6,6 +6,7 @@
   <meta name="description" content="Trojans break the real UCLA campus block by block. Bruins put it back. Play free in the browser, alone or online.">
   <meta property="og:type" content="website"><meta property="og:title" content="Destroy UCLA"><meta property="og:description" content="Trojans break the campus. Bruins put it back. Pick a side.">
   <meta property="og:url" content="https://destroy-ucla.fly.dev/"><meta property="og:image" content="https://destroy-ucla.fly.dev/art/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0709"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.png">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="preload" as="fetch" href="/sounds/title.m4a" crossorigin fetchpriority="high"><!-- the title music, before all else -->
   <link rel="stylesheet" href="/src/ui/style.css">
@@ -34,7 +35,6 @@
       <button id="kick" class="glass" data-key="KeyF" aria-label="Kick"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="full" d="M7 2h6.500v9.500l6 3c1.500.8 2 2 2 4V20H7ZM1.500 6H5v1.800H1.500ZM2.500 10H5v1.800H2.500ZM1.500 14H5v1.800H1.500Z"/></svg></button>
       <button id="stop" class="glass" aria-label="Stop repairing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       <button id="rest" class="glass" data-key="Escape" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
-      <p id="turn"><b>Turn your phone sideways</b></p>
     </div>
   </div>
 
@@ -93,8 +93,8 @@
       <label class="tick"><input type="checkbox" name="feed">Show events</label>
       <label>Volume<input type="range" name="volume" min="0" max="10" step="1"></label>
       <label class="tick"><input type="checkbox" name="sound">All sound</label>
-      <label class="tick"><input type="checkbox" name="effects">Game sounds</label></section>
-    <button class="main" autofocus>Done</button></div>
+      <label class="tick"><input type="checkbox" name="effects">Game sounds</label></section></div>
+    <footer><button class="main" autofocus>Done</button></footer>
   </dialog>
   <dialog id="credits" class="glass" aria-label="Credits">
     <div><h2>Credits</h2>
@@ -110,8 +110,8 @@
       <p><b>Title music</b>: a march made for this game on the melodies of “Fight On” by Milo Sweet and Glen Grant and “Sons of Westwood”, to the tune of “Big C” by Harold P. Williams. Played with samples from <a href="https://versilian-studios.com/vsco-community/" target="_blank" rel="noopener">VSCO 2 Community Edition</a> by Versilian Studios (CC0).</p>
       <p>The <a href="https://commons.wikimedia.org/wiki/File:Wilhelm_Scream.ogg" target="_blank" rel="noopener">Wilhelm scream</a> (1951), probably by Sheb Wooley. From the Sunset Editorial collection at the USC School of Cinematic Arts (CC0).</p>
       <p>The bulldozer's engine is a <a href="https://freesound.org/people/craigsmith/sounds/438113/" target="_blank" rel="noopener">recording of a real one</a>, shared by craigsmith on Freesound (CC0). The other sound effects were made for this game.</p></section>
-    <p>An unofficial fan project, not affiliated with or endorsed by UCLA or USC.</p>
-    <button class="main" autofocus>Done</button></div>
+    <p>An unofficial fan project, not affiliated with or endorsed by UCLA or USC.</p></div>
+    <footer><button class="main" autofocus>Done</button></footer>
   </dialog>
   <script type="module" src="/src/start.js"></script>
 </body>

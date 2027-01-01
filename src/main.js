@@ -149,7 +149,7 @@ async function start() {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
-    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); else { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); touch.reset(); if (playing) { lock(); touch.fill(); } else document.exitPointerLock?.(); },
+    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); else { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); touch.reset(); if (name !== 'welcome') touch.fill(); if (playing) lock(); else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel

@@ -1,5 +1,6 @@
 // Renderer, sky, sun and the one shadow map, which is redrawn only when the view has moved or something broke.
 import * as THREE from 'three';
+import { size } from '../ui/sideways.js';
 
 const SUN = new THREE.Vector3(-0.52, 0.74, 0.43).normalize(), REACH = 95;
 export function createStage(canvas) {
@@ -16,7 +17,7 @@ export function createStage(canvas) {
   const sun = new THREE.DirectionalLight('#fff0d6', 3.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12;
   Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 520 }); scene.add(sun, sun.target);
   const at = new THREE.Vector3(1e9, 0, 0), want = new THREE.Vector3(); let since = 0, stale = true;
-  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize() { const [w, h] = size(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   function setScale(s) { renderer.setPixelRatio(s); resize(); }
   setScale(Math.min(devicePixelRatio, 1.5)); addEventListener('resize', resize);
   return {

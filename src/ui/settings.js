@@ -16,6 +16,6 @@ export function createSettings(changed) {
   field('mouse').oninput = (e) => set({ mouse: +e.target.value }); field('fov').oninput = (e) => set({ fov: +e.target.value }); field('names').onchange = (e) => set({ names: e.target.checked }); field('feed').onchange = (e) => set({ feed: e.target.checked });
   field('volume').oninput = (e) => set({ volume: +e.target.value, sound: true }); field('sound').onchange = (e) => set({ sound: e.target.checked }); field('effects').onchange = (e) => set({ effects: e.target.checked });
   dialog.querySelector('button').onclick = () => dialog.close(); dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
-  for (const b of document.querySelectorAll('[data-open=settings]')) b.onclick = () => { dialog.querySelector('dl').replaceChildren(...(thumbs() ? THUMBS : CONTROLS).flatMap(([key, what]) => { const a = document.createElement('dt'), d = document.createElement('dd'); a.textContent = key; d.textContent = what; return [a, d]; })); dialog.showModal(); dialog.scrollTop = 0; };
+  for (const b of document.querySelectorAll('[data-open=settings]')) b.onclick = () => { dialog.querySelector('dl').replaceChildren(...(thumbs() ? THUMBS : CONTROLS).flatMap(([key, what]) => { const a = document.createElement('dt'), d = document.createElement('dd'); a.textContent = key; d.textContent = what; return [a, d]; })); dialog.showModal(); dialog.firstElementChild.scrollTop = 0; };
   show(); return { value, set };
 }

@@ -111,6 +111,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   input.onkeydown = (e) => { if (e.key !== 'Enter') return; const s = found()?.[0]; if (s) { input.value = ''; pick(s); $('#go').focus(); } };
   $('#go').onclick = go; $('#undeploy').onclick = () => open(back.deploy); $('#sides').onclick = () => open('choose');
   addEventListener('resize', () => { if (now === 'deploy') { measure(); refresh(); } });
+  pages.deploy.addEventListener('keydown', (e) => { if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.target === input || back.deploy !== 'play') return; e.preventDefault(); e.stopPropagation(); open('play'); }); // the key that opened the map closes it
   for (const [name, el] of Object.entries(pages)) el.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !back[name]) return; e.stopPropagation(); if (name === 'deploy' && input.value) { input.value = ''; refresh(); } else open(back[name]); }); // or the game would take the same key press as a pause
   let since = 0;
   return { open, get now() { return now; }, update(dt) { if (now === 'deploy' && (since += dt) > 0.4) { since = 0; refresh(); } } };

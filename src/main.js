@@ -166,7 +166,7 @@ async function start() {
     if (!playing) return; if (code === 'Escape') { screens.open('pause'); return; }
     const l = job ? LANES.indexOf(code.replace('Key', '')) : -1; if (l >= 0) { const how = rhythm.press(l); if (how) sound.beat(l, how); return; } // the keys that walk are for the rhythm now
     const body = SHOP[power]?.body, team = player.actor.team, n = /^Digit\d$/.test(code) ? +code[5] : 0;
-    if (code === 'KeyB') { store.show(!store.open); sound.ui('tap'); return; } if (n && store.open) { const id = store.item(n); if (id) buy(id); return; }
+    if (code === 'KeyM') { screens.open('deploy'); return; } if (code === 'KeyB') { store.show(!store.open); sound.ui('tap'); return; } if (n && store.open) { const id = store.item(n); if (id) buy(id); return; }
     keys.add(code);
     if (code === 'KeyF') { if (power === 'colossus') { blow('boot'); return; } if (body) return; if (!tools.wait(player.actor, 'kick')) link?.send({ t: 'kick', dir: [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)] }); tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((o) => o.active)); }
     else if (code === 'KeyE') { if (!site.out) sign.use(player.actor, player.mover.state); }

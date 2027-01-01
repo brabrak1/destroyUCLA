@@ -1,7 +1,7 @@
 // The player's own settings, kept in this browser. The dialog also lists the controls.
 import { thumbs } from './touch.js';
 const KEY = 'destroy-ucla/settings', DEFAULTS = { mouse: 5, fov: 62, names: true, feed: true, volume: 8, sound: true, effects: true };
-const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look and aim'], ['Click', 'Use your tool, hold to keep going'], ['Space', 'Jump, twice to fly or land'], ['Shift', 'Run, or fly down'], ['1 2 3', 'Choose a tool, again to put it away'], ['4', 'Use or put away what you bought (2 as a Bruin)'], ['B', 'Shop, then a number to buy'], ['F', 'Kick'], ['E', 'Use what is in front of you'], ['A S D', 'Hit the notes while you repair, click to stop'], ['Esc', 'Pause']];
+const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look and aim'], ['Click', 'Use your tool, hold to keep going'], ['Space', 'Jump, twice to fly or land'], ['Shift', 'Run, or fly down'], ['1 2 3', 'Choose a tool, again to put it away'], ['4', 'Use or put away what you bought (2 as a Bruin)'], ['B', 'Shop, then a number to buy'], ['F', 'Kick'], ['E', 'Use what is in front of you'], ['A S D', 'Hit the notes while you repair, click to stop'], ['M', 'Map'], ['Esc', 'Pause']];
 const THUMBS = [['Left thumb', 'Move, all the way out to run'], ['Right thumb', 'Drag to look and aim'], ['Big button', 'Use your tool. Drag on it to aim'], ['Arrow', 'Jump, twice to fly or land'], ['Boot', 'Kick'], ['Tools', 'Tap to choose, again to put it away'], ['Bag', 'Shop'], ['Lanes', 'Tap the notes while you repair']];
 
 export function createSettings(changed) {

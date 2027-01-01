@@ -242,12 +242,12 @@ async function start() {
   }
   let last = performance.now(), n = 0; const times = [];
   function loop(now) {
+    requestAnimationFrame(loop); // first, so an error in one frame does not stop the game for good
     const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now; if (online) sync(dt);
     if (playing) { const t = performance.now(); frame(dt); times[n++ % 240] = [ms, performance.now() - t]; adapt(ms); }
     else if (screens.now === 'deploy') { world(dt); debris.update(dt); effects.update(dt); show.update(dt); towers.update(dt); screens.update(dt); n++; } // the fight goes on behind the map; every other screen stops the game
     else if (online) world(dt); // the others play on while you look at a menu
     if (n % 2 === 0) prepare();
-    requestAnimationFrame(loop);
   }
   ground.update(player.mover.state, Infinity); hud.setTeam('usc', 'pickaxe'); addEventListener('resize', () => { if (screens.now === 'pause') frame(0); });
   applySettings(settings.value); frame(0.016); last = performance.now(); requestAnimationFrame(loop); // the first picture is slow, so it is made while the title still says it is loading

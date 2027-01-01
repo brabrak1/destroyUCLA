@@ -52,7 +52,7 @@ export function createExposed(scene, events) { // standing cells next to a missi
     const g = st.grid; if (broken.length) light(st, broken);
     for (const list of [broken, rebuilt]) for (const k of list) { show(st, k, bare(g, k)); around(g, k, (n) => show(st, n, bare(g, n))); }
   });
-  events.on('restored', ({ structure: st }) => { st.grid.lit = null; for (const k of [...(maps.get(st)?.keys() ?? [])]) show(st, k, false); }); // whole again: the detailed walls are enough
+  events.on('restored', ({ structure: st }) => { if (st.grid) st.grid.lit = null; for (const k of [...(maps.get(st)?.keys() ?? [])]) show(st, k, false); }); // whole again: the detailed walls are enough. No grid: it was all before this page made its copy
   return { flush() { if (dirty) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; dirty = false; return true; } return false; }, get count() { return mesh.count; } };
 }
 

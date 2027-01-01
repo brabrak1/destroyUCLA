@@ -19,6 +19,8 @@ import { useOf, USES } from '../src/build/uses.js';
 import { createStats } from '../src/sim/stats.js';
 import { createNpcs } from '../src/sim/npc.js';
 import { ATLAS_W, ATLAS_H } from '../src/render/cells-texture.js';
+import { createExposed } from '../src/render/rubble.js';
+import { Scene } from 'three';
 let bad = 0; const ok = (name, pass, more = '') => { console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${more ? `: ${more}` : ''}`); if (!pass) bad++; };
 const { data, terrain, registry, meshes, buildMs } = await loadWorld(), L = registry.list;
 
@@ -174,4 +176,9 @@ let lit = 0; roll.next = null; for (let i = 0; i < 2000; i++) { events.emit('cel
 }
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); for (let t = 0; t < 15; t += 0.05) step(0.05); const early = royce.cells.missing; for (const a of crew(1)) repairs.join(royce, a, at); step(0.05); ok('a crew fights the fire before it rebuilds', fires.on(royce) && !repairs.crews.get(royce).flying.length); const saved = mend(crew(1)); ok('a fire caught early is put out and the building saved', early < royce.cells.total * 0.1 && !fires.on(royce) && asWas(), `${early} blocks lost, whole again after ${saved.toFixed(0)} s`);
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); let burnt = 0; for (; burnt < 600 && fires.on(royce); burnt += 0.05) step(0.05); settle(); ok('a fire nobody fights takes the whole building', royce.cells.missing > royce.cells.total * 0.8, `${Math.round((100 * royce.cells.missing) / royce.cells.total)}% in ${Math.round(burnt)} s`); mend(crew(4)); ok('and it can still be rebuilt', asWas());
+{ // what a page hears must add up: a block is told of as hurt or as broken, never both
+  const { registry: own } = await loadWorld(), heard = createEvents(), d = createDestruction(own, heard), s = own.list.find((o) => o.name === 'Powell Library'), g = own.ensureGrid(s); let hurt = 0, wrong = 0; heard.on('cells', (e) => { for (const k of e.hurt) { hurt++; if (g.hp[k] < 2) wrong++; } });
+  for (let i = 0; i < 60; i++) d.blast({ x: s.box.x0 + (i % 12) * 3, y: s.box.y0 + 2 + (i % 5) * 2, z: s.place.z + (i % 7) * 2 }, 5, 130, usc, 'rpg'); ok('a block that gives way is not also told of as hurt', hurt > 100 && !wrong, `${hurt} hurt, ${wrong} wrong`);
+  const scene = new Scene(), news = createEvents(), seen = createExposed(scene, news), other = (await loadWorld()).registry.list.find((o) => !o.grid); let fine = true; try { news.emit('restored', { structure: other }); } catch { fine = false; } ok('a building mended before this page knew its cells does no harm', fine && !other.grid && !seen.count);
+}
 console.log(bad ? `\n${bad} failed` : '\nall passed'); process.exit(bad ? 1 : 0);

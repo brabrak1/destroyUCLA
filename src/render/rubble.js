@@ -10,27 +10,35 @@ const mat = () => { // lightly outlined blocks, so neighbours read as separate p
   m.defines = { USE_UV: '' }; return m;
 };
 
-export function createExposed(scene, events) { // standing cells next to a missing one
-  let cap = 4096; const box = new THREE.BoxGeometry(1, 1, 1), material = mat(), color = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), b = [];
+export function createExposed(scene, events) { // standing cells next to a missing one. Each building has a mesh of its own, so a hit sends the graphics card only that building's changes, and those out of sight are skipped
+  const START = 512, PAGE = 256, box = new THREE.BoxGeometry(1, 1, 1), material = mat(), color = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(), b = [];
   // Outer walls and roofs show plaster to an opened room, and their own material where they are broken
   const tint = (g, k) => { let cut = g.inner[k] === 2; if (!cut) around(g, k, (n) => { if (g.hp[n] === 1) cut = true; }); return unpack(cut ? g.color[k] : g.plaster, color).multiplyScalar(cut ? jitter(k) : 0.94 + 0.06 * jitter(k)); };
-  const slots = [], maps = new Map(); let mesh = make(cap);
-  function make(n) { const x = new THREE.InstancedMesh(box, material, n); x.count = 0; x.frustumCulled = false; x.castShadow = x.receiveShadow = true; x.setColorAt(0, color); scene.add(x); return x; }
-  function grow() { const old = mesh; cap *= 2; mesh = make(cap); mesh.instanceMatrix.array.set(old.instanceMatrix.array); mesh.instanceColor.array.set(old.instanceColor.array); mesh.count = old.count; scene.remove(old); old.dispose(); }
-  function show(st, k, on) {
-    if (!maps.has(st)) maps.set(st, new Map()); const map = maps.get(st), have = map.get(k), g = st.grid;
-    if (on && have === undefined) {
-      if (mesh.count >= cap) grow(); const i = mesh.count++; map.set(k, i); slots[i] = [map, k];
-      coreBox(g, k, b); const c = cellCenter(g, k, b); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(i, m.compose(p.set(c.x, c.y, c.z), q, s.set(b[1] - b[0] - 0.03, b[3] - b[2] - 0.03, b[5] - b[4] - 0.03))); mesh.setColorAt(i, tint(g, k));
-    } else if (on) { mesh.setColorAt(have, tint(g, k)); // a new hole beside it can bare its core
-    } else if (!on && have !== undefined) {
-      const last = --mesh.count; map.delete(k);
-      if (have !== last) { const A = mesh.instanceMatrix.array, D = mesh.instanceColor.array; A.copyWithin(have * 16, last * 16, last * 16 + 16); D.copyWithin(have * 3, last * 3, last * 3 + 3); slots[have] = slots[last]; slots[have][0].set(slots[have][1], have); }
-      slots.length = last;
-    } else return;
-    dirty = true;
+  const piles = new Map(), changed = new Set(); // structure -> { mesh, map: cell -> place in the mesh, cells: the other way, pages: what the graphics card has not been sent yet }
+  function make(pile, st, cap) {
+    const x = new THREE.InstancedMesh(box, material, cap), { x0, x1, y0, y1, z0, z1 } = st.box; x.count = 0; x.castShadow = x.receiveShadow = true; x.setColorAt(0, color); x.instanceMatrix.setUsage(THREE.DynamicDrawUsage); x.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    x.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 4); x.instanceColor.onUpload(() => pile.pages.clear()); scene.add(x); return x; // matrices go first, then colours
   }
-  let dirty = false;
+  function drop(mesh) { scene.remove(mesh); mesh.dispose(); }
+  function grow(pile, st) { const old = pile.mesh, x = pile.mesh = make(pile, st, old.instanceMatrix.count * 2); x.instanceMatrix.array.set(old.instanceMatrix.array); x.instanceColor.array.set(old.instanceColor.array); x.count = old.count; drop(old); }
+  function show(st, k, on) {
+    let pile = piles.get(st); const have = pile?.map.get(k), g = st.grid, touch = (i) => { pile.pages.add(Math.floor(i / PAGE)); changed.add(pile); };
+    if (on && have === undefined) {
+      if (!pile) { piles.set(st, pile = { mesh: null, map: new Map(), cells: [], pages: new Set() }); pile.mesh = make(pile, st, START); }
+      if (pile.mesh.count >= pile.mesh.instanceMatrix.count) grow(pile, st); const { mesh } = pile, i = mesh.count++; pile.map.set(k, i); pile.cells[i] = k;
+      coreBox(g, k, b); const c = cellCenter(g, k, b); q.setFromAxisAngle(up, -st.place.angle); mesh.setMatrixAt(i, m.compose(p.set(c.x, c.y, c.z), q, s.set(b[1] - b[0] - 0.03, b[3] - b[2] - 0.03, b[5] - b[4] - 0.03))); mesh.setColorAt(i, tint(g, k)); touch(i);
+    } else if (on) { pile.mesh.setColorAt(have, tint(g, k)); touch(have); // a new hole beside it can bare its core
+    } else if (have !== undefined) {
+      const { mesh, map, cells } = pile, last = --mesh.count; map.delete(k); changed.add(pile);
+      if (have !== last) { const A = mesh.instanceMatrix.array, D = mesh.instanceColor.array; A.copyWithin(have * 16, last * 16, last * 16 + 16); D.copyWithin(have * 3, last * 3, last * 3 + 3); map.set(cells[have] = cells[last], have); touch(have); }
+      cells.length = last;
+    }
+  }
+  function flush() { // true if anything changed
+    if (!changed.size) return false;
+    for (const { mesh, pages } of changed) { mesh.visible = mesh.count > 0; for (const [a, n] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3]]) { a.clearUpdateRanges(); for (const i of pages) a.addUpdateRange(i * PAGE * n, Math.min(PAGE, a.count - i * PAGE) * n); if (pages.size) a.needsUpdate = true; } } // all it still has to hear: one out of sight is not sent anything
+    changed.clear(); return true;
+  }
   const around = (g, k, fn) => { const r = k % g.layer, iu = r % g.nu; if (iu > 0) fn(k - 1); if (iu < g.nu - 1) fn(k + 1); if (r >= g.nu) fn(k - g.nu); if (r < g.layer - g.nu) fn(k + g.nu); if (k >= g.layer) fn(k - g.layer); if (k < g.n - g.layer) fn(k + g.layer); };
   // Standing cells are drawn beside a missing cell; anything facing a room that has been opened up is drawn too, so walls and roofs show their full thickness
   // Trim that juts past a cell line fills only a thin slice of its cell. While the wall right behind it stands, its own detailed surface is enough: a block there would be a blank plate over the wall
@@ -52,8 +60,8 @@ export function createExposed(scene, events) { // standing cells next to a missi
     const g = st.grid; if (broken.length) light(st, broken);
     for (const list of [broken, rebuilt]) for (const k of list) { show(st, k, bare(g, k)); around(g, k, (n) => show(st, n, bare(g, n))); }
   });
-  events.on('restored', ({ structure: st }) => { if (st.grid) st.grid.lit = null; for (const k of [...(maps.get(st)?.keys() ?? [])]) show(st, k, false); }); // whole again: the detailed walls are enough. No grid: it was all before this page made its copy
-  return { flush() { if (dirty) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; dirty = false; return true; } return false; }, get count() { return mesh.count; } };
+  events.on('restored', ({ structure: st }) => { if (st.grid) st.grid.lit = null; const pile = piles.get(st); if (!pile) return; drop(pile.mesh); piles.delete(st); pile.pages.clear(); changed.add(pile); }); // whole again: the detailed walls are enough. No grid: it was all before this page made its copy
+  return { flush, piles, get count() { let n = 0; for (const { mesh } of piles.values()) n += mesh.count; return n; } };
 }
 
 export function createDebris(scene, events, terrain, max = 1500) {

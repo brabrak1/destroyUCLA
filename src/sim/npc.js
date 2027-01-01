@@ -86,7 +86,8 @@ export function createNpcs({ registry, destruction, repairs, fires, scaffolds, t
     for (const p of players) if (p.actor.team === 'ucla' && repairs.working(p.actor)) {
       const at = p.mover.state, off = (n) => Math.hypot(n.mover.state.x - at.x, n.mover.state.z - at.z);
       const n = all.filter((o) => o.active && o.actor.team === 'usc' && o.state !== 'flung' && off(o) < RAIDERS.chase).sort((a, b) => off(a) - off(b))[0];
-      if (n && route(n, at.x, at.z)) { n.state = 'hunt'; n.prey = p; n.target = null; n.busy = false; n.work = 0; n.wait = 20; return; }
+      const way = n?.path; if (n && !route(n, at.x, at.z)) n.path = way; // no way there: it goes on with what it was doing
+      else if (n) { n.state = 'hunt'; n.prey = p; n.target = null; n.busy = false; n.work = 0; n.wait = 20; return; }
     }
     peace = Math.max(peace, 1);
   }

@@ -11,6 +11,7 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
     npm run check:shop # the repair rhythm and the shop
     npm run test:shop  # the online game on http://localhost:8790 with a shop where everything is free
     npm run bench:net  # how heavy a full game is
+    npm run test:load  # a real battle of 15 against 15, watched over good and bad connections
     npm run build    # static site in dist/
 
 ## Where things are

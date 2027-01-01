@@ -63,7 +63,8 @@ export function createDestruction(registry, events) {
           if (g.hp[k] > 1 && !buried(g, k) && breakCell(s, k)) broken.push(k);
         }
       }
-      if (hurt.length) { damaged.add(s); events.emit('cells', { structure: s, broken: [], rebuilt: [], hurt, cause }); }
+      const marked = hurt.filter((k) => g.hp[k] > 1); // without those that gave way after all: they are told of as broken, and a page that heard both would count them wrong
+      if (marked.length) { damaged.add(s); events.emit('cells', { structure: s, broken: [], rebuilt: [], hurt: marked, cause }); }
       count += broken.length;
       changed(s, actor, broken, cause, unpaid);
     }

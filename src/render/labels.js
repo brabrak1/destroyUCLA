@@ -33,13 +33,13 @@ export function createLabels(scene, structures, terrain) {
     fragmentShader: 'uniform sampler2D map; varying vec2 vUv; varying float vA; void main() { vec4 t = texture2D(map, vUv); gl_FragColor = vec4(t.rgb, t.a * vA); if (gl_FragColor.a < .01) discard; #include <colorspace_fragment>\n }'.replace('#include', '\n#include') }));
   mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh);
   const want = new Float32Array(list.length), v = new THREE.Vector3(); let on = true, since = 1;
-  function choose(camera, w, h) { // nearest first; anything that would overlap waits
+  function choose(camera, w, h, but) { // nearest first; anything that would overlap waits
     const c = camera.position, seen = [];
-    list.forEach((s, i) => { want[i] = 0; const d = Math.hypot(s.place.x - c.x, s.place.z - c.z), reach = s.landmark ? REACH_LANDMARK : REACH + Math.max(0, c.y - s.top) * 2; if (d > reach) return; v.set(s.place.x, s.top + 4, s.place.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 || hidden(c, { x: s.place.x, y: s.top + 4, z: s.place.z }, s.index)) return; seen.push({ i, d: s.landmark ? d * 0.4 : d, x: (v.x * w) / 2, y: (v.y * h) / 2, w: (widths[i] / H) * 26, a: Math.min(1, (1 - d / reach) * 3 + 0.35) }); });
+    list.forEach((s, i) => { want[i] = 0; if (s === but) return; const d = Math.hypot(s.place.x - c.x, s.place.z - c.z), reach = s.landmark ? REACH_LANDMARK : REACH + Math.max(0, c.y - s.top) * 2; if (d > reach) return; v.set(s.place.x, s.top + 4, s.place.z).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1 || hidden(c, { x: s.place.x, y: s.top + 4, z: s.place.z }, s.index)) return; seen.push({ i, d: s.landmark ? d * 0.4 : d, x: (v.x * w) / 2, y: (v.y * h) / 2, w: (widths[i] / H) * 26, a: Math.min(1, (1 - d / reach) * 3 + 0.35) }); });
     seen.sort((a, b) => a.d - b.d); const kept = []; for (const s of seen) if (!kept.some((k) => Math.abs(k.x - s.x) < (k.w + s.w) / 2 + 6 && Math.abs(k.y - s.y) < 28)) { kept.push(s); want[s.i] = s.a; }
   }
   return {
     mesh, list, get on() { return on; }, toggle(to = !on) { on = to; return on; }, get shown() { return want.reduce((n, a) => n + (a > 0 ? 1 : 0), 0); },
-    update(dt, camera, w, h) { aspect.value = w / h; px.value = 26 / h; if ((since += dt) > 0.15) { since = 0; if (on) choose(camera, w, h); else want.fill(0); } let moving = false; for (let i = 0; i < want.length; i++) { const f = fade.array[i], n = f + (want[i] - f) * Math.min(1, dt * 9); if (Math.abs(n - f) > 0.002) { fade.array[i] = n; moving = true; } else if (!want[i] && f) { fade.array[i] = 0; moving = true; } } if (moving) fade.needsUpdate = true; mesh.visible = on || moving; },
+    update(dt, camera, w, h, but = null) { /* but: the one named at the top of the screen already */ aspect.value = w / h; px.value = 26 / h; if ((since += dt) > 0.15) { since = 0; if (on) choose(camera, w, h, but); else want.fill(0); } let moving = false; for (let i = 0; i < want.length; i++) { const f = fade.array[i], n = f + (want[i] - f) * Math.min(1, dt * 9); if (Math.abs(n - f) > 0.002) { fade.array[i] = n; moving = true; } else if (!want[i] && f) { fade.array[i] = 0; moving = true; } } if (moving) fade.needsUpdate = true; mesh.visible = on || moving; },
   };
 }

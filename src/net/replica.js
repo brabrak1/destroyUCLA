@@ -1,7 +1,7 @@
 // Keeps the page's copy of the campus in step with the server, and knows the other players and the bots. No drawing here: the same events
 // come out as when playing alone, so everything that listens to them works online too.
 // Events of its own: 'joined' { player }, 'left' { player }, 'switched' { player } a new team or name, 'arrived' { player } on campus for the first time
-import { SHOP } from '../config.js';
+import { SHOP, CAMPS } from '../config.js';
 import { stateOf, shapeOf } from '../sim/voxels.js';
 import { EVENTS, FLYING, USING, GROUNDED, TOOL_IDS, unpackBots, unpackCells, unpackEvent, unpackList, unpackScaffold, unpackWhole } from './protocol.js';
 
@@ -14,8 +14,8 @@ const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 // world: made with replica: true. send(message): to the server.
 // build(structure): asks for its cells to be made in the background, as that would hold up a frame; what happens to it waits until then me(): your actor as it is now. body: your mover
 export function createReplica({ world, welcome, me, body, send, build = null, onFling = () => {} }) {
-  const { events, destruction, fires, tools, weak, shop, stats, registry, npcs, scaffolds } = world, others = new Map(), bots = new Map(), gone = new Map(), tries = new Map(), waiting = new Map(); let clock = 0, mended = 0;
-  const actorOf = (id) => (id === welcome.id ? me() : others.get(id)?.actor ?? bots.get(id)?.actor ?? gone.get(id) ?? { id, name: 'Somebody', team: 'usc', kind: 'remote' }), look = { structures: registry.list, actorOf };
+  const { events, destruction, fires, tools, weak, shop, stats, registry, npcs, scaffolds, camps } = world, others = new Map(), bots = new Map(), gone = new Map(), tries = new Map(), waiting = new Map(); let clock = 0, mended = 0;
+  const actorOf = (id) => (id === welcome.id ? me() : others.get(id)?.actor ?? bots.get(id)?.actor ?? gone.get(id) ?? { id, name: 'Somebody', team: 'usc', kind: 'remote' }), look = { structures: registry.list, actorOf, camps: camps.list };
 
   function add({ id, name, team, at }, quiet = false) {
     const p = { actor: { id, name, team, kind: 'remote' }, trail: [], state: { x: 0, y: 0, z: 0, moved: 0, grounded: true, flung: 0, vy: 0 }, heading: 0, pitch: 0, flying: false, using: false, tool: null, here: false };
@@ -59,9 +59,11 @@ export function createReplica({ world, welcome, me, body, send, build = null, on
     if (type === 'cells') return cells(data); if (type === 'weak') return points(data); if (type === 'flames') { const s = registry.list[data[0]]; if (s) fires.told(s, unpackList(data[1])); return; } if (type === 'check') return check(data); if (type === 'whole') return whole(data); if (type === 'scaffold') return scaffold(data); if (type === 'toppled') return toppled(data); if (!EVENTS[type]) return;
     const e = unpackEvent(type, data, look); if (type === 'placing' && !e.structure.grid) return;
     if (type === 'strike') { tools.strike(e.actor, e.at, e.radius); return; }
-    if (type === 'bought' && e.structure) shop.shield(e.structure, SHOP[e.item].seconds); // says so itself
-    if (type === 'bought' && SHOP[e.item].kind === 'power') shop.grant(`${e.actor.team}/${e.actor.id}`, e.item);
+    if (type === 'bought' && e.structure) shop.shield(e.structure, e.left); // says so itself
+    if (type === 'bought' && SHOP[e.item].kind === 'power') shop.grant(`${e.actor.team}/${e.actor.id}`, e.item, e.left, e.off);
+    if (type === 'bought' && SHOP[e.item].kind === 'squad') shop.squads.set(`${e.actor.team}/${e.actor.id}`, e.left);
     if (type === 'stowed') shop.grant(`${e.actor.team}/${e.actor.id}`, e.item, e.left, e.off);
+    if (type === 'camp') { if (!e.camp) return; e.camp.down = e.up ? 0 : CAMPS.down; }
     if (type === 'launch') tools.rockets.push({ ...e.rocket, tool: e.tool, actor: e.actor, told: true });
     if (type === 'explosion') { const i = tools.rockets.findIndex((r) => r.told && r.actor.id === e.actor?.id); if (i >= 0) tools.rockets.splice(i, 1); }
     if (type === 'demolished') e.structure.cells.falling = e.falling;
@@ -99,7 +101,7 @@ export function createReplica({ world, welcome, me, body, send, build = null, on
     bots.clear(); w.bots.forEach(enlist); npcs.all.length = w.bots.length; moveBots(0); scaffolds.list.length = 0; for (const c of w.scaffolds) scaffold(c, true);
     const there = new Set(w.world.map((c) => registry.list[c[0]])); for (const c of w.world) happen('whole', c); for (const s of [...destruction.damaged]) if (!there.has(s)) destruction.restate(s, { broken: [], hurt: [], hp: [] });
     shop.clear(); shop.free = !!w.free; for (const [i, left] of w.shields) shop.shield(registry.list[i], left);
-    for (const [key, item, left, off] of w.powers) shop.grant(key, item, left, !!off); fires.all.clear(); for (const f of w.flames) happen('flames', f);
+    for (const [key, list] of w.powers) for (const [item, left, off, total] of list) { shop.grant(key, item, left, !!off); shop.powers.get(key).find((o) => o.item === item).total = total; } camps.set(w.camps); for (const [key, left] of w.squads) shop.squads.set(key, left); fires.all.clear(); for (const f of w.flames) happen('flames', f);
     weak.all.clear(); for (const p of w.weak) points(p); stats.ledger.clear();
     for (const [id, name, team, destroyed, restored] of w.ledger) { if (!others.has(id) && !bots.has(id)) gone.set(id, { id, name, team, kind: 'remote' }); Object.assign(stats.row(actorOf(id)), { destroyed, restored }); }
   }

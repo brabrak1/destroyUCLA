@@ -8,7 +8,7 @@ import { createReplica } from '../src/net/replica.js';
 import { MAX_PLAYERS, RATE, GROUNDED } from '../src/net/protocol.js';
 import { createGame, prepare } from '../server/game.mjs';
 
-const SECONDS = 60, { data, terrain, registry } = await loadWorld(), inside = createBounds(data), campus = { registry, terrain, inside, paths: createPaths(registry, terrain, inside) };
+const SECONDS = 60, { data, terrain, registry } = await loadWorld(), inside = createBounds(data), campus = { registry, terrain, inside, boundary: data.boundary, paths: createPaths(registry, terrain, inside) };
 { const t = performance.now(); await prepare(campus); console.log(`getting the campus ready, once: ${((performance.now() - t) / 1000).toFixed(1)} s`); }
 let t = performance.now(); const room = createGame(campus); console.log(`starting a game: ${(performance.now() - t).toFixed(0)} ms`);
 const targets = room.world.registry.list.filter((s) => !s.walkable && s.area > 600 && s.box.y1 - s.box.y0 > 10), players = [], bytes = new Array(MAX_PLAYERS).fill(0), kinds = new Map(); let welcome = null; const inbox = [];

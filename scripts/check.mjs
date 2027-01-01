@@ -10,7 +10,7 @@ import { createPaths } from '../src/sim/paths.js';
 import { createFires } from '../src/sim/fire.js';
 import { createRepairs } from '../src/sim/repair.js';
 import { createScaffolds } from '../src/sim/scaffolds.js';
-import { TOOLS, RAIDERS, BUILDERS } from '../src/config.js';
+import { TOOLS, BUILDERS } from '../src/config.js';
 import { createWeakPoints } from '../src/sim/weakpoints.js';
 import { createTools } from '../src/sim/tools.js';
 import { furnish } from '../src/sim/rooms.js';
@@ -165,14 +165,10 @@ let lit = 0; roll.next = null; for (let i = 0; i < 2000; i++) { events.emit('cel
   }
   ok('the quick check of what still holds agrees with the thorough one', !off && fell > 100, `${rounds} holes, ${fell} blocks left hanging, ${off} times different`);
 }
-{ // everybody starts all over campus, as many in every quarter
-  const all = createNpcs({ registry, destruction, repairs, fires, scaffolds, tools, collision, terrain, paths, inside, events: createEvents() }); all.populate(); const gap = (l) => Math.min(...l.map((a, i) => Math.min(...l.filter((_, j) => j !== i).map((b) => Math.hypot(a.mover.state.x - b.mover.state.x, a.mover.state.z - b.mover.state.z))))), foes = all.all.filter((n) => !n.team), leads = all.teams.map((o) => o.members[0]), per = (l) => [0, 1, 2, 3].map((q) => l.filter((n) => all.quarter(n.mover.state.x, n.mover.state.z) === q).length);
-  ok('bots start spread over campus, as many in every quarter', new Set(per(foes)).size === 1 && new Set(per(leads)).size === 1 && foes.length === RAIDERS.count && all.all.length === RAIDERS.count + BUILDERS.count && gap(leads) > 80 && gap(foes) > 50, `${per(leads).join('/')} teams at least ${Math.round(gap(leads))} m apart, ${per(foes).join('/')} raiders ${Math.round(gap(foes))} m`);
-}
 { // builder bots have to be beside the flames
-  const b = royce.box, west = { x: b.x0 + 3, y: 4, z: (b.z0 + b.z1) / 2 }, bot = crew(1, 'npc'), n = () => fires.all.get(royce)?.burning.size ?? 0; fires.ignite(royce, west, usc); const had = n(); let sprayed = 0, wrongSide = 0; const heard = (e) => { sprayed++; if (Math.hypot(e.point.x - e.from.x, e.point.z - e.from.z) > 21) wrongSide++; }; events.on('spray', heard);
+  const b = royce.box, west = { x: b.x0 + 3, y: 4, z: (b.z0 + b.z1) / 2 }, bot = crew(1, 'npc'), n = () => fires.all.get(royce)?.burning.size ?? 0; for (const o of npcs.teams) { o.wait = 0; o.target = null; } fires.ignite(royce, west, usc); const had = n(); let sprayed = 0, wrongSide = 0; const heard = (e) => { sprayed++; if (Math.hypot(e.point.x - e.from.x, e.point.z - e.from.z) > 9) wrongSide++; }; events.on('spray', heard);
   for (let t = 0; t < 1; t += 0.05) { repairs.join(royce, bot[0], { x: b.x1 + 2, y: 0, z: west.z }, 9); repairs.update(0.05); } ok('a builder bot cannot put out a fire from the other side of the building', n() === had && !sprayed);
-  for (const m of npcs.all) m.active = m.actor.team === 'ucla'; const t = live(400, () => !fires.on(royce), () => fires.update(1 / 20)); ok('a team goes round to the flames and puts them out there', !fires.on(royce) && sprayed > 0 && !wrongSide, `${Math.round(t)} s, ${royce.cells.missing} blocks lost, ${wrongSide} of ${sprayed} from afar`); for (const m of npcs.all) m.active = false; settle(); mend(crew(4));
+  for (const m of npcs.all) m.active = m.actor.team === 'ucla'; const t = live(400, () => !fires.on(royce), () => fires.update(1 / 20)); ok('a team goes to the flames, inside too, and puts them out there', !fires.on(royce) && sprayed > 0 && !wrongSide, `${Math.round(t)} s, ${royce.cells.missing} blocks lost, ${wrongSide} of ${sprayed} from afar`); for (const m of npcs.all) m.active = false; settle(); mend(crew(4));
 }
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); for (let t = 0; t < 15; t += 0.05) step(0.05); const early = royce.cells.missing; for (const a of crew(1)) repairs.join(royce, a, at); step(0.05); ok('a crew fights the fire before it rebuilds', fires.on(royce) && !repairs.crews.get(royce).flying.length); const saved = mend(crew(1)); ok('a fire caught early is put out and the building saved', early < royce.cells.total * 0.1 && !fires.on(royce) && asWas(), `${early} blocks lost, whole again after ${saved.toFixed(0)} s`);
 fires.ignite(royce, { x: 4, y: 4, z: -16 }, usc); let burnt = 0; for (; burnt < 600 && fires.on(royce); burnt += 0.05) step(0.05); settle(); ok('a fire nobody fights takes the whole building', royce.cells.missing > royce.cells.total * 0.8, `${Math.round((100 * royce.cells.missing) / royce.cells.total)}% in ${Math.round(burnt)} s`); mend(crew(4)); ok('and it can still be rebuilt', asWas());

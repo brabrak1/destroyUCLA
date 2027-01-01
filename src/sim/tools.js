@@ -1,7 +1,7 @@
 // Tools, cooldowns, rockets and the kick. Damage always goes through destruction.js.
 import { TOOLS, KICK, SHOP } from '../config.js';
 
-export function createTools({ collision, destruction, registry, repairs, scaffolds, shop = null, ignite = null, rivals = () => [], events }) { // ignite: see fire.js. rivals(): everybody a blow may fling
+export function createTools({ collision, destruction, registry, repairs, scaffolds, camps = null, shop = null, ignite = null, rivals = () => [], events }) { // ignite: see fire.js. rivals(): everybody a blow may fling
   const rockets = [], strikes = [], blows = [];
   const ready = new Map(); // `${actor}/${tool}` -> time it can be used again
   let now = 0;
@@ -24,11 +24,12 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
       events.emit('swing', { actor, tool });
       const h = collision.raycast(eye, dir, 14), w = scaffolds?.raycast(eye, dir, h?.t ?? 14);
       if (w && Math.hypot(w.point.x - from.x, w.point.y - from.y - 1, w.point.z - from.z) <= t.reach) { events.emit('hit', { point: w.point, structure: null, scaffold: w.scaffold, actor }); scaffolds.hit(w.scaffold, actor); return 0; }
+      const c = camps?.raycast(eye, dir, h?.t ?? 14); if (c && Math.hypot(c.point.x - from.x, c.point.y - from.y - 1, c.point.z - from.z) <= t.reach) { events.emit('hit', { point: c.point, structure: null, scaffold: true, actor }); camps.hit(c.camp, actor); return 0; }
       if (!h || Math.hypot(h.point.x - from.x, h.point.y - from.y - 1, h.point.z - from.z) > t.reach) return null;
       events.emit('hit', { point: h.point, structure: h.structure, actor });
       return h.structure ? destruction.blast({ x: h.point.x + dir.x * 0.3, y: h.point.y + dir.y * 0.3, z: h.point.z + dir.z * 0.3 }, t.radius, t.damage, actor, 'pickaxe') : 0;
     }
-    const h = [collision.raycast(eye, dir, t.reach), t.speed && scaffolds?.raycast(eye, dir, t.reach)].filter(Boolean).sort((a, b) => a.t - b.t)[0];
+    const h = [collision.raycast(eye, dir, t.reach), t.speed && scaffolds?.raycast(eye, dir, t.reach), camps?.raycast(eye, dir, t.reach)].filter(Boolean).sort((a, b) => a.t - b.t)[0];
     const goal = h ? h.point : { x: eye.x + dir.x * t.reach, y: eye.y + dir.y * t.reach, z: eye.z + dir.z * t.reach };
     if (t.speed) {
       const d = { x: goal.x - muzzle.x, y: goal.y - muzzle.y, z: goal.z - muzzle.z }, l = Math.hypot(d.x, d.y, d.z) || 1;
@@ -75,7 +76,7 @@ export function createTools({ collision, destruction, registry, repairs, scaffol
   function update(dt) {
     now += dt;
     for (let i = rockets.length - 1; i >= 0; i--) {
-      const r = rockets[i], t = TOOLS[r.tool ?? 'rpg'], step = t.speed * dt, d = { x: r.dx, y: r.dy, z: r.dz }, h = r.told ? null : scaffolds?.raycast(r, d, step + 0.1) ?? collision.raycast(r, d, step + 0.1); // told: another player's, online; the server says where it ends
+      const r = rockets[i], t = TOOLS[r.tool ?? 'rpg'], step = t.speed * dt, d = { x: r.dx, y: r.dy, z: r.dz }, h = r.told ? null : scaffolds?.raycast(r, d, step + 0.1) ?? camps?.raycast(r, d, step + 0.1) ?? collision.raycast(r, d, step + 0.1); // told: another player's, online; the server says where it ends
       if (h) {
         rockets.splice(i, 1); events.emit('explosion', { at: h.point, radius: t.radius, actor: r.actor });
         destruction.blast(h.point, t.radius, t.damage, r.actor, r.tool ?? 'rpg', !!t.power); if (t.fuel && h.structure) ignite?.(h.structure, h.point, r.actor, true, t.fuel); continue;

@@ -1,5 +1,5 @@
 // Fires. A missile may set the building it hit alight. Fire lives in segments (4 x 4 x 4 cells): each burns its own cells away and
-// catches on to its neighbours, until a crew has put every one out or nothing is left to burn.
+// catches on to its neighbours, like an infection: each is put out by itself, and while one is left it can all start again. One beside another building may set that alight too.
 // Events: 'fire' { structure, actor } as one starts, 'doused' { structure, actor } when a crew has put it out, 'burnt' { structure } when it ran out of building
 import { FIRE, FAIL_BELOW } from '../config.js';
 import { toLocal, toWorld, buried } from './voxels.js';
@@ -37,7 +37,7 @@ export function createFires({ registry, destruction, events, random = Math.rando
     const g = registry.ensureGrid(s), [u, v] = toLocal(g, at.x, at.z), w = g.c * 4, near = [];
     for (let q = 0; q < g.segAlive.length; q++) if (g.segAlive[q]) { const r = (q / g.segU) | 0; near.push([Math.hypot(g.u0 + ((q % g.segU) + 0.5) * w - u, g.v0 + ((r % g.segV) + 0.5) * w - v, g.y0 + (((r / g.segV) | 0) + 0.5) * w - at.y), q]); }
     if (!near.length) return false; let f = all.get(s); const fresh = !f;
-    if (fresh) f = { burning: new Map(), ash: new Set(), wet: new Map(), actor, unpaid, fuel: 0, size: near.length, pace: Math.max(g.segU, g.segV, 5) / FIRE.engulf, clock: 0, due: TICK, owed: 0, hoses: new Map() };
+    if (fresh) f = { burning: new Map(), ash: new Set(), wet: new Map(), actor, unpaid, fuel: 0, size: near.length, pace: Math.max(g.segU, g.segV, 5) / FIRE.engulf, clock: 0, due: TICK, owed: 0 };
     f.fuel += fuel; f.unpaid ||= unpaid; let lit = 0; near.sort((a, b) => (g.segTotal[a[1]] < 10) - (g.segTotal[b[1]] < 10) || a[0] - b[0]); // not in a sliver that is gone in a second
     for (const [, q] of near) { if (light(f, g, q)) lit++; if (lit >= Math.min(FIRE.start, fuel / 3)) break; }
     if (!lit) return false; if (fresh) { all.set(s, f); events.emit('fire', { structure: s, actor }); } return true;
@@ -47,6 +47,12 @@ export function createFires({ registry, destruction, events, random = Math.rando
     const at = (q) => [q % g.segU, ((q / g.segU) | 0) % g.segV, (q / (g.segU * g.segV)) | 0], a = at(from); let best = -1, d = Infinity;
     for (let q = 0; q < g.segAlive.length; q++) if (g.segAlive[q] > g.segTotal[q] * FAIL_BELOW && !f.ash.has(q) && !((f.wet.get(q) ?? 0) > f.clock)) { const b = at(q), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (e < d) { d = e; best = q; } }
     if (best >= 0 && !light(f, g, best)) f.ash.add(best);
+  }
+
+  function leap(s, f, g) { // on to the building next door
+    if (!f.burning.size || all.size >= FIRE.most || random() >= FIRE.catch * TICK * f.burning.size) return;
+    const list = [...f.burning.keys()], m = middle(g, list[Math.floor(random() * list.length)]), near = registry.near(m.x, m.z, FIRE.leap).filter((o) => o !== s && !all.has(o) && !o.walkable && !destruction.guarded.has(o) && o.box.y1 > m.y - 4 && registry.distanceTo(o, m.x, m.z) < FIRE.leap); if (!near.length) return;
+    const fuel = Math.min(f.fuel, 9); if (fuel < 1) return; if (ignite(near[Math.floor(random() * near.length)], m, f.actor, f.unpaid, f.fuel === Infinity ? Infinity : fuel)) f.fuel -= f.fuel === Infinity ? 0 : fuel;
   }
 
   function step(s, f) {
@@ -59,7 +65,7 @@ export function createFires({ registry, destruction, events, random = Math.rando
       if (qu > 0 && random() < p) next.push(q - 1); if (qu < g.segU - 1 && random() < p) next.push(q + 1); if (r >= g.segU && random() < p) next.push(q - g.segU); if (r < up - g.segU && random() < p) next.push(q + g.segU);
       if (q + up < g.segAlive.length && random() < p * 2) next.push(q + up); if (q >= up && random() < p * 0.7) next.push(q - up);
     }
-    for (const q of next) light(f, g, q);
+    for (const q of next) light(f, g, q); leap(s, f, g);
     if (gone.length) destruction.burn(s, gone, f.actor, f.unpaid);
     for (const [q, b] of f.burning) { // what fell down stops burning; flames move off blocks that are gone
       if (!g.segAlive[q]) { f.burning.delete(q); f.ash.add(q); last = q; continue; }
@@ -80,18 +86,18 @@ export function createFires({ registry, destruction, events, random = Math.rando
 
   function quench(s, actor) { if (all.delete(s)) events.emit('doused', { structure: s, actor }); } // all of it at once
 
-  const middle = (g, q) => { const r = (q / g.segU) | 0, w = g.c * 4, [x, z] = toWorld(g, g.u0 + ((q % g.segU) + 0.5) * w, g.v0 + ((r % g.segV) + 0.5) * w); return { x, z }; };
-  const flames = (s) => { const f = all.get(s); return f ? [...f.burning.keys()].map((q) => middle(s.grid, q)) : []; };
-  // The burning part nearest to somebody on the plan: { q, x, z, d } or null
-  function nearest(s, from) {
-    const f = all.get(s); let best = null; if (f) for (const q of f.burning.keys()) { const m = middle(s.grid, q), d = Math.hypot(m.x - from.x, m.z - from.z); if (!best || d < best.d) best = { q, ...m, d }; } return best;
+  const middle = (g, q) => { const r = (q / g.segU) | 0, w = g.c * 4, [x, z] = toWorld(g, g.u0 + ((q % g.segU) + 0.5) * w, g.v0 + ((r % g.segV) + 0.5) * w); return { x, y: g.y0 + (((r / g.segV) | 0) + 0.5) * w, z }; };
+  // The flame nearest to somebody, { q, x, y, z, d } or null. skip(q): leave this one out
+  function nearest(s, from, skip = () => false) {
+    const f = all.get(s); let best = null; if (f) for (const q of f.burning.keys()) { if (skip(q)) continue; const m = middle(s.grid, q), d = Math.hypot(m.x - from.x, m.y - from.y - 1, m.z - from.z); if (!best || d < best.d) best = { q, ...m, d }; } return best;
   }
-  // The same by a bot, which has to be there: it only puts out what burns within reach metres of it. Returns the cell it aims at, or -1
-  function douseNear(s, strength, dt, actor, from, reach) {
-    const f = all.get(s), n = nearest(s, from); if (!f || !n || n.d > reach) return -1;
-    const b = f.burning.get(n.q), had = f.hoses.get(actor.id) ?? 0, owed = had + (FIRE.hose + f.burning.size / FIRE.beat) * strength * dt; f.hoses.set(actor.id, owed < 1 ? owed : owed - 1);
-    if (owed >= 1) { f.burning.delete(n.q); f.wet.set(n.q, f.clock + FIRE.wet); if (!f.burning.size) { all.delete(s); events.emit('doused', { structure: s, actor }); } }
-    return b.spots[0] ?? -1;
+  const flame = (s, q) => (all.get(s)?.burning.has(q) ? middle(s.grid, q) : null);
+  // A bot at work on the one flame nearest to it, if that is within reach metres. Two at the same are twice as fast. Returns the cell it aims at, or -1
+  function douseNear(s, dt, actor, from, reach = FIRE.near) {
+    const f = all.get(s), n = nearest(s, from); if (!n || n.d > reach) return -1;
+    const b = f.burning.get(n.q), spot = b.spots[0] ?? -1; b.soaked = (b.soaked ?? 0) + dt;
+    if (b.soaked >= FIRE.each) { f.burning.delete(n.q); f.wet.set(n.q, f.clock + FIRE.wet); if (!f.burning.size) { all.delete(s); events.emit('doused', { structure: s, actor }); } }
+    return spot;
   }
 
   // Playing online: the server says which segments of it burn
@@ -108,5 +114,5 @@ export function createFires({ registry, destruction, events, random = Math.rando
       if (!f.burning.size) { all.delete(s); events.emit('burnt', { structure: s }); }
     }
   }
-  return { all, told, grow, ignite, quench, douse, douseNear, nearest, flames, update, on: (s) => all.has(s), share: (s) => { const f = all.get(s); return f ? Math.min(1, f.burning.size / f.size) : 0; } };
+  return { all, told, grow, ignite, quench, douse, douseNear, nearest, flame, update, on: (s) => all.has(s), share: (s) => { const f = all.get(s); return f ? Math.min(1, f.burning.size / f.size) : 0; } };
 }

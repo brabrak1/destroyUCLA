@@ -1,6 +1,6 @@
 // Loads the campus, wires the simulation to the drawing, and runs the frame loop.
 import * as THREE from 'three';
-import { PLAYER, JETPACK, LOADOUT, TOOLS, SHOP } from './config.js';
+import { PLAYER, JETPACK, LOADOUT, TOOLS, SHOP, CAMPS } from './config.js';
 import { decodeTerrain } from './sim/terrain.js';
 import { createEvents } from './sim/events.js';
 import { createRegistry } from './sim/structures.js';
@@ -27,6 +27,8 @@ import { createFigure } from './render/figures.js';
 import { createEffects } from './render/effects.js';
 import { createCrewShow } from './render/crew.js';
 import { createScaffoldShow } from './render/scaffolds.js';
+import { createOutposts } from './render/outposts.js';
+import { clock } from './ui/icons.js';
 import { createWeakShow } from './render/weak.js';
 import { createSignShow } from './render/sign.js';
 import { createSiteCamera } from './render/site-camera.js';
@@ -45,6 +47,7 @@ import { createSituation } from './ui/situation.js';
 import { titleLoop } from './ui/films.js';
 import { createSound } from './audio/sound.js';
 import { createClicks } from './ui/clicks.js';
+import { createTouch, thumbs } from './ui/touch.js';
 import { createSurface } from './audio/surface.js';
 
 const online = !new URLSearchParams(location.search).has('offline'); // online unless the address says ?offline
@@ -62,14 +65,14 @@ async function start() {
   const events = createEvents(), registry = createRegistry(terrain), meshes = buildCampus(data, terrain, registry), stairs = buildStairs(data, terrain), inside = createBounds(data);
   // Online everybody is on the same campus. The server decides what happens; this page has a copy, see net/replica.js
   const query = new URLSearchParams(location.search);
-  const sim = createWorld({ registry, terrain, inside, events, trees: treeObstacles(trees), replica: online }), { collision, destruction, fires, repairs, paths, scaffolds, weak, shop, tools, stats, npcs } = sim;
+  const sim = createWorld({ registry, terrain, inside, events, boundary: data.boundary, trees: treeObstacles(trees), replica: online }), { collision, destruction, fires, repairs, paths, scaffolds, weak, shop, tools, stats, npcs, camps } = sim;
   await status('Planting trees…'); await document.fonts.load('600 30px "Barlow Condensed"').catch(() => {}); // the building names are drawn once, so their font has to be there
   const stage = createStage($('#view')), { scene, camera, renderer } = stage;
   const texture = createCellsTexture(registry.list.length, events), materials = createMaterials(texture);
   scene.add(createCampusMesh(meshes, materials, [{ tris: { position: stairs.position, normal: stairs.normal, color: stairs.color }, face: stairs.face, kind: stairs.kind, structure: null }]));
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
-  const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), domes = createShieldShow(scene, events, shop), forms = createForms(scene, shop), site = createSiteCamera(camera, collision, terrain, events);
+  const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), outposts = createOutposts(scene, events, camps, terrain), marks = createWeakShow(scene, events, weak), domes = createShieldShow(scene, events, shop), forms = createForms(scene, shop), site = createSiteCamera(camera, collision, terrain, events);
   const hud = createHud({ stats, tools, events }), tips = createTips(events, !online), rhythm = createRhythm(), beat = createBeat(), sign = createSign({ registry, terrain, events }), plaque = createSignShow(scene, sign); // the letters are this page's own: online the others do not see them move
 
   // The player
@@ -94,13 +97,15 @@ async function start() {
   events.on('fire', ({ structure }) => hud.say(`${structure.name} is on fire`));
 
   events.on('deflected', ({ structure, actor }) => { if (actor === player.actor) hud.say(`${structure.name} is shielded`); });
-  events.on('bought', ({ actor, item, structure }) => { if (actor !== player.actor) return; sound.ui('choose'); store.show(false); hud.say(structure ? `${structure.name} is shielded for ${SHOP[item].seconds / 60} minutes` : SHOP[item].kind === 'power' ? SHOP[item].name : `${SHOP[item].name}: press 3 and fire`, 3); });
+  events.on('bus', () => { if (player.actor.team === 'ucla') hud.say('A Trojan bus is at the edge of campus', 3); }); events.on('camp', ({ up, actor }) => { if (!up && (player.actor.team === 'ucla' || actor === player.actor)) hud.say(actor === player.actor ? `Camp wrecked. No Bruins from there for ${clock(CAMPS.down)}` : 'A Bruin camp has been wrecked', 3); });
+  events.on('ended', ({ key, item }) => { if (item === 'reinforcements' && key === `${player.actor.team}/${player.actor.id}`) hud.say('Your reinforcements have left', 3); });
+  events.on('bought', ({ actor, item, structure, left, off }) => { if (actor !== player.actor) return; sound.ui('choose'); store.show(false); hud.say(structure ? `${structure.name} is shielded for ${clock(left)}` : SHOP[item].kind !== 'power' ? SHOP[item].kind === 'squad' ? `${SHOP[item].name} on the way, for ${clock(left)}` : `${SHOP[item].name}: aim and fire` : off ? `${SHOP[item].name}: ${clock(left)} saved for later` : left > SHOP[item].seconds ? `${SHOP[item].name}: ${clock(left)} in all` : SHOP[item].name, 3); if (item === 'megamissile' && !SHOP[power]?.body) setTool('missile'); });
 
   function setTeam(team) {
     leaveJob(); store.show(false);
     player.actor = { id: online ? replica.id : `player-${team}`, name: 'You', team, kind: 'player' }; player.tool = LOADOUT[team][0];
     scene.remove(figure.root); figure = bodies[team]; figure.hold(player.tool); scene.add(figure.root); figure.root.rotation.y = player.heading; figure.jetpack(player.flying);
-    if (!online) npcs.setRaiders(team === 'ucla'); link?.send({ t: 'team', team }); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
+    if (!online) npcs.rally(); link?.send({ t: 'team', team }); hud.setTeam(team, player.tool); ghosts.show(null, []); hud.say(team === 'usc' ? 'You are a Trojan' : 'You are a Bruin');
   }
   // The shop. Online the server sells; here is only asked whether there is any point in asking it
   const store = createShopPanel({ shop, actor: () => player.actor, tool: () => player.tool });
@@ -109,21 +114,21 @@ async function start() {
     if (online) link.send({ t: 'buy', item: id, s: s?.index ?? -1 }); else shop.buy(player.actor, id, s, at);
   }
   // A power, see SHOP: what is in your hands and what you are changes when it starts and when it is over
-  let power = null;
+  let power = null; const keyOf = (id) => LOADOUT[player.actor.team].length + 1 + Math.max(0, store.bought().findIndex((o) => o.id === id));
   function empower(next) {
-    const was = power, body = SHOP[next]?.body; power = next; $('#hud').classList.toggle('form', !!body); if (body && player.flying) setFlying(false);
+    const was = power, body = SHOP[next]?.body; power = next; $('#hud').classList.toggle('form', !!body); $('#hud').classList.toggle('colossus', next === 'colossus'); if (body && player.flying) setFlying(false); if (SHOP[next]?.how) hud.keys([...SHOP[next].how, [keyOf(next), 'put away']], 9); else if (!job) hud.keys(null);
     if (body) setTool(next === 'colossus' ? 'sword' : null); else if (next === 'fireball') setTool('fireball'); else if (was && player.actor.team === 'usc' && (!player.tool || TOOLS[player.tool].power)) setTool('pickaxe');
-    if (was && !next) hud.say(shop.owned(player.actor) ? `${SHOP[was].name} put away. X to use it again` : `${SHOP[was].name}: time is up`);
+    if (was && !next) hud.say(shop.owned(player.actor, was) ? `${SHOP[was].name} put away. ${thumbs() ? 'Tap it' : `Press ${keyOf(was)}`} to use it again` : `${SHOP[was].name}: time is up`);
   }
   // Repairing: click any part of a building with the wrench, then play the rhythm. It stays on that building while the view is pulled back, until you stop or it is whole
   let job = null, rest = 0;
-  function startJob(s) { job = s; rest = 2; player.using = false; site.start(s, player.mover.state); rhythm.start(); }
-  function leaveJob(seconds) { if (job && rhythm.best >= 5) hud.say(`Best streak: ${rhythm.best}`); job = null; rhythm.stop(); site.stop(seconds); }
+  function startJob(s) { job = s; rest = 2; player.using = false; site.start(s, player.mover.state); rhythm.start(); hud.keys([['Click', 'stop']], 3600); }
+  function leaveJob(seconds) { if (job && rhythm.best >= 5) hud.say(`Best streak: ${rhythm.best}`); if (job) hud.keys(null); job = null; rhythm.stop(); site.stop(seconds); }
   function work(dt) {
     if (!job) return; if (!playing) { leaveJob(); return; } rhythm.update(dt); const more = repairs.join(job, player.actor, player.mover.state, Infinity, rhythm.pace);
     if (more) rest = 2; else { site.finish(); rhythm.rest(); } if (!more && (rest -= dt) <= 0) leaveJob(); // a moment to look at the finished building
   }
-  function setFlying(on) { if (on && player.downed) { hud.say('Your jetpack is out until you land'); return; } player.flying = on; figure.jetpack(on); hud.jet(on); }
+  function setFlying(on) { if (on && player.downed) { hud.say('Your jetpack is out until you land'); return; } player.flying = on; figure.jetpack(on); hud.flying(on); if (on) tips.flew(); hud.keys(on ? [['Space', 'up'], ['Shift', 'down'], ['Space twice', 'drop']] : null); }
   function setTool(id) { player.tool = id; figure.hold(id); hud.setTool(id); if (!id) { player.using = false; if (job) leaveJob(); ghosts.show(null, []); } } // null: empty-handed
   function goTo(s) { // stand on open ground beside it, looking at it
     let best = null, d = Infinity; for (const f of s.footprint) for (let i = 0; i < f.length; i += 2) { const dx = f[i] - s.place.x, dz = f[i + 1] - s.place.z, l = Math.hypot(dx, dz) || 1, p = paths.free(f[i] + (dx / l) * 22, f[i + 1] + (dz / l) * 22, 20); if (!p || registry.distanceTo(s, p.x, p.z) < 6) continue; const score = Math.abs(registry.distanceTo(s, p.x, p.z) - 22) + Math.abs(terrain.heightAt(p.x, p.z) - s.place.y) + (registry.nearest(p.x, p.z, 4) ? 40 : 0); if (score < d) { d = score; best = p; } }
@@ -135,46 +140,51 @@ async function start() {
   const engines = []; // whoever drives a bulldozer, for its sound
   const keys = new Set(), canvas = $('#view'); let playing = false;
   const sound = createSound({ events, tools, fires, surface: createSurface(weights.image, data.extent, terrain), engines }), settings = createSettings(applySettings); createCredits(); createClicks(sound);
-  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.log(v.feed); sound.level(v.sound ? v.volume / 10 : 0); sound.effects(v.effects); if (screens.now === 'pause') frame(0); }
-  const lock = () => { try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
+  function applySettings(v) { camera.fov = v.fov; camera.updateProjectionMatrix(); labels.toggle(v.names); hud.feed(v.feed); sound.level(v.sound ? v.volume / 10 : 0); sound.effects(v.effects); if (screens.now === 'pause') frame(0); }
+  const lock = () => { if (thumbs()) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { if (playing) hud.say('Click to look around'); }); } catch { /* dragging still turns the view */ } };
   const screens = createScreens({
-    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
+    data, structures: registry.list, aerial: aerial.image, nearest: registry.nearest, camps: camps.list, situation: createSituation({ destruction, fires, npcs, events, stats }), stats, sound, team: () => player.actor.team, openAt: (x, z) => (inside(x, z) ? paths.free(x, z, 20) : null),
     join(team) { if (player.actor.team !== team || player.actor.id === 'player') setTeam(team); },
     deploy({ building, x, z }) {
       if (building) goTo(building); else { player.mover.place(x, z); const s = registry.nearest(x, z, 80); if (s) player.yaw = Math.atan2(x - s.place.x, z - s.place.z); player.pitch = 0.05; }
       player.heading = player.yaw + Math.PI;
     },
-    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); else { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); if (playing) lock(); else document.exitPointerLock?.(); },
+    changed(name) { playing = name === 'play'; sound.playing(playing); hud.show(playing); if (playing) tips.start(player.actor.team); else { store.show(false); if (job) leaveJob(); } player.using = player.tapped = false; keys.clear(); touch.reset(); if (playing) { lock(); touch.fill(); } else document.exitPointerLock?.(); },
   });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) screens.open('pause'); });
   const turn = () => settings.value.mouse * 0.00046; // radians for each pixel
   addEventListener('mousemove', (e) => { if (!playing || !(document.pointerLockElement || e.buttons & 2) || site.out) return; player.yaw -= e.movementX * turn(); player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - e.movementY * turn())); });
-  canvas.addEventListener('mousedown', (e) => { if (!playing) return; if (!document.pointerLockElement) lock(); if (e.button === 0 && player.tool && !job) player.using = player.tapped = true; }); addEventListener('mouseup', () => { player.using = false; });
+  canvas.addEventListener('mousedown', (e) => { if (!playing || thumbs()) return; if (!document.pointerLockElement) lock(); if (e.button !== 0) return; if (job) { if (rhythm.clock > 0.8) leaveJob(); } /* not by the second half of a double click */ else if (player.tool) player.using = player.tapped = true; }); addEventListener('mouseup', () => { if (!thumbs()) player.using = false; });
   addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { keys.clear(); player.using = false; });
-  addEventListener('keyup', (e) => keys.delete(e.code));
+  addEventListener('keyup', (e) => keys.delete(e.code)); document.addEventListener('visibilitychange', () => { if (document.hidden && playing && thumbs()) screens.open('pause'); });
   addEventListener('keydown', (e) => {
-    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); /* Tab would move to the browser's own buttons, let go of the mouse and so pause */ if (e.repeat) return;
-    if (job) { // the keys that walk are for the rhythm now
-      const l = LANES.indexOf(e.code.replace('Key', '')); if (l >= 0) { const how = rhythm.press(l); if (how) sound.beat(l, how); return; } if (e.code === 'KeyW') { leaveJob(); return; }
-    }
-    if (e.code === 'KeyB') { store.show(!store.open); sound.ui('tap'); return; } if (store.open && /^Digit\d$/.test(e.code)) { const id = store.item(+e.code[5]); if (id) buy(id); return; }
-    keys.add(e.code);
-    if (e.code === 'KeyL') { settings.set({ names: !settings.value.names }); hud.say(settings.value.names ? 'Building names on' : 'Building names off'); }
-    else if (e.code === 'KeyH') settings.set({ feed: !settings.value.feed });
-    else if (e.code === 'KeyF') { if (power === 'colossus') { blow('boot'); return; } if (power === 'bulldozer') return; if (!tools.wait(player.actor, 'kick')) link?.send({ t: 'kick', dir: [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)] }); tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active)); }
-    else if (e.code === 'Escape') screens.open('pause');
-    else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
-    else if (e.code === 'KeyE') { if (!site.out) sign.use(player.actor, player.mover.state); }
-    else if (e.code === 'KeyJ') { if (SHOP[power]?.body) hud.say(`Not as a ${SHOP[power].name}`); else setFlying(!player.flying); }
-    else if (e.code === 'Space' && power === 'colossus') blow('stomp');
-    else if (e.code === 'KeyX') { const id = store.stowable(); if (!id) return; if (online) link.send({ t: 'stow', item: id }); else shop.stow(player.actor, id); sound.ui('tap'); }
-    else if (SHOP[power]?.body) return; // no tools now
-    else if (e.code === 'Digit4' && power === 'fireball') setTool('fireball');
-    else { const id = LOADOUT[player.actor.team][+e.code.replace('Digit', '') - 1]; if (id) setTool(id === player.tool ? null : id); }
+    if (!playing || e.metaKey || e.ctrlKey) return; if (e.code === 'Space' || e.code === 'Tab') e.preventDefault(); /* Tab would move to the browser's own buttons, let go of the mouse and so pause */ if (!e.repeat) press(e.code);
   });
+  // A key, or the button that stands for it under your thumb
+  let spaceAt = -1e9;
+  function press(code) {
+    if (!playing) return; if (code === 'Escape') { screens.open('pause'); return; }
+    const l = job ? LANES.indexOf(code.replace('Key', '')) : -1; if (l >= 0) { const how = rhythm.press(l); if (how) sound.beat(l, how); return; } // the keys that walk are for the rhythm now
+    const body = SHOP[power]?.body, team = player.actor.team, n = /^Digit\d$/.test(code) ? +code[5] : 0;
+    if (code === 'KeyB') { store.show(!store.open); sound.ui('tap'); return; } if (n && store.open) { const id = store.item(n); if (id) buy(id); return; }
+    keys.add(code);
+    if (code === 'KeyF') { if (power === 'colossus') { blow('boot'); return; } if (body) return; if (!tools.wait(player.actor, 'kick')) link?.send({ t: 'kick', dir: [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)] }); tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((o) => o.active)); }
+    else if (code === 'KeyE') { if (!site.out) sign.use(player.actor, player.mover.state); }
+    else if (code === 'Space') { if (power === 'colossus') blow('stomp'); if (body || job) return; const now = performance.now(), twice = now - spaceAt < 320; spaceAt = twice ? -1e9 : now; if (twice) { setFlying(!player.flying); if (!player.flying) keys.delete('Space'); } }
+    else if (n > LOADOUT[team].length) { const o = store.bought()[n - 1 - LOADOUT[team].length]; if (o) { stow(o); sound.ui('tap'); } }
+    else if (n && !body) { const id = LOADOUT[team][n - 1]; setTool(id === player.tool ? null : id); }
+  }
+  // Puts away what you bought, or takes it out again
+  function stow({ id, on }) {
+    if (id === 'megamissile' && SHOP[power]?.body) return; if (!on && (id === 'megamissile' || (id === 'fireball' && power === 'fireball'))) { setTool(id === 'fireball' ? id : 'missile'); if (id === 'fireball' || !shop.purse(player.actor).stow) return; } // it was only not in your hands
+    if (online) link.send({ t: 'stow', item: id }); else shop.stow(player.actor, id);
+  }
+  const touch = createTouch({ canvas, press, release: (code) => keys.delete(code), fire(down) { player.using = down && !!player.tool && !job; if (player.using) player.tapped = true; }, stop: () => leaveJob(), turn(dx, dy) { if (!playing || site.out) return; const k = turn() * 2.6; player.yaw -= dx * k; player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * k)); } });
+  let going = 0, rising = 0; // seconds you have kept flying on, and up or down: the jetpack gathers speed
+  const gather = (from, to, t) => from + (to - from) * Math.max(0, Math.min(1, (t - JETPACK.wait) / JETPACK.build));
 
   // One frame
-  const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let aim = null, aimSince = 1, near = null, free = null, camDist = 4;
+  const eye = new THREE.Vector3(), dir = new THREE.Vector3(), pivot = new THREE.Vector3(), v = new THREE.Vector3(); let named = null, storeSince = 1, aim = null, aimSince = 1, near = null, free = null, camDist = 4;
   function blow(tool) { // of the Colossus
     const s = player.mover.state, d = { x: -Math.sin(player.yaw), y: 0, z: -Math.cos(player.yaw) }, at = { x: s.x, y: s.y + 1, z: s.z }; player.heading = player.yaw + Math.PI; if (tools.use(player.actor, tool, at, d, at, s) !== null && online) link.send({ t: 'use', tool, eye: list(at), dir: list(d), from: list(at) });
   }
@@ -192,10 +202,10 @@ async function start() {
   }
   function frame(dt) {
     const now = shop.power(player.actor)?.item ?? null; if (now !== power) empower(now); const body = shop.body(player.actor);
-    const s = player.mover.state; if (player.downed && s.grounded) player.downed = false; const run = keys.has('ShiftLeft') || keys.has('ShiftRight'), boost = keys.has('KeyC'), f = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
-    const still = site.out; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (body ? (run ? body.run : body.speed) : player.flying ? (boost ? JETPACK.fast : JETPACK.speed) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && !body && keys.has('Space'), body,
-      fly: player.flying, lift: playing && !still ? ((keys.has('Space') ? 1 : 0) - (run ? 1 : 0)) * (boost ? JETPACK.fastLift : JETPACK.lift) : 0 };
-    player.mover.step(dt, intent);
+    const s = player.mover.state; if (player.downed && s.grounded) player.downed = false; const shift = keys.has('ShiftLeft') || keys.has('ShiftRight'), stick = touch.stick, run = shift || stick.push > 0.9, f = stick.y + (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0), r = stick.x + (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+    const still = site.out, up = playing && !still && player.flying ? (keys.has('Space') ? 1 : 0) - (shift ? 1 : 0) : 0; going = playing && !still && player.flying && (f || r) ? going + dt : 0; rising = up ? rising + dt : 0; const intent = { x: -sy * f + cy * r, z: -cy * f - sy * r, speed: playing && !still && (f || r) ? (body ? (run ? body.run : body.speed) : player.flying ? gather(JETPACK.speed, JETPACK.fast, going) * (stick.push || 1) : run ? PLAYER.run : PLAYER.walk) : 0, jump: playing && !still && !body && keys.has('Space'), body,
+      fly: player.flying, lift: up * gather(JETPACK.lift, JETPACK.fastLift, rising) };
+    player.mover.step(dt, intent); if (up < 0 && s.vy === 0) setFlying(false); // down on the ground
     dir.set(-sy * Math.cos(player.pitch), Math.sin(player.pitch), -cy * Math.cos(player.pitch));
     const aiming = player.tool === 'rpg' || player.tool === 'missile' || player.tool === 'fireball'; // these are held up to the target, so the body keeps facing it
     if (player.using || aiming || !intent.speed) player.heading = player.using || aiming || player.flying ? player.yaw + Math.PI : player.heading; else player.heading = Math.atan2(intent.x, intent.z);
@@ -216,16 +226,16 @@ async function start() {
     figure.load(tools.wait(player.actor, player.tool) === 0); figure.update(dt, s, player.heading, !!job, player.pitch); forms.dress(figure, player.actor, dt); const pulled = free ? 0 : site.update(dt); figure.root.visible = !free && (camDist > 0.9 || pulled > 0.1);
     for (const n of npcs.all) { const far = Math.hypot(n.mover.state.x - s.x, n.mover.state.z - s.z), show = !free && n.active && far < 260; n.figure.root.visible = show; n.figure.outline(far < 50); if (show) { n.figure.update(dt, n.mover.state, n.heading, n.busy); sound.walk(n.mover.state, n.figure.phase); } } if (!free && power !== 'bulldozer') sound.walk(s, figure.phase, power === 'colossus');
     crowd?.update(dt, s, !!free, sound.walk); const people = [{ actor: player.actor, state: s, heading: player.yaw + Math.PI, /* where you look, so your crew stays out of the picture */ busy: !!job }, ...[...(replica?.others.values() ?? [])].filter((p) => p.here).map((p) => ({ actor: p.actor, state: p.state, heading: p.heading, busy: p.using && p.tool === 'wrench' }))];
-    mates.update(dt, people, s, !!free); forms.update(dt); engines.splice(0, Infinity, ...people.filter((p) => shop.power(p.actor)?.item === 'bulldozer').map((p) => p.state));
+    mates.update(dt, people, s, !!free); forms.update(dt); engines.splice(0, Infinity, ...outposts.buses.map((b) => b.state), ...people.filter((p) => shop.power(p.actor)?.item === 'bulldozer').map((p) => p.state));
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); store.update(dt); if (towers.update(dt)) stage.damaged(); if (plaque.update(dt)) stage.damaged();
-    ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
-    const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
-    const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) tips.update(dt);
+    if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); if ((storeSince += dt) > 0.1) { storeSince = 0; store.update(); hud.bought(store.bought()); } if (towers.update(dt)) stage.damaged(); if (plaque.update(dt)) stage.damaged(); if (outposts.update(dt)) stage.damaged();
+    ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio(), named);
+    const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure;
+    const shown = hud.showTarget(aim?.structure ?? null, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) tips.update(dt);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
     hud.act(playing && !site.out && sign.near(s) ? (sign.swapped ? 'Put the letters back' : 'Rearrange the letters') : null);
-    return shown;
+    named = shown?.structure ?? null; return shown;
   }
 
   // Cells for the buildings around you are made ahead of time in the background, nearest first
@@ -242,8 +252,8 @@ async function start() {
   let scale = Math.min(devicePixelRatio, 1.5), sum = 0, count = 0, before = 0; const full = scale;
   function adapt(ms) {
     if (ms > 200 || document.hidden || before < 0) return; sum += ms; if (++count < 120) return; const mean = sum / count; sum = count = 0;
-    if (before) { if (mean > before * 0.88) { scale = full; stage.setScale(scale); before = -1; return; } before = 0; }
-    if (mean > 21 && scale > 0.8) { before = mean; scale = Math.max(0.8, scale - 0.35); stage.setScale(scale); }
+    if (before) { if (mean > before * 0.88) { scale = full; document.body.classList.remove('plain'); stage.setScale(scale); before = -1; return; } before = 0; }
+    if (mean > 21 && scale > 0.8) { before = mean; scale = Math.max(0.8, scale - 0.35); stage.setScale(scale); document.body.classList.add('plain'); }
   }
   let last = performance.now(), n = 0; const times = [];
   function loop(now) {
@@ -261,7 +271,7 @@ async function start() {
   const crowdSize = () => { const n = [...replica.others.values()].filter((p) => p.here).length; if (screens.now === 'welcome') $('#status').textContent = n ? `${n} other${n > 1 ? 's' : ''} playing now` : 'Nobody else is here yet'; }; 
   await status(''); if (online) { crowdSize(); setInterval(crowdSize, 1000); } sound.title(true); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sign, plaque, sim, shop, store, rhythm, buy, get job() { return job; }, get link() { return link; }, replica, crowd, sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { camps, outposts, touch, press, sign, plaque, sim, shop, store, rhythm, buy, get job() { return job; }, get link() { return link; }, replica, crowd, sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

@@ -19,7 +19,7 @@ const unit = (a) => { if (!nums(a, 3)) return null; const l = Math.hypot(...a); 
 export async function prepare(campus) { for (const s of campus.registry.list) { shapeOf(campus.registry.ensureGrid(s)); await new Promise(setImmediate); } return campus; } // lets go between buildings, so pages are served meanwhile
 export function createGame(campus, { bots = true, free = false } = {}) {
   const registry = createRegistry(campus.terrain, campus.registry); for (const s of campus.registry.list) registry.register(s, s.tris);
-  const events = createEvents(), world = createWorld({ ...campus, registry, events, fires: 'thrown' }), { destruction, fires, tools, repairs, weak, shop, stats, npcs, scaffolds } = world; shop.free = free; // a missile's fires stay with playing alone, a fireball's are for everybody
+  const events = createEvents(), world = createWorld({ ...campus, registry, events, fires: 'thrown' }), { destruction, fires, tools, repairs, weak, shop, stats, npcs, scaffolds, camps } = world; shop.free = free; // a missile's fires stay with playing alone, a fireball's are for everybody
   if (bots) { npcs.populate(); destruction.bodies.push(...npcs.all.map((n) => n.mover.state)); } const told = npcs.all.map(() => ''); let turn = 0
   const players = new Map(); let serial = 0, out = [], sent = new Map(), since = 0, purses = 0, clock = 0;
   const changing = new Map(), known = new Map(); // structure -> when to check it; token -> id, for players who come back
@@ -39,7 +39,7 @@ export function createGame(campus, { bots = true, free = false } = {}) {
 
   function snapshot() {
     for (const s of destruction.damaged) if (!changing.has(s)) changing.set(s, clock); // so a newcomer whose copy is built differently finds out at once
-    return { bots: npcs.all.map((n, i) => [n.actor.id, n.actor.name, n.actor.team, packBot(n, i)]), scaffolds: scaffolds.list.filter((c) => c.levels).map(packScaffold), shields: [...shop.shields].map(([s, left]) => [s.index, Math.round(left * 10) / 10]), powers: [...shop.powers].map(([key, { item, left, off }]) => [key, item, Math.round(left * 10) / 10, off ? 1 : 0]), flames: [...lit.values()].map((t) => JSON.parse(t)), world: [...destruction.damaged].map((s) => packWhole(s)), weak: [...sent.values()].map((t) => JSON.parse(t)), ledger: [...stats.ledger.values()].map((r) => [r.actor.id, r.actor.name, r.actor.team, r.destroyed, r.restored]) };
+    return { bots: npcs.all.map((n, i) => [n.actor.id, n.actor.name, n.actor.team, packBot(n, i)]), scaffolds: scaffolds.list.filter((c) => c.levels).map(packScaffold), shields: [...shop.shields].map(([s, left]) => [s.index, Math.round(left * 10) / 10]), powers: [...shop.powers].map(([key, list]) => [key, list.map((o) => [o.item, Math.round(o.left * 10) / 10, o.off ? 1 : 0, Math.round(o.total)])]), squads: [...shop.squads], camps: camps.list.map((c) => [c.x, c.z, Math.ceil(c.down)]), flames: [...lit.values()].map((t) => JSON.parse(t)), world: [...destruction.damaged].map((s) => packWhole(s)), weak: [...sent.values()].map((t) => JSON.parse(t)), ledger: [...stats.ledger.values()].map((r) => [r.actor.id, r.actor.name, r.actor.team, r.destroyed, r.restored]) };
   }
 
   function join(send, { name, team, token }) {
@@ -82,7 +82,7 @@ export function createGame(campus, { bots = true, free = false } = {}) {
       if (p.job && registry.distanceTo(p.job, p.state.x, p.state.z) <= TOOLS.wrench.reach + 2 && !repairs.join(p.job, p.actor, p.state, Infinity, p.pace)) p.job = null;
       p.y = p.state.y;
     }
-    const here = [...players.values()].filter((p) => p.at); npcs.setRaiders(here.some((p) => p.actor.team === 'ucla')); // raiders only come when there is a Bruin to face them
+    const here = [...players.values()].filter((p) => p.at); npcs.rally(); // raiders come when there is a Bruin to face them, and a few when there are not many Trojans
     world.step(dt, here.length ? here.map((p) => p.state) : null);
     for (const p of players.values()) if (p.at && p.state.y !== p.y) p.send(JSON.stringify({ t: 'raise', y: p.state.y })); // a block was put where they stand
     if ((purses += dt) > 0.25) { purses = 0; for (const p of players.values()) { const { points, charges, stow } = shop.purse(p.actor), t = JSON.stringify({ t: 'purse', points, charges, stow }), key = p.actor.team + t; if (key !== p.purse) { p.purse = key; p.send(t); } } }

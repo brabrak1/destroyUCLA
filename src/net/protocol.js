@@ -5,12 +5,12 @@
 //                  buy { item, s } from the shop, s the building it is for or -1
 //                  stow { item } puts something bought away, or takes it out again
 //                  resync { s, shape } a building that came out differently here
-// From the server: welcome { v, id, token, name, players, bots, scaffolds, shields, powers, world, flames, weak, ledger, free? }   error { text }   join { player }   leave { id }   team { id, team }   name { id, name }
+// From the server: welcome { v, id, token, name, players, bots, scaffolds, shields, powers, squads, camps, world, flames, weak, ledger, free? }   error { text }   join { player }   leave { id }   team { id, team }   name { id, name }
 //                  tick { e: [[type, data]], p: [[id, ...move]] who moved, b: bots that did, see packBot }  fling { dx, dz, push, lift }   raise { y }   purse { points, charges, stow } what you have to spend
 import { TOOLS } from '../config.js';
 import { rude } from './names.js';
 
-export const VERSION = 5; // raise it when either side would misread the other
+export const VERSION = 6; // raise it when either side would misread the other
 export const PATH = '/live', PORT = 8787;
 export const RATE = 20; // times a second the server steps and speaks, and a page says where it is
 export const MAX_PLAYERS = 40;
@@ -23,7 +23,7 @@ export const TOOL_IDS = [null, ...Object.keys(TOOLS)];
 export const EVENTS = {
   swing: ['actor', 'tool'], hit: ['point', 'structure', 'actor', 'scaffold'], launch: ['actor', 'tool', 'rocket'], strike: ['actor', 'at', 'radius'], explosion: ['at', 'radius', 'actor'], blasted: ['at', 'radius', 'actor', 'cause'], kick: ['actor', 'target', 'at'],
   damage: ['structure', 'actor', 'cells'], repair: ['structure', 'actor', 'cells'], level: ['structure', 'level', 'actor'], restored: ['structure', 'actor'], placing: ['structure', 'cells', 'time'], fix: ['point', 'actor'],
-  bought: ['actor', 'item', 'structure'], stowed: ['actor', 'item', 'off', 'left'], fire: ['structure', 'actor'], doused: ['structure', 'actor'], burnt: ['structure'], spray: ['structure', 'point', 'from'], deflected: ['structure', 'at', 'actor'],
+  bought: ['actor', 'item', 'structure', 'left', 'off'], camp: ['camp', 'up', 'actor'], bus: ['x', 'z', 'angle', 'riders'], stowed: ['actor', 'item', 'off', 'left'], fire: ['structure', 'actor'], doused: ['structure', 'actor'], burnt: ['structure'], spray: ['structure', 'point', 'from'], deflected: ['structure', 'at', 'actor'],
   exposed: ['structure', 'points'], weakhit: ['structure', 'point', 'actor', 'left'], demolished: ['structure', 'actor', 'falling'],
 };
 export const OWN = new Set(['swing', 'hit', 'launch', 'strike']); // your page has shown these already, so they only go to the others
@@ -42,13 +42,13 @@ export function unpackList(text) {
 
 const cm = (n) => Math.round(n * 100) / 100, spot = (p) => [cm(p.x), cm(p.y), cm(p.z)], place = ([x, y, z]) => ({ x, y, z });
 const WRITE = {
-  structure: (s) => (s ? s.index : -1), actor: (a) => a?.id ?? null, at: spot, point: spot, points: (l) => l.map(spot), cells: (c) => (Array.isArray(c) ? packList(c) : c), scaffold: (c) => (c ? 1 : 0),
+  structure: (s) => (s ? s.index : -1), camp: (c) => c.id, actor: (a) => a?.id ?? null, at: spot, point: spot, points: (l) => l.map(spot), cells: (c) => (Array.isArray(c) ? packList(c) : c), scaffold: (c) => (c ? 1 : 0),
   rocket: (r) => [...spot(r), ...[r.dx, r.dy, r.dz].map((n) => Math.round(n * 1e4) / 1e4), r.left],
 };
 WRITE.target = WRITE.actor; WRITE.from = spot;
 export const packEvent = (type, data) => EVENTS[type].map((f) => (WRITE[f] ? WRITE[f](data[f]) : data[f]));
-export function unpackEvent(type, list, { structures, actorOf }) {
-  const READ = { structure: (i) => structures[i] ?? null, actor: actorOf, target: actorOf, at: place, point: place, from: place, points: (l) => l.map(place), cells: (c) => (typeof c === 'string' ? unpackList(c) : c), scaffold: Boolean, rocket: ([x, y, z, dx, dy, dz, left]) => ({ x, y, z, dx, dy, dz, left }) };
+export function unpackEvent(type, list, { structures, actorOf, camps = [] }) {
+  const READ = { structure: (i) => structures[i] ?? null, camp: (i) => camps[i], actor: actorOf, target: actorOf, at: place, point: place, from: place, points: (l) => l.map(place), cells: (c) => (typeof c === 'string' ? unpackList(c) : c), scaffold: Boolean, rocket: ([x, y, z, dx, dy, dz, left]) => ({ x, y, z, dx, dy, dz, left }) };
   return Object.fromEntries(EVENTS[type].map((f, i) => [f, READ[f] ? READ[f](list[i]) : list[i]]));
 }
 // A bot in seven whole numbers: which one, where to 5 cm, which way in 256ths of a turn, what it is doing, and the building it is after. A tick has them one after the other

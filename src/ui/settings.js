@@ -1,6 +1,8 @@
 // The player's own settings, kept in this browser. The dialog also lists the controls.
+import { thumbs } from './touch.js';
 const KEY = 'destroy-ucla/settings', DEFAULTS = { mouse: 5, fov: 62, names: true, feed: true, volume: 8, sound: true, effects: true };
-const CONTROLS = [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Mouse', 'Aim, hold to use a tool, click to repair'], ['A S D', 'Hit the notes while you repair, W to stop'], ['1 2 3', 'Choose a tool, again to put it away'], ['F', 'Kick a rival'], ['E', 'Use what is in front of you'], ['H', 'Show or hide events'], ['J', 'Jetpack: Space up, Shift down, C fast'], ['B', 'Shop, then a number to buy'], ['4', 'Fireballs, while you have them'], ['X', 'Put away what you bought, again to use it'], ['M', 'Deploy map'], ['L', 'Building names on or off'], ['Esc', 'Pause']];
+const CONTROLS = [['W A S D', 'Move'], ['Mouse', 'Look and aim'], ['Click', 'Use your tool, hold to keep going'], ['Space', 'Jump, twice to fly or land'], ['Shift', 'Run, or fly down'], ['1 2 3', 'Choose a tool, again to put it away'], ['4', 'Use or put away what you bought (2 as a Bruin)'], ['B', 'Shop, then a number to buy'], ['F', 'Kick'], ['E', 'Use what is in front of you'], ['A S D', 'Hit the notes while you repair, click to stop'], ['Esc', 'Pause']];
+const THUMBS = [['Left thumb', 'Move, all the way out to run'], ['Right thumb', 'Drag to look and aim'], ['Big button', 'Use your tool. Drag on it to aim'], ['Arrow', 'Jump, twice to fly or land'], ['Boot', 'Kick'], ['Tools', 'Tap to choose, again to put it away'], ['Bag', 'Shop'], ['Lanes', 'Tap the notes while you repair']];
 
 export function createSettings(changed) {
   const dialog = document.querySelector('#settings'), field = (name) => dialog.querySelector(`[name=${name}]`), value = { ...DEFAULTS };
@@ -13,8 +15,7 @@ export function createSettings(changed) {
   function set(part) { Object.assign(value, part); try { localStorage.setItem(KEY, JSON.stringify(value)); } catch { /* not kept */ } show(); changed(value); }
   field('mouse').oninput = (e) => set({ mouse: +e.target.value }); field('fov').oninput = (e) => set({ fov: +e.target.value }); field('names').onchange = (e) => set({ names: e.target.checked }); field('feed').onchange = (e) => set({ feed: e.target.checked });
   field('volume').oninput = (e) => set({ volume: +e.target.value, sound: true }); field('sound').onchange = (e) => set({ sound: e.target.checked }); field('effects').onchange = (e) => set({ effects: e.target.checked });
-  for (const [key, what] of CONTROLS) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = key; b.textContent = what; dialog.querySelector('dl').append(a, b); }
   dialog.querySelector('button').onclick = () => dialog.close(); dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
-  for (const b of document.querySelectorAll('[data-open=settings]')) b.onclick = () => dialog.showModal();
+  for (const b of document.querySelectorAll('[data-open=settings]')) b.onclick = () => { dialog.querySelector('dl').replaceChildren(...(thumbs() ? THUMBS : CONTROLS).flatMap(([key, what]) => { const a = document.createElement('dt'), d = document.createElement('dd'); a.textContent = key; d.textContent = what; return [a, d]; })); dialog.showModal(); dialog.scrollTop = 0; };
   show(); return { value, set };
 }

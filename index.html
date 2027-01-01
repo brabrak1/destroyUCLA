@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Destroy UCLA</title>
   <meta name="description" content="Trojans break the real UCLA campus block by block. Bruins put it back. Play free in the browser, alone or online.">
   <meta property="og:type" content="website"><meta property="og:title" content="Destroy UCLA"><meta property="og:description" content="Trojans break the campus. Bruins put it back. Pick a side.">
@@ -14,20 +14,28 @@
   <canvas id="view"></canvas>
   <div id="hud" hidden>
     <div id="cross"></div>
-    <div id="war" aria-label="Blocks destroyed against blocks repaired"><i></i><span class="usc"><b>0</b> destroyed</span><span class="ucla"><b>0</b> repaired</span></div>
-    <div id="target" aria-live="off"><b></b><span></span><i><i></i></i></div>
-    <section id="stats"><div class="usc"><h2>Trojans</h2><p><b>0</b> blocks destroyed</p><ol></ol></div><div class="ucla"><h2>Bruins</h2><p><b>0</b> blocks repaired</p><ol></ol></div></section>
-    <div id="log"><ul id="feed" aria-label="Events"></ul><p><kbd>H</kbd> <span></span></p></div>
-    <div id="tools"></div>
-    <p id="hints"><kbd>F</kbd> Kick <kbd>J</kbd> Jetpack <kbd>B</kbd> Shop <kbd>M</kbd> Deploy map <kbd>Esc</kbd> Pause</p>
-    <p id="jet" hidden><b>Jetpack</b> <kbd>Space</kbd> Up <kbd>Shift</kbd> Down <kbd>C</kbd> Fast <kbd>J</kbd> Off</p>
-    <canvas id="beat" hidden aria-label="Repair rhythm: hit A, S and D in time"></canvas>
-    <p id="purse"><kbd>B</kbd> Shop <b>0</b></p>
-    <p id="power" hidden><b></b><span></span></p>
-    <section id="shop" hidden><header><h2>Shop</h2><b></b></header><ol></ol><p>Press a number to buy, <kbd>B</kbd> to close</p></section>
-    <p id="act" hidden><kbd>E</kbd> <span></span></p>
-    <p id="tip" hidden></p>
-    <p id="toast"></p>
+    <div id="war" class="glass" aria-label="Blocks destroyed against blocks repaired"><b class="usc">0</b><i></i><b class="ucla">0</b></div>
+    <div id="target" aria-live="off"><p><b></b><span></span></p><i><i></i></i><small></small></div>
+    <p id="tip" class="glass" hidden></p>
+    <ul id="feed" aria-label="Events"></ul>
+    <section id="beat" hidden aria-label="Repair rhythm: hit A, S and D in time"><p><b></b><span></span></p><div><button class="glass" data-key="KeyA"><kbd>A</kbd></button><button class="glass" data-key="KeyS"><kbd>S</kbd></button><button class="glass" data-key="KeyD"><kbd>D</kbd></button><canvas></canvas></div></section>
+    <div id="low">
+      <section id="shop" class="glass" hidden><header><h2>Shop</h2><b></b></header><ol></ol></section>
+      <button id="act" class="glass" data-key="KeyE" hidden><kbd>E</kbd> <span></span></button>
+      <p id="hint" class="glass" hidden></p><p id="toast" class="glass"></p>
+      <div id="tools" class="glass"></div>
+    </div>
+    <button id="purse" class="glass" data-key="KeyB" aria-label="Shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500h14l-1 12H6ZM8.800 8.500V7a3.200 3.200 0 0 1 6.400 0v1.500"/></svg><b>0</b><kbd>B</kbd></button>
+    <div id="pad"><!-- for thumbs, see ui/touch.js -->
+      <div id="stick" class="glass"><i></i></div>
+      <button id="fire" class="glass" aria-label="Use what you hold"></button>
+      <button id="jump" class="glass" data-key="Space" aria-label="Jump, twice to fly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.500l6-6 6 6"/></svg></button>
+      <button id="down" class="glass" data-key="ShiftLeft" aria-label="Fly down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button>
+      <button id="kick" class="glass" data-key="KeyF" aria-label="Kick"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="full" d="M7 2h6.500v9.500l6 3c1.500.8 2 2 2 4V20H7ZM1.500 6H5v1.800H1.500ZM2.500 10H5v1.800H2.500ZM1.500 14H5v1.800H1.500Z"/></svg></button>
+      <button id="stop" class="glass" aria-label="Stop repairing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      <button id="rest" class="glass" data-key="Escape" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+      <p id="turn"><b>Turn your phone sideways</b></p>
+    </div>
   </div>
 
   <div id="welcome" class="page">
@@ -35,7 +43,7 @@
     <h1 class="unseen">Destroy UCLA</h1>
     <footer>
       <p class="credits">An unofficial fan project, not affiliated with UCLA or USC. Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL). Terrain and building heights: USGS 3DEP. Aerial imagery: USDA NAIP 2024.</p>
-      <div><p id="status" role="status">Loading the campus…</p><label id="who" hidden>Username <input id="username" maxlength="16" autocomplete="nickname" spellcheck="false"></label><div id="touch" hidden><p>This game needs a keyboard and a mouse. Open it on a computer.</p><button>Load it anyway</button></div><button id="start" class="main" hidden>Begin</button><button id="play-online" hidden>Play online</button></div>
+      <div><p id="status" role="status">Loading the campus…</p><label id="who" hidden>Username <input id="username" maxlength="16" autocomplete="nickname" spellcheck="false"></label><button id="start" class="main" hidden>Begin</button><button id="play-online" hidden>Play online</button></div>
       <nav><button class="link" data-open="credits">Credits</button><button class="link" data-open="settings">Controls and settings</button></nav>
     </footer>
   </div>
@@ -52,7 +60,7 @@
       <canvas aria-label="Campus map. The list beside it has the same places."></canvas><div id="marks"></div>
       <header><h1 id="ask"></h1><p id="sum"></p></header>
       <p id="hover" hidden></p>
-      <div class="key"><p class="attack">Trojans attacking</p><p class="rebuild">Bruins rebuilding</p><small>© OpenStreetMap contributors. Aerial: USDA NAIP</small></div>
+      <div class="key"><p class="attack">Trojans attacking</p><p class="rebuild">Bruins rebuilding</p><p class="camp">Bruin camp</p><small>© OpenStreetMap contributors. Aerial: USDA NAIP</small></div>
     </div>
     <aside>
       <div class="portrait"><img id="portrait" alt=""><b id="side"></b></div>
@@ -63,10 +71,11 @@
     </aside>
   </div>
 
-  <div id="pause" class="page" hidden><div class="panel">
-    <h1>Paused</h1>
-    <p class="score"><span class="usc"><b>0</b> blocks destroyed</span><span class="ucla"><b>0</b> blocks repaired</span></p>
-    <button id="resume" class="main">Resume</button><button id="redeploy">Deploy map</button><button id="swap">Change sides</button><button data-open="settings">Controls and settings</button><button data-open="credits">Credits</button><button id="quit">Title screen</button>
+  <div id="pause" class="page" hidden><div class="panel glass">
+    <h1 class="unseen">Paused</h1>
+    <div class="score"><section class="usc"><h2>Trojans <b>0</b></h2><ol></ol></section><section class="ucla"><h2>Bruins <b>0</b></h2><ol></ol></section></div>
+    <button id="resume">Resume</button>
+    <nav><button id="redeploy">Deploy map</button><button id="swap">Change sides</button><button data-open="settings">Settings</button><button id="quit">Title screen</button></nav>
   </div></div>
 
   <div id="film" hidden>
@@ -75,10 +84,10 @@
     <button id="skip">Skip</button>
   </div>
 
-  <dialog id="settings" aria-label="Controls and settings">
+  <dialog id="settings" aria-label="Controls and settings" class="glass">
     <div><section><h2>Controls</h2><dl></dl></section>
     <section><h2>Settings</h2>
-      <label>Mouse speed<input type="range" name="mouse" min="1" max="10" step="1"></label>
+      <label>Look speed<input type="range" name="mouse" min="1" max="10" step="1"></label>
       <label>Field of view<input type="range" name="fov" min="50" max="90" step="1"></label>
       <label class="tick"><input type="checkbox" name="names">Show building names</label>
       <label class="tick"><input type="checkbox" name="feed">Show events</label>
@@ -87,7 +96,7 @@
       <label class="tick"><input type="checkbox" name="effects">Game sounds</label></section>
     <button class="main" autofocus>Done</button></div>
   </dialog>
-  <dialog id="credits" aria-label="Credits">
+  <dialog id="credits" class="glass" aria-label="Credits">
     <div><h2>Credits</h2>
     <section id="songs"><h3>Fight songs</h3>
       <p data-song="usc"><b>“Fight On”</b> by Milo Sweet and Glen Grant. Played by the USC Trojan Marching Band, with William Schaefer, on <a href="https://archive.org/details/lp_the-songs-of-troy_the-usc-trojan-marching-band-william-sc_0" target="_blank" rel="noopener">The Songs of Troy</a>, released by the band.</p>

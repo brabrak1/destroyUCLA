@@ -6,7 +6,7 @@ const FAMOUS = ['Royce Hall', 'Powell Library', 'Edwin W. Pauley Pavilion', 'Ack
 const VIEW = { x: -393, z: 158.7, w: 1740, h: 1600 }; // the part of campus the map shows, in metres around its middle
 
 // join(team) puts the player on a side; deploy({ building } or { x, z }) puts them on campus; openAt(x, z) is the nearest open ground or null
-export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, situation, stats, sound, changed }) {
+export function createScreens({ data, structures, aerial, openAt, nearest, team, join, deploy, camps, situation, stats, sound, changed }) {
   const pages = { welcome: $('#welcome'), choose: $('#choose'), deploy: $('#deploy'), pause: $('#pause') }, first = { welcome: '#start', choose: '.usc', deploy: '#go', pause: '#resume' }, films = createFilms(sound);
   let now = 'welcome', back = { choose: 'welcome', deploy: 'choose' };
   function open(name) {
@@ -22,7 +22,9 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
   $('#start').onclick = () => open('choose'); $('#unchoose').onclick = () => open(back.choose);
   for (const b of pages.choose.querySelectorAll('[data-team]')) b.onclick = () => { if (b.dataset.team !== team()) picked = false; join(b.dataset.team); open('film'); films.play(b.dataset.team, () => open('deploy')); };
   $('#resume').onclick = () => open('play'); $('#redeploy').onclick = () => open('deploy'); $('#swap').onclick = () => open('choose'); $('#quit').onclick = () => open('welcome');
-  function tally() { set($('#pause .usc b'), stats.total('destroyed').toLocaleString()); set($('#pause .ucla b'), stats.total('restored').toLocaleString()); }
+  function tally() { // both teams and their best players
+    for (const [side, kind] of [['usc', 'destroyed'], ['ucla', 'restored']]) { set($(`#pause .${side} b`), stats.total(kind).toLocaleString()); $(`#pause .${side} ol`).replaceChildren(...stats.board(kind).slice(0, 3).map((r) => { const li = make('li'); li.append(make('span', '', r.actor.name), make('span', '', r[kind].toLocaleString())); return li; })); }
+  }
 
   // ---- deploy: a live map to click, and the same places as a list
   const page = pages.deploy, canvas = $('canvas', page), ctx = canvas.getContext('2d'), input = $('input', page), lists = $('#lists'), marks = $('#marks'), [x0, z0, x1, z1] = data.extent;
@@ -45,6 +47,7 @@ export function createScreens({ data, structures, aerial, openAt, nearest, team,
     if (!base) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); ctx.scale(canvas.width / W, canvas.height / H);
     const paint = (s, color, line) => { ctx.beginPath(); for (const f of s.footprint) trace(ctx, f); if (color) { ctx.fillStyle = color; ctx.fill(); } if (line) { ctx.strokeStyle = line; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); } };
     for (const o of news) paint(o.structure, TONE[o.kind], '#0b0709'); if (hover) paint(hover, null, '#ffd100'); if (chosen.building) paint(chosen.building, null, '#ffffff');
+    for (const c of camps) { const x = px(c.x), y = pz(c.z); ctx.globalAlpha = c.down ? 0.45 : 1; ctx.fillStyle = '#4aa8ff'; ctx.strokeStyle = '#0b0709'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x - 10, y + 7); ctx.lineTo(x, y - 9); ctx.lineTo(x + 10, y + 7); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.fillStyle = '#0b0709'; ctx.beginPath(); ctx.moveTo(x - 3.5, y + 7); ctx.lineTo(x, y - 1); ctx.lineTo(x + 3.5, y + 7); ctx.fill(); ctx.globalAlpha = 1; } // tents
     if (!news.some((o) => o.structure === chosen.building)) { // a pin, where no marker stands already
       const at = chosen.building?.place ?? chosen, x = px(at.x), y = pz(at.z);
       ctx.fillStyle = '#ffd100'; ctx.strokeStyle = '#0b0709'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y - 20); ctx.arc(x, y - 25, 11, Math.PI * 0.85, Math.PI * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();

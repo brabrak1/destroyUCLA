@@ -9,6 +9,7 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
     npm run check:net  # online play, with a real server and several players
     npm run check:bots # the bots of the online game
     npm run check:shop # the repair rhythm and the shop
+    npm run check:camps # camps, buses, reinforcements, and fires put out flame by flame
     npm run test:shop  # the online game on http://localhost:8790 with a shop where everything is free
     npm run bench:net  # how heavy a full game is
     npm run test:load  # a real battle of 15 against 15, watched over good and bad connections
@@ -19,17 +20,23 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 - `pipeline/` turns OpenStreetMap, USGS 3DEP and NAIP data into `public/data/`. After changing `process.py`, run `npm run data`. Raw downloads go to `source-data/` (not in git); refetch them with the `fetch_*.py` scripts.
 - `src/sim/` is the simulation, with no drawing code. Only `destruction.js` changes cells; everything else listens to its events. The structure schema is at the top of `structures.js`.
 - `src/build/` makes the meshes: `buildings.js` for surveyed buildings, `styles.js` for facade styles, `landmarks/` for hand-made ones.
-- `src/render/` draws it, `src/ui/` is the HUD and the full-page screens (their pictures and films are in `public/art/`), `src/config.js` holds the tuning numbers.
+- `src/render/` draws it, `src/ui/` is the HUD and the full-page screens (their pictures and films are in `public/art/`). Every key goes through `press()` in `src/main.js`; the buttons for phones (`src/ui/touch.js`) stand for the same keys, `src/config.js` holds the tuning numbers.
 
 ## Repairing and the shop
 
-Bruins click a damaged building and play a rhythm on A, S and D (`src/sim/rhythm.js`, `RHYTHM` in `src/config.js`). How well it goes sets how fast they rebuild. Online the page says how well, within limits the server sets.
+Click a damaged building as a Bruin and play a rhythm on A, S and D (`src/sim/rhythm.js`, `RHYTHM` in `src/config.js`). How well it goes sets how fast they rebuild. Online the page says how well, within limits the server sets.
 
-Players are paid a point for every block they destroy as Trojans or rebuild as Bruins, and spend them in the shop (B). Playing offline, everything in it is free. `SHOP` in `src/config.js` is the list; `src/sim/shop.js` sells, and says how to add an item. Items marked `soon` are shown but cannot be bought. Points last as long as the visit: loading the page again starts from nothing. Fireballs, the bulldozer, the Colossus and the repair crew are powers: one at a time, for some seconds. `src/sim/powers.js` lets the big ones break what they walk into, `src/render/forms.js` and `src/render/mates.js` draw them. Nothing a bought thing destroys is paid for.
+Players are paid a point for every block they destroy as Trojans or rebuild as Bruins, and spend them in the shop (B). Playing offline, everything in it is free. `SHOP` in `src/config.js` is the list; `src/sim/shop.js` sells, and says how to add an item. Items marked `soon` are shown but cannot be bought. Points last as long as the visit: loading the page again starts from nothing. Fireballs, the bulldozer, the Colossus and the repair crew are powers: one is in use at a time, for some seconds. Buying one again adds its time; another one waits with its clock stopped. Reinforcements are a busload of raiders that stay near the Trojan who bought them. `src/sim/powers.js` lets the big ones break what they walk into, `src/render/forms.js` and `src/render/mates.js` draw them. Nothing a bought thing destroys is paid for.
+
+## Bots
+
+Bruin teams wait in camps (`src/sim/camps.js`, `CAMPS`) and walk from there to a building that is damaged or on fire. A Trojan can wreck a camp; nobody sets out from it until it stands again. Trojan raiders come by bus (`src/sim/buses.js`, `BUSES`) to the edge of campus and work their way in, with more buses until `RAIDERS.count` are there. All of them come when a player is a Bruin. Without one, and with at most `RAIDERS.few` Trojan players, a few come to help those. Whoever a player kicks goes to another building; a Bruin takes their team along.
+
+Every flame of a fire (`src/sim/fire.js`, `FIRE`) spreads and is put out by itself, and a big fire can reach the building next door. Bots have to stand near a flame to put it out, and go through the building to reach one inside (`src/sim/inside.js`). Players can fight a whole fire from one spot.
 
 ## Online play
 
-The game is online unless the address has `?offline`: everybody shares one campus, up to `MAX_PLAYERS` at a time. Without a server the title screen says so, and Play offline still works. The server (`server/`) runs the same simulation as the page (`src/sim/`) and alone decides about every block. Pages (`src/net/`) show their own shots at once and apply the exact changes the server sends. For each building that changes, the server also sends a fingerprint; a page whose copy differs asks for that building again. A lost connection is taken up again as the same player. The server also runs the bots and their scaffolding; pages only show them. They wait while nobody is on campus, and the Trojan raiders come only when at least one player is a Bruin. Fires are not online yet.
+The game is online unless the address has `?offline`: everybody shares one campus, up to `MAX_PLAYERS` at a time. Without a server the title screen says so, and Play offline still works. The server (`server/`) runs the same simulation as the page (`src/sim/`) and alone decides about every block. Pages (`src/net/`) show their own shots at once and apply the exact changes the server sends. For each building that changes, the server also sends a fingerprint; a page whose copy differs asks for that building again. A lost connection is taken up again as the same player. The server also runs the bots and their scaffolding; pages only show them. They wait while nobody is on campus.
 
 Hosted on Fly.io as `destroy-ucla` (`fly.toml`, `Dockerfile`): `fly deploy --ha=false`. Keep it at one machine, as the game lives in its memory. Two minutes after the last player leaves the campus is whole again, and the machine sleeps while nobody is connected.
 

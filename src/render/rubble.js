@@ -64,7 +64,7 @@ export function createDebris(scene, events, terrain, max = 1500) {
   function puff(x, y, z, r, hot = false) { if (D.length > 85) D.shift(); D.push({ x, y, z, r, age: 0, hot }); }
   events.on('explosion', ({ at, radius }) => { blast = at; for (let i = 0; i < 6; i++) puff(at.x + (Math.random() - 0.5) * radius, at.y + Math.random() * radius * 0.5, at.z + (Math.random() - 0.5) * radius, radius * (0.5 + Math.random() * 0.5), i < 2); });
   events.on('cells', ({ structure: st, broken, cause }) => {
-    if (!broken.length || cause === 'join') return; /* broken before you came */ const g = st.grid, per = Math.max(1, broken.length / 260);
+    if (!broken.length || cause === 'join') return; /* broken before you came */ const g = st.grid; if (cause === 'colossus' || cause === 'bulldozer') { const c = cellCenter(g, broken[broken.length >> 1]); blast = { x: c.x, y: c.y - 2, z: c.z }; if (Math.random() < 0.5) puff(c.x, c.y, c.z, 2 + Math.random() * 2); } const per = Math.max(1, broken.length / 260);
     for (let i = 0; i < broken.length; i += per) {
       const k = broken[Math.floor(i)], c = cellCenter(g, k), n = broken.length < 90 ? 3 : 1, col = unpack(g.color[k], color).multiplyScalar(jitter(k)).getHex();
       for (let j = 0; j < n; j++) {

@@ -1,8 +1,9 @@
 // Keeps the page's copy of the campus in step with the server, and knows the other players and the bots. No drawing here: the same events
 // come out as when playing alone, so everything that listens to them works online too.
 // Events of its own: 'joined' { player }, 'left' { player }, 'switched' { player } a new team or name, 'arrived' { player } on campus for the first time
+import { SHOP } from '../config.js';
 import { stateOf, shapeOf } from '../sim/voxels.js';
-import { EVENTS, FLYING, USING, GROUNDED, TOOL_IDS, unpackBots, unpackCells, unpackEvent, unpackScaffold, unpackWhole } from './protocol.js';
+import { EVENTS, FLYING, USING, GROUNDED, TOOL_IDS, unpackBots, unpackCells, unpackEvent, unpackList, unpackScaffold, unpackWhole } from './protocol.js';
 
 const BEHIND = 0.12; // seconds the others are shown in the past, so there is always a next place to move them to
 const BOTS_BEHIND = 0.35; // the same for bots, which are told of four times less often
@@ -13,7 +14,7 @@ const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 // world: made with replica: true. send(message): to the server.
 // build(structure): asks for its cells to be made in the background, as that would hold up a frame; what happens to it waits until then me(): your actor as it is now. body: your mover
 export function createReplica({ world, welcome, me, body, send, build = null, onFling = () => {} }) {
-  const { events, destruction, tools, weak, stats, registry, npcs, scaffolds } = world, others = new Map(), bots = new Map(), gone = new Map(), tries = new Map(), waiting = new Map(); let clock = 0, mended = 0;
+  const { events, destruction, fires, tools, weak, shop, stats, registry, npcs, scaffolds } = world, others = new Map(), bots = new Map(), gone = new Map(), tries = new Map(), waiting = new Map(); let clock = 0, mended = 0;
   const actorOf = (id) => (id === welcome.id ? me() : others.get(id)?.actor ?? bots.get(id)?.actor ?? gone.get(id) ?? { id, name: 'Somebody', team: 'usc', kind: 'remote' }), look = { structures: registry.list, actorOf };
 
   function add({ id, name, team, at }, quiet = false) {
@@ -54,11 +55,14 @@ export function createReplica({ world, welcome, me, body, send, build = null, on
   const points = ([i, list]) => { const s = registry.list[i]; if (!s) return; if (list.length) weak.all.set(s, { points: list.map(([x, y, z]) => ({ x, y, z, hit: false })), down: false }); else weak.all.delete(s); };
 
   function happen(type, data) {
-    if ((type === 'cells' || type === 'check' || type === 'whole') && waits(type, data)) return;
-    if (type === 'cells') return cells(data); if (type === 'weak') return points(data); if (type === 'check') return check(data); if (type === 'whole') return whole(data); if (type === 'scaffold') return scaffold(data); if (type === 'toppled') return toppled(data); if (!EVENTS[type]) return;
+    if ((type === 'cells' || type === 'check' || type === 'whole' || type === 'flames') && waits(type, data)) return;
+    if (type === 'cells') return cells(data); if (type === 'weak') return points(data); if (type === 'flames') { const s = registry.list[data[0]]; if (s) fires.told(s, unpackList(data[1])); return; } if (type === 'check') return check(data); if (type === 'whole') return whole(data); if (type === 'scaffold') return scaffold(data); if (type === 'toppled') return toppled(data); if (!EVENTS[type]) return;
     const e = unpackEvent(type, data, look); if (type === 'placing' && !e.structure.grid) return;
-    if (type === 'strike') { tools.strike(e.actor, e.at); return; } // says so itself
-    if (type === 'launch') tools.rockets.push({ ...e.rocket, actor: e.actor, told: true });
+    if (type === 'strike') { tools.strike(e.actor, e.at, e.radius); return; }
+    if (type === 'bought' && e.structure) shop.shield(e.structure, SHOP[e.item].seconds); // says so itself
+    if (type === 'bought' && SHOP[e.item].kind === 'power') shop.grant(`${e.actor.team}/${e.actor.id}`, e.item);
+    if (type === 'stowed') shop.grant(`${e.actor.team}/${e.actor.id}`, e.item, e.left, e.off);
+    if (type === 'launch') tools.rockets.push({ ...e.rocket, tool: e.tool, actor: e.actor, told: true });
     if (type === 'explosion') { const i = tools.rockets.findIndex((r) => r.told && r.actor.id === e.actor?.id); if (i >= 0) tools.rockets.splice(i, 1); }
     if (type === 'demolished') e.structure.cells.falling = e.falling;
     events.emit(type, e);
@@ -73,6 +77,7 @@ export function createReplica({ world, welcome, me, body, send, build = null, on
     else if (m.t === 'team') { const p = others.get(m.id); if (p) { p.actor = { ...p.actor, team: m.team }; events.emit('switched', { player: p }); } }
     else if (m.t === 'name') { const p = others.get(m.id); if (m.id === welcome.id) welcome.name = m.name; if (p) { p.actor = { ...p.actor, name: m.name }; const r = stats.ledger.get(m.id); if (r) r.actor = p.actor; events.emit('switched', { player: p }); } }
     else if (m.t === 'fling') { body.fling(m.dx, m.dz, m.push, m.lift); onFling(); }
+    else if (m.t === 'purse') shop.told(me(), m.points, m.charges, m.stow);
     else if (m.t === 'raise') body.state.y = Math.max(body.state.y, m.y);
   }
 
@@ -93,6 +98,8 @@ export function createReplica({ world, welcome, me, body, send, build = null, on
     welcome = w; tries.clear(); waiting.clear(); tools.rockets.length = tools.strikes.length = 0; for (const p of others.values()) events.emit('left', { player: p, quiet: true }); others.clear(); for (const p of w.players) add(p, true);
     bots.clear(); w.bots.forEach(enlist); npcs.all.length = w.bots.length; moveBots(0); scaffolds.list.length = 0; for (const c of w.scaffolds) scaffold(c, true);
     const there = new Set(w.world.map((c) => registry.list[c[0]])); for (const c of w.world) happen('whole', c); for (const s of [...destruction.damaged]) if (!there.has(s)) destruction.restate(s, { broken: [], hurt: [], hp: [] });
+    shop.clear(); shop.free = !!w.free; for (const [i, left] of w.shields) shop.shield(registry.list[i], left);
+    for (const [key, item, left, off] of w.powers) shop.grant(key, item, left, !!off); fires.all.clear(); for (const f of w.flames) happen('flames', f);
     weak.all.clear(); for (const p of w.weak) points(p); stats.ledger.clear();
     for (const [id, name, team, destroyed, restored] of w.ledger) { if (!others.has(id) && !bots.has(id)) gone.set(id, { id, name, team, kind: 'remote' }); Object.assign(stats.row(actorOf(id)), { destroyed, restored }); }
   }

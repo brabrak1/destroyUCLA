@@ -1,16 +1,19 @@
 // Breaking and rebuilding: the only code that changes cells.
 // Events: 'cells' { structure, broken: [k], rebuilt: [k], hurt: [k], cause }  for drawing
-//         'damage' { structure, actor, cells }, 'repair' { structure, actor, cells }
+//         'damage' { structure, actor, cells, unpaid }, unpaid: nothing is earned by it in the shop, nor by what falls or burns because of it
+//         'repair' { structure, actor, cells }
 //         'level' { structure, level, actor }  as a structure passes 25 / 50 / 75 / 90 % destroyed
 //         'blasted' { at, radius, actor, cause } after every blow or explosion
 //         'restored' { structure, actor }      when the last cell is back
+//         'deflected' { structure, at, actor } a blow on a building under a shield
 import { CELL_HP, FAIL_BELOW } from '../config.js';
 import { toLocal, toWorld, segmentOf, buried, isFooting, cellBox } from './voxels.js';
 
 export function createDestruction(registry, events) {
-  const checks = new Map(); // structure -> actor to credit: supports to look at again
-  const falls = []; // { structure, actor, list, at }
+  const checks = new Map(); // structure -> { actor to credit, unpaid }: supports to look at again
+  const falls = []; // { structure, actor, unpaid, list, at }
   const damaged = new Set(); // structures with anything missing or hurt
+  const guarded = new Set(); // structures under a shield: nothing breaks them, see shop.js
   const bodies = []; // things a wall must not be rebuilt on top of: { x, y, z }
 
   function breakCell(s, k) {
@@ -21,22 +24,23 @@ export function createDestruction(registry, events) {
     return true;
   }
   function mendCell(s, k) { const g = s.grid; s.cells.missing--; if (isFooting(g, k)) s.cells.footing--; g.segAlive[segmentOf(g, k)]++; g.hp[k] = 255; }
-  function changed(s, actor, broken, cause) {
+  function changed(s, actor, broken, cause, unpaid = false) {
     if (!broken.length) return;
     damaged.add(s);
     const before = s.level ?? 0;
     events.emit('cells', { structure: s, broken, rebuilt: [], hurt: [], cause });
-    events.emit('damage', { structure: s, actor, cells: broken.length });
+    events.emit('damage', { structure: s, actor, cells: broken.length, unpaid });
     const share = s.cells.missing / s.cells.total; s.level = share >= 0.9 ? 90 : share >= 0.75 ? 75 : share >= 0.5 ? 50 : share >= 0.25 ? 25 : 0;
     if (s.level > before) events.emit('level', { structure: s, level: s.level, actor });
-    checks.set(s, actor); if (s.grid.broke) for (const k of broken) s.grid.broke.push(k);
+    checks.set(s, { actor, unpaid: unpaid || !!checks.get(s)?.unpaid }); if (s.grid.broke) for (const k of broken) s.grid.broke.push(k);
   }
 
   // A blast (or a pickaxe blow) at a point: full damage at the middle, 40 % at the edge
-  function blast(at, radius, power, actor, cause = 'blast') {
+  function blast(at, radius, power, actor, cause = 'blast', unpaid = false) {
     let count = 0;
     for (const s of registry.near(at.x, at.z, radius)) {
       if (at.y < s.box.y0 - radius || at.y > s.box.y1 + radius) continue;
+      if (guarded.has(s)) { events.emit('deflected', { structure: s, at, actor }); continue; }
       const g = registry.ensureGrid(s), [u, v] = toLocal(g, at.x, at.z), broken = [], hurt = [], box = [];
       const lo = (p, o) => Math.max(0, Math.floor((p - radius - o) / g.c)), hi = (p, o, n) => Math.min(n - 1, Math.floor((p + radius - o) / g.c));
       for (let iy = lo(at.y, g.y0); iy <= hi(at.y, g.y0, g.ny); iy++) for (let iv = lo(v, g.v0); iv <= hi(v, g.v0, g.nv); iv++) for (let iu = lo(u, g.u0); iu <= hi(u, g.u0, g.nu); iu++) {
@@ -61,9 +65,9 @@ export function createDestruction(registry, events) {
       }
       if (hurt.length) { damaged.add(s); events.emit('cells', { structure: s, broken: [], rebuilt: [], hurt, cause }); }
       count += broken.length;
-      changed(s, actor, broken, cause);
+      changed(s, actor, broken, cause, unpaid);
     }
-    events.emit('blasted', { at, radius, actor, cause });
+    events.emit('blasted', { at, radius, actor, cause, unpaid });
     return count;
   }
 
@@ -83,9 +87,9 @@ export function createDestruction(registry, events) {
     for (const k of broke) { const r = k % layer, iu = r % nu; from(k); if (k >= layer) from(k - layer); if (iu > 0) from(k - 1); if (iu < nu - 1) from(k + 1); if (r >= nu) from(k - nu); if (r < nu * (nv - 1)) from(k + nu); if (k < n - layer) from(k + layer); }
     list.sort((a, b) => a - b); return done();
   }
-  function checkSupport(s, actor) {
+  function checkSupport(s, { actor, unpaid }) {
     const g = s.grid, broke = g.broke; g.broke = []; const list = loose(g, broke && broke.length < 600 ? broke : null);
-    if (list.length) { falls.push({ structure: s, actor, list, at: 0 }); s.cells.falling += list.length; }
+    if (list.length) { falls.push({ structure: s, actor, unpaid, list, at: 0 }); s.cells.falling += list.length; }
   }
 
   // also: cells on their way, which count as standing
@@ -141,9 +145,9 @@ export function createDestruction(registry, events) {
     if (down.length || up.length || marks.length) events.emit('cells', { structure: s, broken: down, rebuilt: up, hurt: marks, cause });
   }
   // Brings all of these down, in this order
-  function demolish(s, list, actor, time) { if (list.length) { falls.push({ structure: s, actor, list, at: 0, time }); s.cells.falling += list.length; } }
+  function demolish(s, list, actor, time, unpaid = false) { if (list.length) { falls.push({ structure: s, actor, unpaid, list, at: 0, time }); s.cells.falling += list.length; } }
   // Blocks eaten away by fire
-  function burn(s, list, actor) { changed(s, actor, list.filter((k) => breakCell(s, k)), 'fire'); }
+  function burn(s, list, actor, unpaid = false) { if (!guarded.has(s)) changed(s, actor, list.filter((k) => breakCell(s, k)), 'fire', unpaid); }
 
   // The next cells to put back around a point: supported ones only, lowest first
   function nextRepairs(s, at, radius, count) {
@@ -172,13 +176,13 @@ export function createDestruction(registry, events) {
   function update(dt) {
     closeTo = null;
     let budget = 2; // support checks a step
-    for (const [s, actor] of checks) { if (!budget--) break; if (falls.some((f) => f.structure === s)) continue; checks.delete(s); checkSupport(s, actor); }
+    for (const [s, credit] of checks) { if (!budget--) break; if (falls.some((f) => f.structure === s)) continue; checks.delete(s); checkSupport(s, credit); }
     for (let i = falls.length - 1; i >= 0; i--) {
       const f = falls[i], n = Math.max(4, Math.ceil((f.list.length * dt) / (f.time ?? 1.4))), broken = [];
       for (const end = Math.min(f.list.length, f.at + n); f.at < end; f.at++) { f.structure.cells.falling--; if (breakCell(f.structure, f.list[f.at])) broken.push(f.list[f.at]); }
-      changed(f.structure, f.actor, broken, 'collapse');
+      changed(f.structure, f.actor, broken, 'collapse', f.unpaid);
       if (f.at >= f.list.length) falls.splice(i, 1);
     }
   }
-  return { blast, loose, apply, restate, burn, demolish, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
+  return { blast, loose, apply, restate, burn, demolish, rebuild, announce, buildable, occupied, lift, nextRepairs, lowestRepair, update, damaged, guarded, bodies, falls, toWorld, settled: () => !checks.size && !falls.length };
 }

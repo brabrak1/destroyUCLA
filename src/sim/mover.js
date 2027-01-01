@@ -1,25 +1,25 @@
 // Moves one body: walking on real slopes, stairs and rubble, jumping, falling, and being flung by a kick.
 import { PLAYER, JETPACK } from '../config.js';
 
-export function createMover(collision, terrain, inside = () => true) {
+export function createMover(collision, terrain, inside = () => true, solid = () => true) { // solid(structure): whether it stops even a bulldozer or a giant, which go through all others
   const s = { x: 0, y: 0, z: 0, vy: 0, vx: 0, vz: 0, kx: 0, kz: 0, grounded: true, moved: 0, flung: 0 };
-  const r = PLAYER.radius;
+  let body = null; // see SHOP in config.js
 
   function slide(dx, dz) {
     for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) {
       if (!mx && !mz) continue;
       const low = s.grounded ? PLAYER.step : 0.05; // things no higher than a step are walked up, not into
-      const to = collision.resolve(s.x + mx, s.z + mz, r, s.y + low, s.y + PLAYER.height);
+      const to = body ? collision.resolve(s.x + mx, s.z + mz, body.radius, s.y + low, s.y + body.height, solid) : collision.resolve(s.x + mx, s.z + mz, PLAYER.radius, s.y + low, s.y + PLAYER.height);
       if (!inside(to.x, to.z)) continue;
       const run = Math.hypot(to.x - s.x, to.z - s.z), rise = terrain.heightAt(to.x, to.z) - s.y;
-      if (s.grounded && run > 1e-4 && rise > 0.05 && rise / run > PLAYER.maxClimb) continue; // too steep: a retaining wall
+      if (!body && s.grounded && run > 1e-4 && rise > 0.05 && rise / run > PLAYER.maxClimb) continue; // too steep: a retaining wall
       s.x = to.x; s.z = to.z; return;
     }
   }
 
-  // intent: { x, z } direction, speed, jump; with a jetpack: fly, and lift = metres a second up or down
+  // intent: { x, z } direction, speed, jump, body if you are more than a person; with a jetpack: fly, and lift = metres a second up or down
   function step(dt, intent) {
-    const x0 = s.x, z0 = s.z, l = Math.hypot(intent.x, intent.z) || 1;
+    body = intent.body ?? null; const x0 = s.x, z0 = s.z, l = Math.hypot(intent.x, intent.z) || 1;
     s.flung = Math.max(0, s.flung - dt); const fly = !!intent.fly; if (fly) s.grounded = false;
     const hold = s.flung > 0 ? 0 : 1, ease = Math.min(1, dt * (s.grounded ? 14 : fly ? 7 : 4));
     s.vx += ((intent.x / l) * intent.speed * hold - s.vx) * ease; s.vz += ((intent.z / l) * intent.speed * hold - s.vz) * ease;

@@ -8,6 +8,8 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
     npm run check    # headless checks of the data and simulation
     npm run check:net  # online play, with a real server and several players
     npm run check:bots # the bots of the online game
+    npm run check:shop # the repair rhythm and the shop
+    npm run test:shop  # the online game on http://localhost:8790 with a shop where everything is free
     npm run bench:net  # how heavy a full game is
     npm run build    # static site in dist/
 
@@ -17,6 +19,12 @@ A browser sandbox on the real UCLA campus: USC breaks buildings, UCLA puts them 
 - `src/sim/` is the simulation, with no drawing code. Only `destruction.js` changes cells; everything else listens to its events. The structure schema is at the top of `structures.js`.
 - `src/build/` makes the meshes: `buildings.js` for surveyed buildings, `styles.js` for facade styles, `landmarks/` for hand-made ones.
 - `src/render/` draws it, `src/ui/` is the HUD and the full-page screens (their pictures and films are in `public/art/`), `src/config.js` holds the tuning numbers.
+
+## Repairing and the shop
+
+Bruins click a damaged building and play a rhythm on A, S and D (`src/sim/rhythm.js`, `RHYTHM` in `src/config.js`). How well it goes sets how fast they rebuild. Online the page says how well, within limits the server sets.
+
+Players are paid a point for every block they destroy as Trojans or rebuild as Bruins, and spend them in the shop (B). Playing offline, everything in it is free. `SHOP` in `src/config.js` is the list; `src/sim/shop.js` sells, and says how to add an item. Items marked `soon` are shown but cannot be bought. Points last as long as the visit: loading the page again starts from nothing. Fireballs, the bulldozer, the Colossus and the repair crew are powers: one at a time, for some seconds. `src/sim/powers.js` lets the big ones break what they walk into, `src/render/forms.js` and `src/render/mates.js` draw them. Nothing a bought thing destroys is paid for.
 
 ## Online play
 

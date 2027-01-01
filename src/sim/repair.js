@@ -7,20 +7,20 @@ import { cellCenter } from './voxels.js';
 const HOLD = 0.4; // seconds a Bruin stays on the crew without asking again
 const hash = (k) => ((k * 2654435761) >>> 0) / 4294967296;
 
-export function createRepairs({ destruction, fires, events }) {
+export function createRepairs({ destruction, fires, events, boost = () => 1 }) {
   const crews = new Map(); // structure -> { members, total, owed, flying: [{ k, due }], held: Set, clock, turn, stuck }
   events.on('cells', ({ structure, broken }) => { if (broken.length) { const c = crews.get(structure); if (c) c.from = 0; } });
   events.on('kick', ({ target }) => { for (const c of crews.values()) c.members.delete(target.id); }); // knocked off the job
   const needs = (s) => destruction.damaged.has(s) || fires.on(s);
   const seconds = (blocks) => Math.min(REPAIR.most, REPAIR.least + Math.sqrt(blocks) * REPAIR.perRoot); // for one player alone
 
-  function join(s, actor, from, reach = Infinity) { // ask again every step to stay on
+  function join(s, actor, from, reach = Infinity, pace = 1) { // ask again every step to stay on. pace: how fast a player works, see rhythm.js
     if (!needs(s)) return false;
     let c = crews.get(s); if (!c) crews.set(s, c = { members: new Map(), total: 0, owed: 0, flying: [], held: new Set(), clock: 0, turn: 0, stuck: 0, from: 0 });
-    c.members.set(actor.id, { actor, from, reach, until: c.clock + HOLD }); return true;
+    c.members.set(actor.id, { actor, from, reach, pace, until: c.clock + HOLD }); return true;
   }
   function strength(c) {
-    let players = 0; for (const m of c.members.values()) if (m.actor.kind !== 'npc') players++; return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js, and fight only the flames beside them
+    let players = 0; for (const m of c.members.values()) if (m.actor.kind !== 'npc') players += m.pace * boost(m.actor); return Math.min(REPAIR.top, players); // builder bots lay their own blocks, see builders.js, and fight only the flames beside them
   }
 
   function pick(s, c, count) { // the lowest blocks that would hold, in no obvious order within a few layers

@@ -6,13 +6,13 @@ import { toLocal, toWorld, buried } from './voxels.js';
 
 const TICK = 0.5;
 
-export function createFires({ registry, destruction, events, random = Math.random }) {
+export function createFires({ registry, destruction, events, random = Math.random, chance = FIRE.chance }) {
   const all = new Map(); // structure -> { burning: q -> { age, spots }, ash, wet, actor, pace, clock }
   const struck = new Map(); // structure -> blocks the missile now landing has broken
   events.on('cells', ({ structure, broken, cause }) => { if (cause === 'missile' && broken.length) struck.set(structure, (struck.get(structure) ?? 0) + broken.length); });
-  events.on('landed', ({ at, actor }) => { // one roll a missile, for the building it hit hardest
+  events.on('landed', ({ at, actor, unpaid }) => { // one roll a missile, for the building it hit hardest
     let worst = null, most = 0; for (const [s, n] of struck) if (n > most) { most = n; worst = s; }
-    struck.clear(); if (worst && random() < FIRE.chance) ignite(worst, at, actor);
+    struck.clear(); if (worst && random() < chance) ignite(worst, at, actor, unpaid);
   });
 
   function cellsOf(g, q) {
@@ -25,19 +25,21 @@ export function createFires({ registry, destruction, events, random = Math.rando
     return (iu > 0 && air(k - 1)) || (iu < g.nu - 1 && air(k + 1)) || (r >= g.nu && air(k - g.nu)) || (r < g.layer - g.nu && air(k + g.nu)) || (k < g.n - g.layer && air(k + g.layer));
   };
   function light(f, g, q) {
-    if (f.burning.has(q) || f.ash.has(q) || (f.wet.get(q) ?? 0) > f.clock || !g.segAlive[q]) return false;
+    if (f.fuel <= 0 || f.burning.has(q) || f.ash.has(q) || (f.wet.get(q) ?? 0) > f.clock || !g.segAlive[q]) return false;
     const cells = cellsOf(g, q); if (!cells.length) return false;
     const seen = cells.filter((k) => bare(g, k)), spots = []; for (let i = 0; i < 3 && seen.length; i++) spots.push(seen.splice(Math.floor(random() * seen.length), 1)[0]);
-    f.burning.set(q, { age: 0, spots }); return true;
+    f.burning.set(q, { age: 0, spots }); f.fuel--; return true;
   }
 
-  function ignite(s, at, actor) {
+  // fuel: how many segments it may burn at most, all of it if not said. Lighting it again adds to that
+  function ignite(s, at, actor, unpaid = false, fuel = Infinity) {
+    if (destruction.guarded.has(s)) return false;
     const g = registry.ensureGrid(s), [u, v] = toLocal(g, at.x, at.z), w = g.c * 4, near = [];
     for (let q = 0; q < g.segAlive.length; q++) if (g.segAlive[q]) { const r = (q / g.segU) | 0; near.push([Math.hypot(g.u0 + ((q % g.segU) + 0.5) * w - u, g.v0 + ((r % g.segV) + 0.5) * w - v, g.y0 + (((r / g.segV) | 0) + 0.5) * w - at.y), q]); }
     if (!near.length) return false; let f = all.get(s); const fresh = !f;
-    if (fresh) f = { burning: new Map(), ash: new Set(), wet: new Map(), actor, size: near.length, pace: Math.max(g.segU, g.segV, 5) / FIRE.engulf, clock: 0, due: TICK, owed: 0, hoses: new Map() };
-    let lit = 0; near.sort((a, b) => (g.segTotal[a[1]] < 10) - (g.segTotal[b[1]] < 10) || a[0] - b[0]); // not in a sliver that is gone in a second
-    for (const [, q] of near) { if (light(f, g, q)) lit++; if (lit >= FIRE.start) break; }
+    if (fresh) f = { burning: new Map(), ash: new Set(), wet: new Map(), actor, unpaid, fuel: 0, size: near.length, pace: Math.max(g.segU, g.segV, 5) / FIRE.engulf, clock: 0, due: TICK, owed: 0, hoses: new Map() };
+    f.fuel += fuel; f.unpaid ||= unpaid; let lit = 0; near.sort((a, b) => (g.segTotal[a[1]] < 10) - (g.segTotal[b[1]] < 10) || a[0] - b[0]); // not in a sliver that is gone in a second
+    for (const [, q] of near) { if (light(f, g, q)) lit++; if (lit >= Math.min(FIRE.start, fuel / 3)) break; }
     if (!lit) return false; if (fresh) { all.set(s, f); events.emit('fire', { structure: s, actor }); } return true;
   }
 
@@ -58,7 +60,7 @@ export function createFires({ registry, destruction, events, random = Math.rando
       if (q + up < g.segAlive.length && random() < p * 2) next.push(q + up); if (q >= up && random() < p * 0.7) next.push(q - up);
     }
     for (const q of next) light(f, g, q);
-    if (gone.length) destruction.burn(s, gone, f.actor);
+    if (gone.length) destruction.burn(s, gone, f.actor, f.unpaid);
     for (const [q, b] of f.burning) { // what fell down stops burning; flames move off blocks that are gone
       if (!g.segAlive[q]) { f.burning.delete(q); f.ash.add(q); last = q; continue; }
       if (b.spots.some((k) => g.hp[k] < 2) || !b.spots.length) { const seen = cellsOf(g, q).filter((k) => bare(g, k)); b.spots = b.spots.map((k) => (g.hp[k] > 1 ? k : seen[Math.floor(random() * seen.length)])).filter((k) => k !== undefined); if (!b.spots.length && seen.length) b.spots.push(seen[0]); }
@@ -76,6 +78,8 @@ export function createFires({ registry, destruction, events, random = Math.rando
     return spot;
   }
 
+  function quench(s, actor) { if (all.delete(s)) events.emit('doused', { structure: s, actor }); } // all of it at once
+
   const middle = (g, q) => { const r = (q / g.segU) | 0, w = g.c * 4, [x, z] = toWorld(g, g.u0 + ((q % g.segU) + 0.5) * w, g.v0 + ((r % g.segV) + 0.5) * w); return { x, z }; };
   const flames = (s) => { const f = all.get(s); return f ? [...f.burning.keys()].map((q) => middle(s.grid, q)) : []; };
   // The burning part nearest to somebody on the plan: { q, x, z, d } or null
@@ -90,11 +94,19 @@ export function createFires({ registry, destruction, events, random = Math.rando
     return b.spots[0] ?? -1;
   }
 
+  // Playing online: the server says which segments of it burn
+  function told(s, list) {
+    if (!list.length) { all.delete(s); return; } const g = registry.ensureGrid(s), now = new Set(list); let f = all.get(s); if (!f) all.set(s, f = { burning: new Map(), size: g.segAlive.length });
+    for (const q of f.burning.keys()) if (!now.has(q)) f.burning.delete(q);
+    for (const q of now) { let b = f.burning.get(q); if (!b) f.burning.set(q, b = { age: 0, spots: [] }); if (!b.spots.length || b.spots.some((k) => g.hp[k] < 2)) { const seen = cellsOf(g, q).filter((k) => bare(g, k)); b.spots = []; for (let i = 0; i < 3 && seen.length; i++) b.spots.push(seen.splice(Math.floor(random() * seen.length), 1)[0]); } }
+  }
+  const grow = (dt) => { for (const f of all.values()) for (const b of f.burning.values()) b.age += dt; };
+
   function update(dt) {
     for (const [s, f] of all) {
       f.clock += dt; if (f.clock < f.due) continue; f.due += TICK; step(s, f);
       if (!f.burning.size) { all.delete(s); events.emit('burnt', { structure: s }); }
     }
   }
-  return { all, ignite, douse, douseNear, nearest, flames, update, on: (s) => all.has(s), share: (s) => { const f = all.get(s); return f ? Math.min(1, f.burning.size / f.size) : 0; } };
+  return { all, told, grow, ignite, quench, douse, douseNear, nearest, flames, update, on: (s) => all.has(s), share: (s) => { const f = all.get(s); return f ? Math.min(1, f.burning.size / f.size) : 0; } };
 }

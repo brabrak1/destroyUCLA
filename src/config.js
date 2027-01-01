@@ -17,12 +17,35 @@ export const TOOLS = {
   rpg: { name: 'RPG', team: 'usc', reach: 400, cooldown: 6, radius: 4, damage: 260, speed: 60 },
   missile: { name: 'Missile strike', team: 'usc', reach: 400, cooldown: 45, radius: 12, damage: 420, delay: 3 },
   wrench: { name: 'Wrench', team: 'ucla', reach: 35, cooldown: 0 },
+  // Only while you have the power, see SHOP. fuel: segments a fireball's fire may burn. blow: metres ahead and up where a blow of the Colossus lands, after `delay` seconds; it flings rivals `push` hard. sweep: the same at each of these angles in turn, from right to left
+  fireball: { name: 'Fireball', team: 'usc', power: 'fireball', reach: 300, cooldown: 0.9, radius: 2.5, damage: 220, speed: 45, fuel: 8 },
+  sword: { name: 'Flaming sword', team: 'usc', power: 'colossus', cooldown: 0.9, radius: 5, damage: 420, blow: [9, 6], delay: 0.2, sweep: [0.75, 0, -0.75], fuel: 5, push: 24 },
+  stomp: { name: 'Stomp', team: 'usc', power: 'colossus', cooldown: 1, radius: 8, damage: 500, blow: [3, 1], delay: 0.28, push: 20 },
+  boot: { name: 'Giant kick', team: 'usc', power: 'colossus', cooldown: 1.4, radius: 7, damage: 700, blow: [8, 5], delay: 0.28, push: 34 },
 };
 export const LOADOUT = { usc: ['pickaxe', 'rpg', 'missile'], ucla: ['wrench'] };
 export const KICK = { reach: 2.6, cooldown: 1.5, push: 13, lift: 7 };
 // Rebuilding a whole building takes one player `least` seconds plus `perRoot` for the square root of its missing blocks, `most` at the longest.
 // Strength 1 = one player. hose: a bot at a fire, on the flames near it. top: the most a crew reaches. Bots do not speed up the rebuilding, see BUILDERS
 export const REPAIR = { least: 3.5, perRoot: 0.27, most: 42, flight: 0.7, hose: 0.4, top: 5 };
+// The rhythm Bruins play while they repair, see sim/rhythm.js. fall: seconds a note is on its way, lead: before the first one, window and exact: seconds a hit may be off to count, and to be perfect.
+// start: the groove you begin with, 0 to 1; perfect and good: how much of what is still lacking each adds, missed: what one takes away, and stray: a key hit with no note near enough. more: how often a note comes between the beats, with none and with all of the groove.
+// slow and fast: times the ordinary speed with none and with all of it
+export const RHYTHM = { bpm: 96, fall: 1.9, lead: 1.6, window: 0.2, exact: 0.08, start: 0.5, perfect: 0.1, good: 0.06, missed: -0.08, stray: -0.02, more: [0.04, 0.3], slow: 0.5, fast: 1.7 };
+// What the shop sells, in the order of the keys that buy it, see sim/shop.js. price: in blocks. soon: shown, but not made yet.
+// kind 'power': yours for `seconds`, one at a time; how: what to press. body: what you are meanwhile. radius and height in metres, speed and run, crush: [ahead, up, radius] of what it breaks as it goes, eye and back: where the camera looks from, size: times a person
+// Nothing a bought thing destroys is paid for, or it would buy the next one
+export const SHOP = {
+  megamissile: { name: 'Mega missile', team: 'usc', price: 10000, kind: 'charge', radius: 20, damage: 600, about: 'Your next missile strike is far bigger and ready at once, but earns no blocks' },
+  fireball: { name: 'Fireballs', team: 'usc', price: 6000, kind: 'power', seconds: 30, how: 'Click to throw, 4 to hold them again', about: 'Throw fire for 30 seconds. Buildings burn until a Bruin comes' },
+  bulldozer: { name: 'Bulldozer', team: 'usc', price: 10000, kind: 'power', seconds: 45, how: 'Drive into things, Shift for speed', about: 'Drive straight through buildings for 45 seconds',
+    body: { radius: 1.7, height: 3.2, speed: 9, run: 13, crush: [[1.8, 1.5, 2.4]], eye: 3.4, back: 9 } },
+  colossus: { name: 'Colossus', team: 'usc', price: 20000, kind: 'power', seconds: 150, how: 'Click: sword, Space: stomp, F: kick', about: 'Become a giant for 2:30. Walk through buildings, stomp, kick, and set them alight with a flaming sword',
+    body: { radius: 2.2, height: 13, speed: 9, run: 15, crush: [[1.5, 3, 4.6], [1.5, 9, 4.6]], eye: 12.5, back: 21, size: 7.5 } },
+  shield: { name: 'Building shield', team: 'ucla', price: 6000, kind: 'shield', seconds: 180, about: 'Nothing can damage the building you look at for 3 minutes' },
+  crew: { name: 'Repair crew', team: 'ucla', price: 8000, kind: 'power', seconds: 180, boost: 2, how: 'Your repairs go twice as fast', about: 'Three Bruins follow you for 3 minutes and double your repair speed' },
+};
+export const SHIELD_REACH = 60; // metres from the building you may shield
 // chance: that a missile starts a fire. engulf: about how many seconds until all of a building burns. burn: seconds a segment lasts.
 // near: metres from which a builder bot can put flames out, far: at most, where there is no getting closer.
 // One player puts out `hose` segments a second, and a big fire's worth in about `beat` seconds more. wet: seconds a doused segment cannot catch fire again

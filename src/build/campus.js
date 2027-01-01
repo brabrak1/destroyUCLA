@@ -88,7 +88,7 @@ export function buildCampus(data, terrain, registry) {
     const m = new StructureMesh(); draw(m);
     const tris = { position: Float32Array.from(m.position), normal: Float32Array.from(m.normal), color: Float32Array.from(m.color) };
     const { center, base, angle, walls, draw: _, grade: _g, stairs: _s, ...rest } = d;
-    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, ...(useOf(d.name) ?? { use: 'office', kit: 'office' }), landmark: !!d.landmark || d.id in LANDMARKS, interior: LANDMARKS[d.id]?.interior?.(d) ?? d.interior ?? null, ...(d.canopy && { parts: [], top: d.canopy.top }), place: { x: center[0], y: base, z: center[1], angle } }, tris);
+    const s = registry.register({ ...rest, style: d.parts.length ? styleFor(d) : null, ...(useOf(d.name) ?? { use: 'office', kit: 'office' }), landmark: !!d.landmark || d.id in LANDMARKS, ...(LANDMARKS[d.id]?.sign && { sign: LANDMARKS[d.id].sign(d) }), interior: LANDMARKS[d.id]?.interior?.(d) ?? d.interior ?? null, ...(d.canopy && { parts: [], top: d.canopy.top }), place: { x: center[0], y: base, z: center[1], angle } }, tris);
     meshes.push({ structure: s, tris, face: Float32Array.from(m.face), kind: Uint8Array.from(m.kind) });
   };
   for (const d of data.structures) add(d, (m) => (LANDMARKS[d.id] ?? CANOPIES[d.id] ?? buildGeneric)(m, d));

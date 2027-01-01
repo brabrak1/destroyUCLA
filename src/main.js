@@ -7,6 +7,7 @@ import { createRegistry } from './sim/structures.js';
 import { createMover } from './sim/mover.js';
 import { createBounds } from './sim/bounds.js';
 import { createWorld } from './sim/world.js';
+import { createSign } from './sim/sign.js';
 import { browserId, savedName, saveName } from './net/me.js';
 import { connect, serverUrl } from './net/link.js';
 import { createReplica } from './net/replica.js';
@@ -27,6 +28,7 @@ import { createEffects } from './render/effects.js';
 import { createCrewShow } from './render/crew.js';
 import { createScaffoldShow } from './render/scaffolds.js';
 import { createWeakShow } from './render/weak.js';
+import { createSignShow } from './render/sign.js';
 import { createSiteCamera } from './render/site-camera.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
@@ -68,7 +70,7 @@ async function start() {
   const ground = createGround(terrain, data, { weights, aerial }); scene.add(ground.group);
   const forest = createTrees(trees, terrain); scene.add(forest.group);
   const exposed = createExposed(scene, events), furniture = createFurniture(scene, events, materials.uniforms), debris = createDebris(scene, events, terrain), ghosts = createGhosts(scene), labels = createLabels(scene, registry.list, terrain), effects = createEffects(scene, events, tools), show = createCrewShow(scene, events, fires, terrain), towers = createScaffoldShow(scene, events, scaffolds, terrain), marks = createWeakShow(scene, events, weak), domes = createShieldShow(scene, events, shop), forms = createForms(scene, shop), site = createSiteCamera(camera, collision, terrain, events);
-  const hud = createHud({ stats, tools, events }), tips = createTips(events, !online), rhythm = createRhythm(), beat = createBeat();
+  const hud = createHud({ stats, tools, events }), tips = createTips(events, !online), rhythm = createRhythm(), beat = createBeat(), sign = createSign({ registry, terrain, events }), plaque = createSignShow(scene, sign); // the letters are this page's own: online the others do not see them move
 
   // The player
   const wanted = []; // buildings somebody hit, whose cells are needed next
@@ -88,6 +90,7 @@ async function start() {
   events.on('exposed', ({ structure: s, points }) => { if (player.actor.team === 'usc' && registry.distanceTo(s, player.mover.state.x, player.mover.state.z) < 200) hud.say(`Hit ${points.length === 1 ? 'the weak point' : `all ${spots(points.length)}`} to bring down ${s.name}`, 4); });
   events.on('weakhit', ({ actor, left }) => { if (actor === player.actor && left) hud.say(`${spots(left)} left`); });
   events.on('demolished', ({ structure }) => hud.say(`${structure.name} is coming down`, 3));
+  events.on('sign', ({ swapped, actor }) => { if (actor === player.actor) hud.say(swapped ? 'Ass Football Center' : 'Wasserman Football Center', 3); });
   events.on('fire', ({ structure }) => hud.say(`${structure.name} is on fire`));
 
   events.on('deflected', ({ structure, actor }) => { if (actor === player.actor) hud.say(`${structure.name} is shielded`); });
@@ -161,6 +164,7 @@ async function start() {
     else if (e.code === 'KeyF') { if (power === 'colossus') { blow('boot'); return; } if (power === 'bulldozer') return; if (!tools.wait(player.actor, 'kick')) link?.send({ t: 'kick', dir: [-Math.sin(player.yaw), 0, -Math.cos(player.yaw)] }); tools.kick(player.actor, player.mover.state, { x: -Math.sin(player.yaw), z: -Math.cos(player.yaw) }, npcs.all.filter((n) => n.active)); }
     else if (e.code === 'Escape') screens.open('pause');
     else if (e.code === 'KeyM') { e.preventDefault(); screens.open('deploy'); }
+    else if (e.code === 'KeyE') { if (!site.out) sign.use(player.actor, player.mover.state); }
     else if (e.code === 'KeyJ') { if (SHOP[power]?.body) hud.say(`Not as a ${SHOP[power].name}`); else setFlying(!player.flying); }
     else if (e.code === 'Space' && power === 'colossus') blow('stomp');
     else if (e.code === 'KeyX') { const id = store.stowable(); if (!id) return; if (online) link.send({ t: 'stow', item: id }); else shop.stow(player.actor, id); sound.ui('tap'); }
@@ -174,7 +178,7 @@ async function start() {
   function blow(tool) { // of the Colossus
     const s = player.mover.state, d = { x: -Math.sin(player.yaw), y: 0, z: -Math.cos(player.yaw) }, at = { x: s.x, y: s.y + 1, z: s.z }; player.heading = player.yaw + Math.PI; if (tools.use(player.actor, tool, at, d, at, s) !== null && online) link.send({ t: 'use', tool, eye: list(at), dir: list(d), from: list(at) });
   }
-  function world(dt) { sim.step(dt, player.mover.state); }
+  function world(dt) { sim.step(dt, player.mover.state); sign.update(dt); }
   // Online: takes in what the server says, and tells it where you are and what you work on
   let tellIn = 0, told = -1, toldPace = 1, paceIn = 0, retry = 0, tries = 0, entered = false; /* nobody sees you before you are on campus */ const list = (p) => [p.x, p.y, p.z];
   function sync(dt) {
@@ -215,11 +219,12 @@ async function start() {
     mates.update(dt, people, s, !!free); forms.update(dt); engines.splice(0, Infinity, ...people.filter((p) => shop.power(p.actor)?.item === 'bulldozer').map((p) => p.state));
     if (free) { camera.position.set(...free.at); camera.lookAt(...free.to); }
     camera.updateMatrixWorld();
-    if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); store.update(dt); if (towers.update(dt)) stage.damaged();
+    if (exposed.flush()) stage.damaged(); texture.flush(); furniture.update(dt, camera.position); debris.update(dt); effects.update(dt); show.update(dt); marks.update(dt, camera, player.actor.team === 'usc'); domes.update(dt); beat.draw(rhythm, shop.boost(player.actor)); store.update(dt); if (towers.update(dt)) stage.damaged(); if (plaque.update(dt)) stage.damaged();
     ground.update(camera.position); forest.update(camera.position); labels.update(dt, camera, renderer.domElement.width / renderer.getPixelRatio(), renderer.domElement.height / renderer.getPixelRatio());
     const crew = job && repairs.crew(job), others = crew?.size > 1 ? ` with ${crew.size - 1} other${crew.size > 2 ? 's' : ''}` : '', seen = job ?? aim?.structure ?? near;
     const shown = hud.showTarget(aim?.structure ?? null, near, job && { structure: job, text: !repairs.needs(job) ? 'Fully restored' : `${fires.on(job) ? 'Putting out the fire' : 'Rebuilding'}${others}` }, !!seen && fires.on(seen), player.actor.team === 'usc' ? weak.left : null, shop.shields); hud.update(dt, player.actor); if (playing) tips.update(dt);
     if (free) stage.render(dt, { x: free.to[0], y: free.to[1], z: free.to[2] }, { x: 0, z: 0 }); else if (pulled > 0.5) stage.render(dt, site.mid, { x: 0, z: 0 }); else stage.render(dt, s, { x: -sy, z: -cy });
+    hud.act(playing && !site.out && sign.near(s) ? (sign.swapped ? 'Put the letters back' : 'Rearrange the letters') : null);
     return shown;
   }
 
@@ -256,7 +261,7 @@ async function start() {
   const crowdSize = () => { const n = [...replica.others.values()].filter((p) => p.here).length; if (screens.now === 'welcome') $('#status').textContent = n ? `${n} other${n > 1 ? 's' : ''} playing now` : 'Nobody else is here yet'; }; 
   await status(''); if (online) { crowdSize(); setInterval(crowdSize, 1000); } sound.title(true); $('#start').hidden = false; $('#start').focus();
   if (import.meta.env.DEV) {
-    window.campus = { sim, shop, store, rhythm, buy, get job() { return job; }, get link() { return link; }, replica, crowd, sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
+    window.campus = { sign, plaque, sim, shop, store, rhythm, buy, get job() { return job; }, get link() { return link; }, replica, crowd, sound, data, registry, destruction, fires, repairs, scaffolds, weak, marks, show, site, collision, tools, stats, npcs, player, labels, ground, forest, texture, exposed, furniture, debris, renderer, stage, terrain, keys, times, setTeam, setTool, setFlying, goTo, screens, frame, paths, look: (at, to) => { free = at ? { at, to } : null; }, get scale() { return scale; } };
     (await import('./dev.js')).addDevTools(window.campus);
   }
 }

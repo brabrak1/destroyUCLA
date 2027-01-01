@@ -51,5 +51,5 @@ export function createHud({ stats, tools, events }) {
     rows.forEach((f, i) => { const li = feed.children[i]; set(li, f.text); li.className = `${f.team}${stats.clock - f.at > 8 ? ' old' : ''}`; });
   }
 
-  return { setTeam, setTool, say, showTarget, update, log(on) { log.classList.toggle('off', !on); set($('p span', log), on ? 'Hide events' : 'Show events'); }, jet(on) { $('#jet').hidden = !on; }, show(on) { $('#hud').hidden = !on; } };
+  return { setTeam, setTool, say, showTarget, update, log(on) { log.classList.toggle('off', !on); set($('p span', log), on ? 'Hide events' : 'Show events'); }, act(text) { const p = $('#act'); p.hidden = !text; if (text) set($('span', p), text); }, jet(on) { $('#jet').hidden = !on; }, show(on) { $('#hud').hidden = !on; } };
 }

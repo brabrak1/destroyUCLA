@@ -6,7 +6,7 @@ const W = 300, H = 300, LINE = 236, LANE = 72, LEFT = 24, COLORS = ['#ffd100', '
 export function createBeat() {
   const canvas = document.querySelector('#beat'), c = canvas.getContext('2d'); let scale = 0;
   const box = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); }, mid = (l) => LEFT + LANE * (l + 0.5), text = (t, x, y, font, color) => { c.font = font; c.fillStyle = color; c.fillText(t, x, y); };
-  return { draw(r) {
+  return { draw(r, boost = 1) { // boost: from a bought crew
     canvas.hidden = !r.on; if (!r.on) return; const d = Math.min(devicePixelRatio, 2); if (d !== scale) { scale = d; canvas.width = W * d; canvas.height = H * d; } c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillStyle = 'rgba(11, 7, 9, .82)'; c.fillRect(0, 0, W, H); const since = r.last ? r.clock - r.last.at : 9;
     for (let l = 0; l < 3; l++) {
@@ -17,7 +17,7 @@ export function createBeat() {
       const y = LINE * (1 - (n.at - r.clock) / RHYTHM.fall); if (n.state === 'perfect' || n.state === 'good' || y < -12) continue; c.globalAlpha = n.state ? 0.25 : 1; c.fillStyle = COLORS[n.lane]; box(mid(n.lane) - 28, y - 10, 56, 20, 5); c.fill(); c.lineWidth = 2; c.strokeStyle = '#0b0709'; c.stroke(); c.globalAlpha = 1;
     }
     const share = r.groove; c.fillStyle = '#3a2f34'; c.fillRect(W - 40, 20, 16, LINE); c.fillStyle = share > 0.75 ? '#ffd100' : share > 0.35 ? '#4aa8ff' : '#e2361c'; c.fillRect(W - 40, 20 + LINE * (1 - share), 16, LINE * share); // how well it goes
-    text(`${r.pace.toFixed(1)}x speed`, 74, H - 18, '700 21px "Barlow Condensed", sans-serif', '#fff'); text('W to stop', W - 62, H - 18, '600 18px "Barlow Condensed", sans-serif', '#c9c2c5');
+    text(`${(r.pace * boost).toFixed(1)}x speed`, 74, H - 18, '700 21px "Barlow Condensed", sans-serif', '#fff'); text('W to stop', W - 62, H - 18, '600 18px "Barlow Condensed", sans-serif', '#c9c2c5');
     if (since < 0.5) { const big = HIT[r.last.how] && r.streak >= 5 ? `${WORDS[r.last.how]} x${r.streak}` : WORDS[r.last.how]; c.globalAlpha = 1 - since * 2; c.lineWidth = 6; c.strokeStyle = '#0b0709'; c.font = 'italic 800 34px "Barlow Condensed", sans-serif'; c.strokeText(big, LEFT + LANE * 1.5, 34 - since * 20); text(big, LEFT + LANE * 1.5, 34 - since * 20, c.font, r.last.how === 'missed' ? '#ff8a7a' : r.last.how === 'perfect' ? '#ffd100' : r.last.how === 'good' ? '#fff' : '#c9c2c5'); c.globalAlpha = 1; }
   } };
 }

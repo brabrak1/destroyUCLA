@@ -1,6 +1,6 @@
 // The player's own settings, kept in this browser. The dialog also lists the controls.
 const KEY = 'destroy-ucla/settings', DEFAULTS = { mouse: 5, fov: 62, names: true, feed: true, volume: 8, sound: true, effects: true };
-const CONTROLS = [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Mouse', 'Aim, hold to use a tool, click to repair'], ['A S D', 'Hit the notes while you repair, W to stop'], ['1 2 3', 'Choose a tool, again to put it away'], ['F', 'Kick a rival'], ['H', 'Show or hide events'], ['J', 'Jetpack: Space up, Shift down, C fast'], ['B', 'Shop, then a number to buy'], ['M', 'Deploy map'], ['L', 'Building names on or off'], ['Esc', 'Pause']];
+const CONTROLS = [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Mouse', 'Aim, hold to use a tool, click to repair'], ['A S D', 'Hit the notes while you repair, W to stop'], ['1 2 3', 'Choose a tool, again to put it away'], ['F', 'Kick a rival'], ['H', 'Show or hide events'], ['J', 'Jetpack: Space up, Shift down, C fast'], ['B', 'Shop, then a number to buy'], ['4', 'Fireballs, while you have them'], ['X', 'Put away what you bought, again to use it'], ['M', 'Deploy map'], ['L', 'Building names on or off'], ['Esc', 'Pause']];
 
 export function createSettings(changed) {
   const dialog = document.querySelector('#settings'), field = (name) => dialog.querySelector(`[name=${name}]`), value = { ...DEFAULTS };

@@ -24,6 +24,16 @@
       "port": 8787
     },
     {
+      "name": "free-shop",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "test:shop"
+      ],
+      "port": 8790,
+      "autoPort": false
+    },
+    {
       "name": "campus-build",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

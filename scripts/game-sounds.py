@@ -1,5 +1,5 @@
-"""Every sound in public/sounds but one, made entirely from code: cartoony, crisp, and free of anyone else's recordings.
-The exception is scream.m4a, the Wilhelm scream: a public-domain recording (CC0), commons.wikimedia.org/wiki/File:Wilhelm_Scream.ogg
+"""Every sound in public/sounds but two, made entirely from code: cartoony, crisp, and free of anyone else's recordings.
+The exceptions are engine.m4a, a real bulldozer, see engine-sound.py, and scream.m4a, the Wilhelm scream: a public-domain recording (CC0), commons.wikimedia.org/wiki/File:Wilhelm_Scream.ogg
 python scripts/game-sounds.py [wav folder to keep] [only these names]     needs numpy, scipy, soundfile, and ffmpeg on the path"""
 import sys,os,subprocess,tempfile,importlib.util,numpy as np,soundfile as sf
 from scipy.signal import bilinear_zpk,zpk2sos,sosfilt
@@ -68,6 +68,16 @@ def block(rng): # one lump landing: a hollow tok that bounces once or twice
     return x
 def settle(rng): # the last bits rolling to a stop, and dust
     s=1.7; t=T(s); return peak(crumbs(rng,s,46,260,1500,1.6))+.45*peak(crumbs(rng,s,40,1500,4200,1.4))+.22*peak(band(noise(rng,t),700,5000)*curve(t,(0,0),(.12,1),(s,0)))
+
+# ---- walking and driving through walls
+def smash(rng): # the Colossus: one hard stone crack, the wall bursting, and lumps tumbling off it
+    s=1.15; t=T(s); f=rng.uniform(165,205); x=.9*peak(modes(t,[(f,1),(f*1.72,.9),(f*2.9,.7),(f*4.7,.5)],.07))+.9*peak(high(noise(rng,t),1300)*exp(-t/.01))+.75*peak(np.tanh(3*band(noise(rng,t),350,2600)*exp(-t/.07)))
+    for at in np.sort(rng.uniform(.09,.75,9)): u=T(.14); q=rng.uniform(240,620); put(x,modes(u,[(q,1),(q*1.62,.7),(q*2.5,.45)],.03)+.35*peak(band(noise(rng,u),700,3500)*exp(-u/.007)),at,rng.uniform(.3,.7)*(1-at))
+    return x+.4*peak(crumbs(rng,s,50,500,3200,1.5))
+def plow(rng): # the bulldozer: a steel blade clangs into the wall, then scrapes and grinds on through it
+    s=.95; t=T(s); f=rng.uniform(430,500); clang=sum(a*np.sin(S.TAU*f*r*t+rng.uniform(0,6))*exp(-t/d) for r,a,d in ((1,1,.2),(1.48,.8,.16),(2.23,.7,.12),(3.37,.5,.08),(5.1,.35,.05)))*np.minimum(1,t/.0008)
+    grind=peak(band(noise(rng,t),700,3600)*(.35+.65*(np.sin(S.TAU*17*t+rng.uniform(0,6))>0))*curve(t,(0,0),(.05,1),(.55,.7),(s,0))); scrape=peak(swept(noise(rng,t),curve(t,(0,1500),(.3,2300),(s,1300)),9)*curve(t,(0,0),(.08,1),(.6,.5),(s,0)))
+    return .8*peak(clang)+.6*peak(high(noise(rng,t),1800)*exp(-t/.006))+.5*low(grind,5000)+.35*scrape+.45*peak(crumbs(rng,s,36,600,2800,1.3))
 
 # ---- repair: blocks fly in, pop into place, and a chime when the building is whole
 def fly(rng): return whoosh(rng,.42,.2,520*rng.uniform(.9,1.1),1900,1.2,1.6)
@@ -156,7 +166,7 @@ def ui(rng,kind):
         for at,f in ((.2,392.),(.31,587.33)): v=T(.6); put(x,(np.sin(S.TAU*f*v)+.4*np.sin(S.TAU*2*f*v)*exp(-v/.09)+.2*np.sin(S.TAU*3*f*v)*exp(-v/.05))*exp(-v/.16)*np.minimum(1,v/.002),at,.5)
     return x
 
-SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),
+SET=[*[(f'pick-{k}',lambda r,k=k:pick(r,k),n) for k,n in (('brick',5),('stone',5),('glass',4),('dirt',3))],('swish',swish,3),('launch',launch,2),('motor',motor,1),('boom',boom,3),('blast',lambda r:boom(r,1.9),2),('call',call,1),('whistle',whistle,1),('crack',crack,3),('rumble',rumble,1),('block',block,5),('settle',settle,3),('smash',smash,4),('plow',plow,4),
      ('fly',fly,3),('snap',snap,5),('done',done,1),('ignite',ignite,2),('flames',flames,1),('hose',hose,1),('steam',steam,3),
      ('step-grass',lambda r:step(r,'grass'),5),('step-path',lambda r:step(r,'path'),5),('land',land,2),('punt',punt,3),
      ('clank',clank,3),('scaffold',scaffold,3),('topple',topple,2),('finale',finale,2),*[(f'ui-{k}',lambda r,k=k:ui(r,k),1) for k in ('tap','back','tick','choose','deploy','nope')]]

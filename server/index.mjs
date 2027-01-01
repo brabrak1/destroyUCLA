@@ -1,6 +1,7 @@
 // The game server: one campus that everybody shares, over WebSockets, and the built game itself if there is one in dist/. Run: npm run server
 //   PORT  default 8787.   HOST  default 127.0.0.1, this computer only; 0.0.0.0 lets others in
 //   DATA  a folder to keep the count of players in; without it the count starts again each time
+//   FREE_SHOP=1  everything in the shop costs nothing, for trying it out. Only on this computer, so never for the real game. Run: npm run test:shop
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -14,7 +15,7 @@ import { createGame, prepare } from './game.mjs';
 
 const EMPTY = 120, HELLO = 10_000, PING = 15_000, PER_SECOND = 200, BEHIND = 16 * 1024 * 1024; // EMPTY: seconds the campus keeps its damage with nobody on it. BEHIND: bytes a slow connection may have waiting
 
-export async function startServer({ port = PORT, host = '127.0.0.1', log = console.log, data: folder = null, keep = EMPTY, bots = true, dist = fileURLToPath(new URL('../dist', import.meta.url)) } = {}) {
+export async function startServer({ port = PORT, host = '127.0.0.1', log = console.log, data: folder = null, keep = EMPTY, bots = true, free = false, dist = fileURLToPath(new URL('../dist', import.meta.url)) } = {}) {
   const files = createFiles(dist), visitors = createVisitors(folder, log); let campus = null, game = null, empty = 0, open; const ready = new Promise((r) => { open = r; }); // The page is served from the start; players wait until the campus is ready
   const http = createServer((req, res) => { if (files(req, res)) return; const ok = req.url === '/health'; res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' }); res.end(ok ? JSON.stringify({ ok, ready: !!campus, everJoined: visitors.count, version: VERSION, players: game?.players.size ?? 0 }) : '{}'); });
   const tally = () => `${game.players.size} online, ${visitors.count} unique ever`; // on every line about a player, so the end of the log always has the count
@@ -38,13 +39,14 @@ export async function startServer({ port = PORT, host = '127.0.0.1', log = conso
   const clock = setInterval(() => {
     const now = performance.now(); owed = Math.min(owed + (now - last) / 1000, dt * 5); last = now;
     for (; game && owed >= dt; owed -= dt) {
-      if (game.players.size) empty = 0; else if ((empty += dt) > keep) { empty = 0; if (game.world.stats.ledger.size) { game = createGame(campus, { bots }); log('Nobody left: a fresh campus'); } continue; }
-      try { game.step(dt); } catch (e) { log(`the game failed: ${e.stack}`); for (const p of game.players.values()) p.send(JSON.stringify({ t: 'error', text: 'The online game has crashed. Reload the page to join again.' })); game = createGame(campus, { bots }); }
+      if (game.players.size) empty = 0; else if ((empty += dt) > keep) { empty = 0; if (game.world.stats.ledger.size) { game = createGame(campus, { bots, free }); log('Nobody left: a fresh campus'); } continue; }
+      try { game.step(dt); } catch (e) { log(`the game failed: ${e.stack}`); for (const p of game.players.values()) p.send(JSON.stringify({ t: 'error', text: 'The online game has crashed. Reload the page to join again.' })); game = createGame(campus, { bots, free }); }
     }
   }, 1000 / RATE / 2);
   await new Promise((done, fail) => { http.once('error', fail); http.listen(port, host, done); });
-  { const { data, terrain, registry } = await loadWorld(), inside = createBounds(data); campus = await prepare({ registry, terrain, inside, paths: createPaths(registry, terrain, inside) }); game = createGame(campus, { bots }); last = performance.now(); open(); }
+  { const { data, terrain, registry } = await loadWorld(), inside = createBounds(data); campus = await prepare({ registry, terrain, inside, paths: createPaths(registry, terrain, inside) }); game = createGame(campus, { bots, free }); last = performance.now(); open(); }
   log(`Game server on ${host}:${http.address().port}`);
   return { port: http.address().port, get game() { return game; }, visitors, close() { clearInterval(clock); for (const c of wss.clients) c.terminate(); wss.close(); http.close(); } };
 }
-if (import.meta.main) await startServer({ port: +(process.env.PORT ?? PORT), host: process.env.HOST ?? '127.0.0.1', data: process.env.DATA || null });
+const local = (process.env.HOST ?? '127.0.0.1') === '127.0.0.1';
+if (import.meta.main) await startServer({ port: +(process.env.PORT ?? PORT), host: process.env.HOST ?? '127.0.0.1', data: process.env.DATA || null, free: process.env.FREE_SHOP === '1' && local });

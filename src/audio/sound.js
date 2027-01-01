@@ -1,14 +1,15 @@
 // Plays the game's sounds: listens to the simulation's events and places each sound around the player.
-// The files in public/sounds are made by scripts/game-sounds.py, but for the Wilhelm scream (CC0) and title.m4a, a march on both fight songs. The fight songs are recordings, kept apart in songs.js.
+// The files in public/sounds are made by scripts/game-sounds.py, but for the Wilhelm scream (CC0), engine.m4a, a real bulldozer (CC0, see scripts/engine-sound.py), and title.m4a, a march on both fight songs. The fight songs are recordings, kept apart in songs.js.
 import { TOOLS, SCAFFOLD } from '../config.js';
 import { cellCenter } from '../sim/voxels.js';
 import { SONGS } from './songs.js';
 import { music } from './music.js';
 
-const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, fly: 3, snap: 5, done: 1, ignite: 2, flames: 1, hose: 1, steam: 3, 'step-grass': 5, 'step-path': 5, land: 2, punt: 3, scream: 1, clank: 3, scaffold: 3, topple: 2, finale: 2, 'ui-tap': 1, 'ui-back': 1, 'ui-tick': 1, 'ui-choose': 1, 'ui-deploy': 1, 'ui-nope': 1, 'film-usc': 1, 'film-ucla': 1 };
+const COUNT = { 'pick-brick': 5, 'pick-stone': 5, 'pick-glass': 4, 'pick-dirt': 3, swish: 3, launch: 2, motor: 1, boom: 3, blast: 2, call: 1, whistle: 1, crack: 3, rumble: 1, block: 5, settle: 3, smash: 4, plow: 4, engine: 1, fly: 3, snap: 5, done: 1, ignite: 2, flames: 1, hose: 1, steam: 3, 'step-grass': 5, 'step-path': 5, land: 2, punt: 3, scream: 1, clank: 3, scaffold: 3, topple: 2, finale: 2, 'ui-tap': 1, 'ui-back': 1, 'ui-tick': 1, 'ui-choose': 1, 'ui-deploy': 1, 'ui-nope': 1, 'film-usc': 1, 'film-ucla': 1 };
 // gain; near: metres within which it is at full level; gap: least seconds between two of them
 const MIX = { pick: { gain: 0.8, near: 5, gap: 0.05 }, swish: { gain: 0.16 }, launch: { gain: 0.7, near: 12 }, motor: { gain: 0.4, near: 10 }, boom: { gain: 0.95, near: 38 }, blast: { gain: 1.25, near: 90 }, call: { gain: 0.4 }, whistle: { gain: 0.8, near: 55 },
   crack: { gain: 1.1, near: 28, gap: 0.12 }, rumble: { gain: 1.7, near: 34 }, block: { gain: 0.8, near: 18, gap: 0.05 }, settle: { gain: 0.75, near: 26, gap: 0.15 },
+  smash: { gain: 1.15, near: 36, gap: 0.34 }, plow: { gain: 0.95, near: 26, gap: 0.42 }, engine: { gain: 0.4, near: 10 }, // walking and driving through walls
   fly: { gain: 0.22, near: 40, gap: 0.16 }, snap: { gain: 0.5, near: 40, gap: 0.075 }, done: { gain: 0.6, near: 55, gap: 0.5 }, ignite: { gain: 0.9, near: 45 }, flames: { gain: 1.4, near: 26 }, hose: { gain: 0.32, near: 30 }, steam: { gain: 0.3, near: 30, gap: 0.3 },
   step: { gain: 0.2, near: 3 }, land: { gain: 0.4, near: 5 }, punt: { gain: 0.75, near: 12 }, scream: { gain: 0.8, near: 18 },
   clank: { gain: 0.6, near: 5, gap: 0.05 }, scaffold: { gain: 0.45, near: 14, gap: 0.12 }, topple: { gain: 0.9, near: 26, gap: 0.12 }, finale: { gain: 1.3, near: 75 } };
@@ -21,8 +22,8 @@ export function material(grid, k) {
   return r > 1.35 * g && r > 1.6 * b && r > 0.09 ? 'brick' : r + g + b < 0.24 || b > r * 1.15 ? 'glass' : 'stone';
 }
 
-export function createSound({ events, tools, fires, surface }) {
-  const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), whistles = new Map(), falls = new Map(), burning = new Map(), hoses = new Map(), holes = new Map(), feet = new WeakMap(), finals = new Map(), screams = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
+export function createSound({ events, tools, fires, surface, engines = [] }) {
+  const buffers = new Map(), last = new Map(), world = new Set(), motors = new Map(), running = new Map(), whistles = new Map(), falls = new Map(), burning = new Map(), hoses = new Map(), holes = new Map(), feet = new WeakMap(), finals = new Map(), screams = new Map(), ear = { x: 0, y: 0, z: 0, yaw: 0 };
   const { ctx, master } = music, fx = ctx && new GainNode(ctx), bus = ctx && new GainNode(ctx); if (ctx) { bus.connect(fx); fx.connect(master); } // fx: all but the music
   let level = 0.8, effects = true, on = false, film = null;
 
@@ -52,6 +53,7 @@ export function createSound({ events, tools, fires, surface }) {
     src.connect(low).connect(amp).connect(pan).connect(bus); src.start(now + p.late + delay, offset);
     const h = {
       set(to, g = 1) { const q = place(to, mix.near), t = ctx.currentTime; amp.gain.setTargetAtTime(q.gain * g * mix.gain, t, 0.05); pan.pan.setTargetAtTime(q.pan, t, 0.05); low.frequency.setTargetAtTime(q.tone, t, 0.05); },
+      speed(r) { src.playbackRate.setTargetAtTime(r, ctx.currentTime, 0.45); },
       stop(fade = 0.05) { const t = ctx.currentTime; amp.gain.cancelScheduledValues(t); amp.gain.setTargetAtTime(0, t, fade / 3); src.stop(t + fade * 1.6); world.delete(h); },
     };
     world.add(h); src.onended = () => { world.delete(h); pan.disconnect(); }; return h;
@@ -59,14 +61,15 @@ export function createSound({ events, tools, fires, surface }) {
   const vary = (n = 0.06) => 1 + (Math.random() * 2 - 1) * n;
 
   // ---- what happens in the game
-  events.on('swing', ({ actor, tool }) => { if (actor.kind === 'player') start('swish', { rate: tool === 'kick' ? 0.75 : vary() }); });
+  events.on('swing', ({ actor, tool }) => { if (actor.kind === 'player') { start('swish', { rate: tool === 'kick' ? 0.75 : TOOLS[tool]?.blow ? 0.55 : vary() }); if (tool === 'sword') start('ignite', { rate: 0.8 * vary(), gain: 0.8 }); } });
   events.on('hit', ({ point, structure, scaffold }) => { if (scaffold) start('clank', { at: point, rate: vary() }); else if (!structure) start('pick-dirt', { at: point, rate: vary() }); });
-  events.on('launch', ({ actor }) => start('launch', { rate: vary(0.04), must: actor.kind === 'player' }));
+  events.on('launch', ({ actor, tool, rocket }) => (tool === 'fireball' ? start('ignite', { at: { x: rocket.x, y: rocket.y, z: rocket.z }, rate: 1.5 * vary(), gain: 0.6, must: actor.kind === 'player' }) : start('launch', { rate: vary(0.04), must: actor.kind === 'player' })));
   events.on('strike', ({ actor }) => { if (actor.kind === 'player') start('call'); });
-  events.on('explosion', ({ at, radius }) => start(radius >= TOOLS.missile.radius ? 'blast' : 'boom', { at, rate: vary(0.05), must: true }));
+  events.on('explosion', ({ at, radius }) => start(radius >= TOOLS.missile.radius ? 'blast' : radius <= TOOLS.fireball.radius ? 'ignite' : 'boom', { at, rate: vary(0.05), must: true }));
   events.on('cells', ({ structure: s, broken, rebuilt, hurt, cause }) => {
     if (cause === 'join' || !ctx) return; if (cause === 'repair') return void mended(s, rebuilt); if (broken.length) holes.delete(s); if (!on) return; const list = broken.length ? broken : hurt; if (!list.length) return; const g = s.grid, mid = cellCenter(g, list[list.length >> 1]);
     if (cause === 'pickaxe') return void start(`pick-${material(g, list[0])}`, { at: cellCenter(g, list[0]), rate: vary() });
+    if (cause === 'colossus' || cause === 'bulldozer') start(cause === 'colossus' ? 'smash' : 'plow', { at: mid, rate: vary(0.08), gain: Math.min(1, 0.6 + list.length / 120), must: true });
     if (cause !== 'collapse') { if (broken.length > 25) start('settle', { at: mid, delay: 0.45, rate: vary(0.12), gain: Math.min(1, broken.length / 250) }); return; }
     if (!broken.length) return; let f = falls.get(s);
     if (!f) { const size = Math.min(1, Math.log10(broken.length + s.cells.falling) / 4); falls.set(s, f = { at: mid, size, fresh: 0, rate: 0, idle: 0, rumble: null, final: finals.get(s) > ctx.currentTime }); finals.delete(s); if (size > 0.27 && !f.final) start('crack', { at: mid, rate: 1.2 - 0.45 * size, gain: 0.5 + 0.5 * size, must: size > 0.5 }); }
@@ -88,10 +91,11 @@ export function createSound({ events, tools, fires, surface }) {
   // Whoever is kicked goes off with a Wilhelm scream, which flies along with them
   events.on('kick', ({ at }) => { start('punt', { at, rate: vary(), must: true }); const h = start('scream', { at, delay: 0.06, rate: screams.size ? vary(0.09) : 1, must: true }); if (h) screams.set(h, at); });
   // One body's feet, once a frame: a step each time a foot comes down in its walk, and a thud after a jump, a fall or a kick
-  function walk(st, phase) {
+  function walk(st, phase, giant = false) {
     let f = feet.get(st); const n = Math.floor(phase / Math.PI - 0.5); if (!f) feet.set(st, f = { n, fall: 0 }); // a foot is furthest forward every half turn
     if (!st.grounded) f.fall = Math.min(0, st.vy);
     else if (f.fall) { const hard = -f.fall; f.fall = 0; f.n = n; if (hard > 3) start('land', { at: st, gain: Math.min(1.6, hard / 8), rate: vary(0.05) }); }
+    else if (giant) { if (n !== f.n && st.moved) start('land', { at: st, gain: 2, rate: 0.7 * vary(0.05), must: true, mix: { ...MIX.land, near: 30 } }); }
     else if (n !== f.n && st.moved) start(`step-${surface(st)}`, { at: st, rate: vary(0.08), gain: 0.8 + Math.random() * 0.4 });
     f.n = n;
   }
@@ -125,7 +129,8 @@ export function createSound({ events, tools, fires, surface }) {
 
   function update(dt, at, yaw) {
     ear.x = at.x; ear.y = at.y + 1.6; ear.z = at.z; ear.yaw = yaw; if (!on || ctx?.state !== 'running') return;
-    follow(motors, tools.rockets, (r) => start('motor', { at: r, loop: true }), (h, r) => h.set(r));
+    follow(running, engines, (e) => start('engine', { at: e, loop: true, rate: 0.84, offset: Math.random() * 8 }), (h, e) => { const v = Math.min(1, e.moved / Math.max(dt, 1e-3) / 13); h.set(e, 0.5 + 0.5 * v); h.speed(0.84 + 0.22 * v); }); // idles low, and works a little harder with the speed
+    follow(motors, tools.rockets.filter((r) => r.tool !== 'fireball'), (r) => start('motor', { at: r, loop: true }), (h, r) => h.set(r));
     follow(whistles, tools.strikes, (s) => { const len = buffers.get('whistle')?.duration, left = s.due - tools.now; return len && left > 0.1 ? start('whistle', { at: s.at, rate: len / TOOLS.missile.delay, offset: Math.max(0, len * (1 - left / TOOLS.missile.delay)), must: true }) : null; });
     blaze(dt); for (const [h, to] of screams) if (world.has(h)) h.set(to); else screams.delete(h);
     for (const [s, f] of falls) { // a fall rumbles as loudly as blocks come down, knocks while it lasts, and ends with the last bits settling
@@ -140,7 +145,7 @@ export function createSound({ events, tools, fires, surface }) {
     for (const it of list) { let h = map.get(it); if (!h && (h = make(it))) map.set(it, h); if (h) move?.(h, it); }
     for (const [it, h] of map) if (!list.includes(it)) { h.stop(0.04); map.delete(it); }
   }
-  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); finals.clear(); }
+  function quiet() { for (const h of [...world]) h.stop(0.12); motors.clear(); running.clear(); whistles.clear(); falls.clear(); burning.clear(); hoses.clear(); finals.clear(); }
 
   // ---- the film of the side you picked: its effects, and the fight song when there is one
   function filmEnd(fade = 0.6) { if (!film) return; const f = film, t = ctx.currentTime; film = null; for (const { s, amp } of f) { amp.gain.setTargetAtTime(0, t, fade / 3); s.stop(t + fade * 1.6); } }

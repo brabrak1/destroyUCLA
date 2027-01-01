@@ -16,9 +16,9 @@ export function createCollision(registry, terrain, trees = null) {
   }
 
   // Pushes an upright body (circle r, from y0 to y1) out of walls and tree trunks
-  function resolve(x, z, r, y0, y1) {
+  function resolve(x, z, r, y0, y1, only = null) { // only: the structures that count; trees then do not
     for (const s of registry.near(x, z, r + 0.5, found)) {
-      if (y1 < s.box.y0 || y0 > s.box.y1) continue;
+      if (only && !only(s)) continue; if (y1 < s.box.y0 || y0 > s.box.y1) continue;
       const g = registry.ensureGrid(s); let [u, v] = toLocal(g, x, z), moved = false;
       for (let pass = 0; pass < 4; pass++) {
         let deep = 1e-4, pu = 0, pv = 0; // the deepest overlap first, so bodies slide along walls
@@ -35,7 +35,7 @@ export function createCollision(registry, terrain, trees = null) {
       }
       if (moved) [x, z] = toWorld(g, u, v);
     }
-    if (trees) ({ x, z } = trees.resolve(x, z, r, y0));
+    if (trees && !only) ({ x, z } = trees.resolve(x, z, r, y0));
     return { x, z };
   }
 

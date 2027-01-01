@@ -101,6 +101,8 @@ const TOOLS = { // written round the grip, handle along +z
   wrench(p, t) { p(box(0.065, 0.09, 0.62, 0.02), '#b9c2cb', [0, 0, 0.24], [0, 0, 0], 'metal'); p(box(0.08, 0.105, 0.26, 0.025), t.main, [0, 0, 0.03]); p(box(0.084, 0.11, 0.04, 0.01), t.trim, [0, 0, 0.17]); p(slab([[0.5, -0.06], [0.56, -0.17], [0.72, -0.17], [0.8, -0.07], [0.72, -0.06], [0.67, 0], [0.72, 0.06], [0.8, 0.07], [0.72, 0.17], [0.56, 0.17], [0.5, 0.06]], 0.085, 0.014), '#d3dae1', [0, 0, 0], [0, 0, 0], 'metal'); },
 };
 
+TOOLS.fireball = (p) => { p(ball(0.17, 1, 1, 1), '#ff7a1a', [0, 0.02, 0.2], [0, 0, 0], 'glow'); p(ball(0.11, 1, 1, 1), '#ffe07a', [0, 0.1, 0.27], [0, 0, 0], 'glow'); };
+
 // Where an aimed tool sits (from the hips' joint, facing ahead) and where the hands go on it
 const MOUNTS = { rpg: { at: [-0.34, 0.67, 0.06], right: [0, -0.15, 0.2], left: [0.1, -0.1, 0.34], turn: -0.75 }, missile: { at: [-0.5, 0.62, 0.3], right: [-0.02, -0.12, -0.02], turn: -0.12 } };
 
@@ -121,7 +123,7 @@ export function finish(rig, { tool = null, team = {}, idle = 0 } = {}) {
     (MOUNTS[name] ? mount : grip).add(g); detail(was); return { g, ...extra };
   }
   const shade = new THREE.Mesh(new THREE.CircleGeometry(0.44, 20).rotateX(-Math.PI / 2), MAT.shade); shade.position.y = 0.03; root.add(shade);
-  const inks = []; let held = null, near = true, loaded = true, phase = idle, swing = 0, kick = 0, clock = idle * 3, run = 0, air = 0, sway = 0, side = 0;
+  const inks = []; let held = null, near = true, loaded = true, phase = idle, swing = 0, kick = 0, clock = idle * 3, run = 0, air = 0, sway = 0, side = 0, big = 1, bigger = 1, act = null, acting = 0, moved = 0; // big: times its own size, on the way to bigger. act: 'stomp', 'boot' or 'sword', acting: 1 to 0 while it lasts
   const mix = (a, b, k) => a + (b - a) * k, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const T = new THREE.Vector3(), S = new THREE.Vector3(), inv = new THREE.Matrix4(), turnTo = new THREE.Quaternion();
   // Bends an arm so the hand lands on a point of the held tool
@@ -130,13 +132,14 @@ export function finish(rig, { tool = null, team = {}, idle = 0 } = {}) {
     const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - d * d) / (2 * a * b)))); S.set(0, -a - b * Math.cos(bend), b * Math.sin(bend)).normalize(); T.normalize();
     B[`arm${K}`].quaternion.setFromUnitVectors(S, T).premultiply(turnTo.setFromAxisAngle(T, K === 'R' ? 0.35 : -0.35)); B[`fore${K}`].rotation.x = -bend;
   }
-  const api = { root, get phase() { return phase; }, swing() { swing = 1; }, jetpack(on) { B.pack.visible = on; if (B.cape0) B.cape0.visible = !on; },
+  const api = { root, hand: grip, get phase() { return phase; }, swing() { swing = 1; }, act(kind) { act = kind; acting = 1; }, grow(n) { bigger = n; }, get moved() { return moved; }, jetpack(on) { B.pack.visible = on; if (B.cape0) B.cape0.visible = !on; },
     fire() { kick = 1; }, // the RPG going off, or the missile being called in
     load(on) { loaded = on; const m = made[held]; if (m?.rocket) m.rocket.visible = on; if (m?.lamp) m.lamp.material = on ? MAT.ready : MAT.wait; },
     muzzle(out) { return mount.localToWorld(out.set(0, 0, 0.95)); }, // where a rocket leaves the launcher
     outline(on) { if (on === near) return; near = on; for (const m of inks) m.visible = on; },
     hold(name) { if (name === held) return; if (made[held]) made[held].g.visible = false; held = name; if (!TOOLS[name]) return; (made[name] ??= make(name)).g.visible = true; kick = 0; api.load(loaded); inks.length = 0; root.traverse((m) => { if (m.material === MAT.ink) { inks.push(m); m.visible = near; } }); },
-    update(dt, st, heading, busy = false, pitch = 0) {
+    update(dt, body, heading, busy = false, pitch = 0) {
+      big += (bigger - big) * Math.min(1, dt * 5); if (Math.abs(bigger - big) < 0.01) big = bigger; root.scale.setScalar(big); moved = body.moved; const st = big > 1 ? { ...body, moved: body.moved / big } : body; if (B.cape0) B.cape0.visible = !B.pack.visible;
       root.position.set(st.x, st.y, st.z); root.rotation.y += wrap(heading - root.rotation.y) * Math.min(1, dt * 14);
       const v = dt > 0 ? st.moved / dt : 0, k = Math.min(1, dt * 10), flying = B.pack.visible && !st.grounded, M = MOUNTS[held]; clock += dt; swing = Math.max(0, swing - dt * 3); kick = Math.max(0, kick - dt * (held === 'missile' ? 1.3 : 2.6));
       if (busy && held === 'pickaxe' && swing === 0 && Math.sin(clock * 5.7) > 0.9) swing = 1;
@@ -160,6 +163,13 @@ export function finish(rig, { tool = null, team = {}, idle = 0 } = {}) {
       } else if (held) { A.x = -0.05 - go * 0.2 + s * amp * 0.3; A.y = -0.42; F.x = -0.72 - go * 0.2; }
       if (swing > 0 && !M) { const w = 1 - swing, up = w < 0.35 ? Math.sin((w / 0.35) * 1.57) : Math.max(0, 1 - (w - 0.35) / 0.2), hit = w < 0.35 ? 0 : Math.sin(Math.min(1, (w - 0.35) / 0.2) * 1.57) * Math.min(1, (1 - w) / 0.3); A.x = mix(A.x, -2.75, up) + hit * 0.05; F.x = mix(F.x, -0.7, up) + hit * 0.55; A.x = mix(A.x, -1.0 - pitch * 0.8, hit * (1 - up)); B.spine.rotation.x += -0.22 * up + 0.42 * hit; B.spine.rotation.y += 0.45 * up - 0.4 * hit; grip.rotation.x = 1.15 * hit; }
       else if (busy && held !== 'pickaxe') { const w = Math.sin(clock * 7.5); A.x = -0.85 + w * 0.25 - pitch * 0.6; F.x = -0.7 - w * 0.3; grip.rotation.x = 1.15 + w * 0.2; B.armL.rotation.set(-1.0, 0, 0.18); B.foreL.rotation.x = -0.75; B.spine.rotation.x += 0.2 + w * 0.04; B.spine.rotation.y += w * 0.08; B.head.rotation.x += 0.1; B.head.rotation.y = 0; }
+      if (acting > 0 && act === 'sword') { // out to the right, then flat across to the left, the sword in line with the arm
+        acting = Math.max(0, acting - dt * 1.6); const w = 1 - acting, on = Math.min(1, w / 0.22) * Math.min(1, acting / 0.25), t = Math.min(1, Math.max(0, (w - 0.24) / 0.42)), turn = mix(-1.15, 1.05, t * t * (3 - 2 * t)) * on;
+        A.set(mix(A.x, -1.45, on), mix(A.y, 0, on), mix(A.z, -0.15, on)); F.x = mix(F.x, -0.12, on); grip.rotation.x = 1.4 * on; B.spine.rotation.y += turn; B.spine.rotation.x += 0.14 * on; B.head.rotation.y -= turn * 0.6; B.armL.rotation.x += 0.5 * on; B.armL.rotation.z += 0.35 * on;
+      } else if (acting > 0) { // the leg goes up and comes down hard, or swings right through
+        acting = Math.max(0, acting - dt * 1.6); const w = 1 - acting, up = w < 0.3 ? Math.sin((w / 0.3) * 1.57) : Math.max(0, 1 - (w - 0.3) / 0.14), L = B.legR.rotation, N = B.shinR.rotation;
+        if (act === 'stomp') { L.x = mix(L.x, -1.5, up); N.x = mix(N.x, 1.5, up); B.spine.rotation.x += 0.25 * Math.sin(w * Math.PI) - 0.2 * up; B.armL.rotation.x -= up * 1.2; B.armR.rotation.x -= up * 1.2; } else { const back = w < 0.25 ? w / 0.25 : Math.max(0, 1 - (w - 0.25) / 0.1), out = w < 0.25 ? 0 : Math.sin(Math.min(1, (w - 0.25) / 0.2) * 1.57) * Math.min(1, (1 - w) / 0.35); L.x = 0.8 * back - 1.7 * out; N.x = 1.2 * back; B.spine.rotation.x += 0.2 * back - 0.3 * out; B.armL.rotation.x += 0.8 * back - 1.1 * out; }
+      }
       for (let i = 0; i < c.cape; i++) B[`cape${i}`].rotation.x = (i ? 0.1 : 0.12) + sway * (i ? 0.2 : 0.75) + air * 0.18 + Math.sin(clock * (3 + sway * 7) - i * 1.1) * (0.03 + sway * 0.08);
       if (B.pack.visible) for (const f of flames) f.scale.y = (f.userData.core ? 0.55 : 1) * (0.26 + Math.random() * 0.12 + Math.max(0, st.vy) * 0.02);
       const roll = st.flung > 0 ? st.flung * 5.7 : 0; size.rotation.z = roll; size.position.y = Math.max(0, -Math.cos(roll)) * 1.75 + Math.abs(Math.sin(roll)) * 0.32; // it turns about its feet, so keep the rest of it out of the ground

@@ -5,11 +5,13 @@ const TIPS = {
   ucla: ['Click a damaged building, then hit A, S and D in time. The better you play, the faster it rebuilds', 'Press M for the map: it shows where Trojans are attacking', 'Kick a raider with F and it leaves for another building', 'Every block you rebuild is money. Press B for the shop'],
 };
 
-export function createTips(events) {
+const FREE = 'Playing offline, everything in the shop is free. Press B'; // in place of the last one
+
+export function createTips(events, free = false) {
   const box = document.querySelector('#tip'); let seen = {}, team = null, at = 0, left = 0;
   try { seen = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* shown again */ }
   function show(i) {
-    at = i; if (i < TIPS[team].length) { left = i ? READ : LONGEST; box.textContent = TIPS[team][i]; box.hidden = false; return; }
+    at = i; if (i < TIPS[team].length) { left = i ? READ : LONGEST; box.textContent = free && i === TIPS[team].length - 1 ? FREE : TIPS[team][i]; box.hidden = false; return; }
     box.hidden = true; seen[team] = true; try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* not kept */ }
   }
   const did = (side) => ({ actor }) => { if (actor.kind === 'player' && team === side && !box.hidden && at === 0) show(1); };
